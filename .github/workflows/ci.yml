@@ -1,0 +1,209 @@
+name: CI
+
+# Regression pack gates every change. AI exploration runs after it and never blocks.
+# On main / nightly / manual runs, results are published to GitHub Pages and the
+# README live sections + docs/build-history.json (portfolio feed) are updated.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * *' # nightly full exploration (02:00 UTC)
+  workflow_dispatch:
+    inputs:
+      explore_mode:
+        description: 'Exploration depth'
+        type: choice
+        options: [short, medium, full]
+        default: medium
+      target:
+        description: 'Target profile'
+        type: choice
+        options: [shopify-store, mock-bank]
+        default: shopify-store
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+  TARGET: ${{ inputs.target || 'shopify-store' }}
+  BASE_URL: ${{ secrets.BASE_URL }}
+
+jobs:
+  regression:
+    name: Regression pack (gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps
+
+      - name: Run regression pack
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results/results.json
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: results/junit.xml
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            GREP="--grep @smoke"   # TODO: add affected-area tags derived from the diff
+          fi
+          npx playwright test tests/regression --grep-invert @quarantine $GREP \
+            --reporter=list,json,junit,html
+
+      - name: Run quarantined tests (non-blocking)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npx playwright test tests/regression/quarantine --reporter=list || true
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: regression-results
+          path: |
+            results/
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  explore:
+    name: AI exploration (non-blocking)
+    needs: regression
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # planner uses the git diff for risk ranking
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps
+
+      - name: Choose exploration depth
+        id: mode
+        run: |
+          case "${{ github.event_name }}" in
+            pull_request)      echo "mode=short"  >> "$GITHUB_OUTPUT" ;;
+            schedule)          echo "mode=full"   >> "$GITHUB_OUTPUT" ;;
+            workflow_dispatch) echo "mode=${{ inputs.explore_mode }}" >> "$GITHUB_OUTPUT" ;;
+            *)                 echo "mode=medium" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Explore
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: npm run explore -- --target "$TARGET" --mode "${{ steps.mode.outputs.mode }}" --diff-base "$DIFF_BASE" --out exploratest-out
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: exploration-results
+          path: exploratest-out/ # traces, HARs, findings.json, summary.json, showcase.json, candidate tests
+          retention-days: 14
+
+  harvest:
+    name: Harvest findings → issues + regression-test PR
+    needs: explore
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - uses: actions/download-artifact@v4
+        with:
+          name: exploration-results
+          path: exploratest-out
+      - name: Dedupe, stabilise (5×), file issues, open PR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLAB_URL: ${{ secrets.GITLAB_URL }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID }}
+        run: npm run harvest -- --in exploratest-out --stabilize 5 --file-issues --open-pr
+
+  publish:
+    name: Publish report + update README & portfolio feed
+    needs: [regression, explore]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-readme # serialise commits back to main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: regression-results
+          path: .
+      - uses: actions/download-artifact@v4
+        continue-on-error: true # exploration may have produced nothing
+        with:
+          name: exploration-results
+          path: exploratest-out
+
+      - name: Publish HTML report for this build
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: playwright-report
+          destination_dir: builds/${{ github.run_number }}
+          keep_files: true
+
+      - name: Publish as latest
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: playwright-report
+          destination_dir: builds/latest
+          keep_files: true
+
+      - name: Update README live sections and build history
+        env:
+          BUILD_STATUS: ${{ needs.regression.result == 'success' && 'passed' || 'failed' }}
+        run: node scripts/update-readme.ts
+
+      - name: Commit README and feed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs/
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"; exit 0
+          fi
+          git commit -m "docs: update live build stats for #${{ github.run_number }} [skip ci]"
+          git pull --rebase origin "${{ github.event.repository.default_branch }}"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"
