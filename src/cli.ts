@@ -61,6 +61,12 @@ async function main(argv: string[]): Promise<number> {
       if (!values['no-open']) openBrowser(url);
       return 0;
     }
+    const { browserAvailable, installBrowser } = await import('./browser.ts');
+    if (!(await browserAvailable())) {
+      console.log('Installing the browser Exploratest needs (one-time download, a few hundred MB)…');
+      await installBrowser();
+      if (!(await browserAvailable())) throw new ConfigError('The browser still could not be started after installing it. Run "npx playwright install chromium" in the Exploratest folder and check its output.');
+    }
     const { startWebApp } = await import('./web/server.ts');
     const app = await startWebApp({ port });
     console.log(`Exploratest web app: ${app.url}\nKeep this window open while you use Exploratest. Close it to stop the app.`);

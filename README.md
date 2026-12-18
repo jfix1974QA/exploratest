@@ -529,6 +529,9 @@ Results are written to `exploratest-out/` (CLI) or `exploratest-runs/<run id>/` 
 | `DEMO_SHOP_BUGS` | `off` starts the Demo Shop without its planted bugs |
 | `GITLAB_URL`, `GITLAB_TOKEN`, `GITLAB_PROJECT_ID` | Defect filing (v0.2) |
 
+### Troubleshooting
+**"Executable doesn't exist … npx playwright install"**: Playwright's browser is missing, usually after Playwright was updated. Run `npx playwright install chromium` in the project folder. The desktop launcher (`npm run app`) checks for the browser and installs it automatically.
+
 A `.env` file in the project folder is loaded automatically. In CI, secrets are **GitHub Actions secrets** and `EXPLORATEST_MODEL` is a repository variable.
 
 ---

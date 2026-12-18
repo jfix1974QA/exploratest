@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startDemoShop } from '../../demo-shop/server.ts';
 import { packIco } from '../../scripts/make-icon.ts';
+import { isBrowserMissing } from '../../src/browser.ts';
 import { browserCommand, probe } from '../../src/web/launcher.ts';
 import { startWebApp } from '../../src/web/server.ts';
 
@@ -20,9 +21,9 @@ async function freePort(): Promise<number> {
 }
 
 /** Runs the CLI and resolves with its output once it exits, or once `until` appears in stdout. */
-function runCli(args: string[], until?: string): Promise<{ code: number | null; out: string; child: ChildProcess }> {
+function runCli(args: string[], until?: string, extraEnv: Record<string, string> = {}): Promise<{ code: number | null; out: string; child: ChildProcess }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['src/cli.ts', ...args], { cwd: process.cwd(), env: { ...process.env, DEMO_SHOP_BUGS: 'off' } });
+    const child = spawn(process.execPath, ['src/cli.ts', ...args], { cwd: process.cwd(), env: { ...process.env, DEMO_SHOP_BUGS: 'off', ...extraEnv } });
     let out = '';
     const onData = (d: Buffer) => {
       out += d.toString();
@@ -35,6 +36,23 @@ function runCli(args: string[], until?: string): Promise<{ code: number | null; 
     setTimeout(() => reject(new Error(`CLI timed out. Output so far:\n${out}`)), 30_000);
   });
 }
+
+describe('missing browser', () => {
+  it('is recognised from Playwright\'s error', () => {
+    expect(isBrowserMissing(new Error("browserType.launch: Executable doesn't exist at C:\\x\\chrome-headless-shell.exe"))).toBe(true);
+    expect(isBrowserMissing(new Error('net::ERR_CONNECTION_REFUSED'))).toBe(false);
+  });
+
+  it('gives a clear message with the fix instead of a crash', async () => {
+    // An empty browsers folder reproduces "Playwright was just installed or updated".
+    const emptyBrowsers = mkdtempSync(join(tmpdir(), 'xt-nobrowser-'));
+    const out = mkdtempSync(join(tmpdir(), 'xt-out-'));
+    const result = await runCli(['explore', '--target', 'demo-shop', '--mode', 'short', '--decider', 'heuristic', '--out', out], undefined, { PLAYWRIGHT_BROWSERS_PATH: emptyBrowsers });
+    expect(result.code).toBe(2);
+    expect(result.out).toContain('Configuration error: Playwright\'s Chromium browser is not installed');
+    expect(result.out).toContain('npx playwright install chromium');
+  });
+});
 
 describe('browserCommand', () => {
   it('uses the platform launcher', () => {

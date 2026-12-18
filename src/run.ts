@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { chromium } from '@playwright/test';
 import OpenAI from 'openai';
+import { launchBrowser } from './browser.ts';
 import { loadCatalog, loadProfile, resolveInputs } from './config/load.ts';
 import type { Mode } from './config/schema.ts';
 import { HeuristicDecider, hashSeed } from './agent/deciders/heuristic.ts';
@@ -105,7 +105,7 @@ async function explore(
   prepareOutDir(outDir);
   log(`Exploratest: ${plan.length} charter(s) against ${profile.name} (${profile.base_url}), mode ${opts.mode}`);
 
-  const browser = await chromium.launch({ headless: !opts.headed });
+  const browser = await launchBrowser({ headless: !opts.headed });
   const sessions: SessionResult[] = [];
   let deciderName = 'heuristic';
   try {
