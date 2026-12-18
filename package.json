@@ -21,7 +21,10 @@
     "harvest": "node src/cli.ts harvest",
     "readme:update": "node scripts/update-readme.ts",
     "web": "node src/cli.ts serve",
-    "check": "npm run typecheck && npm run test:unit && npm run test:integration"
+    "check": "npm run typecheck && npm run test:unit && npm run test:integration",
+    "app": "node src/cli.ts app",
+    "icon": "node scripts/make-icon.ts",
+    "desktop-shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-desktop-shortcut.ps1"
   },
   "dependencies": {
     "@langchain/core": "^1.5.6",

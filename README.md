@@ -108,6 +108,20 @@ Scripted automation only checks what someone thought to write down. **Explorator
 - Live progress and new findings are **announced to screen readers**; the page **reflows at 320 px** without horizontal scrolling
 - Respects `prefers-color-scheme` and `prefers-reduced-motion`
 
+### Desktop launcher
+
+<img src="assets/exploratest.png" alt="Exploratest icon: a white compass needle on a blue circle" width="64" align="right">
+
+On Windows, create an **Exploratest** shortcut with its own icon on your desktop:
+
+```bash
+npm run desktop-shortcut                 # desktop only
+npm run desktop-shortcut -- -StartMenu   # desktop and Start menu
+npm run desktop-shortcut -- -Remove      # remove the shortcut(s)
+```
+
+Double-click it to start Exploratest and open it in your browser. If it is already running, the shortcut just opens it again instead of starting a second copy. The app runs in a minimised window; close that window to stop it. On any platform, `npm run app` does the same from a terminal.
+
 **Security:** listens on 127.0.0.1 only; strict Content Security Policy and no framing; state-changing requests must be same-origin JSON; evidence downloads are confined to the run folder; one run at a time. API keys and storefront passwords stay in the server's environment and never reach the browser.
 
 ---
@@ -449,13 +463,17 @@ exploratest/
 │   │   ├── guard.ts              # allowed hosts, storefront password, safety net
 │   │   └── deciders/             # heuristic (offline, seeded) and LLM deciders
 │   ├── oracles/                  # console, page errors, HTTP 5xx, broken links, axe, cart maths
-│   └── web/server.ts             # web app API, live events, evidence files
+│   └── web/                      # web app API (server.ts) and desktop launcher (launcher.ts)
 ├── web/public/                   # web app UI (HTML, CSS, JavaScript)
 ├── tests/
 │   ├── unit/                     # fast tests (config, oracles, deciders, guards, demo shop)
 │   ├── integration/              # agent benchmark and web app accessibility tests
 │   └── regression/smoke/         # regression pack (Playwright)
-├── scripts/update-readme.ts      # rewrites the live sections of this README
+├── scripts/
+│   ├── update-readme.ts          # rewrites the live sections of this README
+│   ├── make-icon.ts              # builds the desktop icon from the logo
+│   └── create-desktop-shortcut.ps1
+├── assets/                       # exploratest.ico (Windows icon) and exploratest.png
 └── docs/                         # build-history feed, badges, screenshots
 ```
 
@@ -492,6 +510,7 @@ cp .env.example .env   # optional: add your keys
 ### Run
 ```bash
 npm run web                                              # web app at http://127.0.0.1:4500
+npm run desktop-shortcut                                 # Windows: add an Exploratest icon to the desktop
 npm run explore -- --target demo-shop --mode full        # explore the built-in Demo Shop from the command line
 npm run explore -- --target shopify-store --mode short   # explore the Shopify QA store (needs SHOPIFY_STOREFRONT_PASSWORD)
 npm run test:regression                                  # regression pack
