@@ -1,0 +1,8 @@
+node_modules/
+.env
+results/
+playwright-report/
+test-results/
+exploratest-out/
+allure-results/
+allure-report/
