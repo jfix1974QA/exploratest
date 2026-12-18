@@ -1,0 +1,24 @@
+# Shopify development store (phase 1).
+# The storefront password is read at runtime from SHOPIFY_STOREFRONT_PASSWORD. Never commit it.
+# Shopify's own platform is out of scope: no load tests, no active scanning, never bypass CAPTCHAs.
+name: Shopify QA store
+base_url: ${SHOPIFY_BASE_URL:-https://james-qa-shop.myshopify.com}
+allowed_hosts: [james-qa-shop.myshopify.com]
+start_path: /
+auth:
+  type: storefront_password
+  password_env: SHOPIFY_STOREFRONT_PASSWORD
+  path: /password
+areas: [cart, discounts, navigation, accessibility, forms]
+security_tests: passive_only
+load_tests: false
+captcha_policy: stop_and_flag
+payments: test_mode_only
+personas: [first-time-buyer, bargain-hunter, returning-customer]
+oracles: [http-5xx, page-errors, console-errors, broken-links, accessibility, cart-math]
+test_data:
+  discount_codes: []
+budgets:
+  short: { charters: 2, steps_per_charter: 15 }
+  medium: { charters: 4, steps_per_charter: 25 }
+  full: { charters: 99, steps_per_charter: 50 }

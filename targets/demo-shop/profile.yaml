@@ -1,0 +1,19 @@
+# Local Demo Shop: the built-in practice target with planted bugs (see demo-shop/server.ts).
+name: Demo Shop (local)
+base_url: ${EXPLORATEST_BASE_URL:-http://127.0.0.1:4400}
+allowed_hosts: [127.0.0.1, localhost]
+start_path: /
+auth: { type: none }
+areas: [cart, discounts, checkout, navigation, accessibility, forms]
+security_tests: active
+load_tests: false
+captcha_policy: stop_and_flag
+payments: none
+personas: [first-time-buyer, bargain-hunter]
+oracles: [http-5xx, page-errors, console-errors, broken-links, accessibility, cart-math]
+test_data:
+  discount_codes: [SAVE10]
+budgets:
+  short: { charters: 2, steps_per_charter: 20 }
+  medium: { charters: 4, steps_per_charter: 30 }
+  full: { charters: 99, steps_per_charter: 60 }

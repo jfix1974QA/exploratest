@@ -36,6 +36,7 @@ _No builds yet. Stats appear here after the first CI run on `main`._
 
 - [Overview](#-overview)
 - [Key features](#-key-features)
+- [Web app](#-web-app)
 - [Architecture](#-architecture)
 - [Tech stack](#-tech-stack)
 - [The AI element](#-the-ai-element)
@@ -44,6 +45,7 @@ _No builds yet. Stats appear here after the first CI run on `main`._
 - [Build history & portfolio feed](#-build-history--portfolio-feed)
 - [Targets](#-targets)
 - [Project structure](#-project-structure)
+- [How Exploratest is tested](#-how-exploratest-is-tested)
 - [Getting started](#-getting-started)
 - [Configuration](#-configuration)
 - [Safety & ethics](#-safety--ethics)
@@ -84,7 +86,29 @@ Scripted automation only checks what someone thought to write down. **Explorator
 | 🧪 **AI-assisted test generation** | Findings and explored journeys become deterministic Playwright regression tests |
 | 🐞 **Automatic defect filing** | Deduplicated issues with full evidence and confidence labels |
 | 🔁 **Self-growing regression pack** | Candidate tests are stabilised (5× clean runs) and human-reviewed before promotion |
+| 🖥️ **Accessible web app** | Start runs, watch them live and review evidence in the browser, built to WCAG 2.2 AA |
+| 🛒 **Built-in Demo Shop** | A local practice target with five planted bugs, used to prove the agent finds real problems and reports no false ones |
 | 📈 **Live reporting** | Auto-updated README, per-build HTML reports, and a JSON feed for portfolio sites |
+
+---
+
+## 💻 Web app
+
+`npm run web` starts the Exploratest web app at **http://127.0.0.1:4500**. Choose a target, depth and charters, start a run, follow the live log, and review each finding with its reproduction steps, screenshot and Playwright trace.
+
+| Start a run | Review findings and evidence |
+|---|---|
+| ![Start a run form with target, depth and charter choices](docs/screenshots/web-new-run.png) | ![Run results with a findings table, evidence, steps to reproduce and a screenshot](docs/screenshots/web-run.png) |
+
+**Accessibility (WCAG 2.2 AA), verified by automated tests on every build:**
+- axe-core scans of every view report **zero violations** in both **light and dark** colour schemes
+- Fully **keyboard operable**: skip link, visible focus, logical order; focus moves to the new heading after navigation but never on first load
+- Form errors use an **error summary** that links to each invalid field, with `aria-invalid` and described-by messages
+- Status and severity use **text and symbols**, never colour alone; text contrast ≥ 4.5:1; targets at least 44 px
+- Live progress and new findings are **announced to screen readers**; the page **reflows at 320 px** without horizontal scrolling
+- Respects `prefers-color-scheme` and `prefers-reduced-motion`
+
+**Security:** listens on 127.0.0.1 only; strict Content Security Policy and no framing; state-changing requests must be same-origin JSON; evidence downloads are confined to the run folder; one run at a time. API keys and storefront passwords stay in the server's environment and never reach the browser.
 
 ---
 
@@ -161,7 +185,7 @@ flowchart TB
 
 | Layer | Technology |
 |---|---|
-| Language | **TypeScript** (Node.js) |
+| Language | **TypeScript** on Node.js 24 (native type stripping, no build step) |
 | Agent orchestration | **LangGraph.js**: stateful graph with loops, checkpoints and parallel sessions |
 | LLM | OpenAI API, behind a provider-agnostic model gateway |
 | Browser & API automation | **Playwright** (`@playwright/test`, `APIRequestContext`, route interception) |
@@ -173,6 +197,8 @@ flowchart TB
 | Test data | `@faker-js/faker`, Big List of Naughty Strings |
 | LLM observability | Langfuse |
 | Reporting | Playwright HTML report, Allure, auto-generated README, JSON build feed |
+| Web app | Dependency-free Node.js server, vanilla JavaScript UI, server-sent events for live progress |
+| Unit & integration tests | Vitest, Playwright, axe-core |
 | CI/CD | **GitHub Actions** + GitHub Pages |
 | Defect tracking | GitLab issues (self-hosted CE) via REST API |
 
@@ -393,7 +419,8 @@ Each build appends a record to [`docs/build-history.json`](docs/build-history.js
 
 | Phase | Target | Profile | Highlights |
 |---|---|---|---|
-| **1** | Shopify storefront (development store) | `targets/shopify-store/profile.yaml` | Cart and discount maths, checkout in test mode, markets and currencies, app conflicts, accessibility |
+| **0** | Demo Shop (built in, local) | `targets/demo-shop/profile.yaml` | Practice target with 5 planted bugs (cart maths, HTTP 500, script error, missing label, broken link); starts automatically |
+| **1** | Shopify QA store (`james-qa-shop.myshopify.com`, password-protected) | `targets/shopify-store/profile.yaml` | Cart and discount maths, checkout in test mode, markets and currencies, app conflicts, accessibility |
 | **2** | Mock financial site (owned) | `targets/mock-bank/profile.yaml` | Ledger invariants, double-spend races, IDOR, idempotency, active security scans, load |
 
 ---
@@ -402,61 +429,88 @@ Each build appends a record to [`docs/build-history.json`](docs/build-history.js
 
 ```text
 exploratest/
-├── .github/workflows/ci.yml     # CI/CD pipeline
-├── catalog/                     # exploratory techniques as data (tours, heuristics, inputs)
+├── .github/workflows/ci.yml      # CI/CD pipeline
+├── catalog/
+│   ├── charters.yaml             # exploratory charters (tours, heuristics, missions)
+│   └── inputs.yaml               # boundary numbers, naughty strings, emails, codes…
 ├── targets/
-│   ├── shopify-store/profile.yaml
-│   └── mock-bank/profile.yaml
+│   ├── demo-shop/profile.yaml    # built-in practice target
+│   └── shopify-store/profile.yaml
+├── demo-shop/server.ts           # local storefront with planted bugs
 ├── src/
-│   ├── graph/                   # LangGraph.js nodes: plan, observe, decide, act, check, minimize, report
-│   ├── agents/                  # UI, API, a11y/perf, chaos executors
-│   ├── oracles/                 # deterministic checks + LLM judge
-│   ├── repro/                   # trace minimiser and test generator
-│   ├── reporters/               # issue tracker, PRs, showcase, summary
-│   └── mapper/                  # app crawler / state graph
-├── tests/regression/
-│   ├── smoke/  ai-bugs/  ai-flows/  manual/  quarantine/
-├── scripts/update-readme.ts     # rewrites the live sections of this README
-├── docs/build-history.json      # portfolio feed
-└── exploratest-out/             # per-run output (git-ignored)
+│   ├── cli.ts                    # exploratest explore | serve | harvest
+│   ├── run.ts                    # plans charters, runs sessions, merges findings
+│   ├── planner.ts                # picks charters by area, priority and budget
+│   ├── config/                   # zod schemas and loaders for catalogue and profiles
+│   ├── agent/
+│   │   ├── session.ts            # LangGraph loop: observe → decide → act → check
+│   │   ├── observe.ts            # interactive elements, roles, names, replayable locators
+│   │   ├── actions.ts            # click / fill / goto / back with Playwright
+│   │   ├── guard.ts              # allowed hosts, storefront password, safety net
+│   │   └── deciders/             # heuristic (offline, seeded) and LLM deciders
+│   ├── oracles/                  # console, page errors, HTTP 5xx, broken links, axe, cart maths
+│   └── web/server.ts             # web app API, live events, evidence files
+├── web/public/                   # web app UI (HTML, CSS, JavaScript)
+├── tests/
+│   ├── unit/                     # fast tests (config, oracles, deciders, guards, demo shop)
+│   ├── integration/              # agent benchmark and web app accessibility tests
+│   └── regression/smoke/         # regression pack (Playwright)
+├── scripts/update-readme.ts      # rewrites the live sections of this README
+└── docs/                         # build-history feed, badges, screenshots
 ```
+
+## 🔬 How Exploratest is tested
+
+| Suite | Command | What it proves |
+|---|---|---|
+| Typecheck | `npm run typecheck` | Strict TypeScript across source and tests |
+| Unit | `npm run test:unit` | Config validation, planner, every oracle against real browser scenarios, deciders (including LLM fallbacks with a fake client), host guard, CAPTCHA detection, demo shop behaviour |
+| Integration: agent benchmark | `npm run test:integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, and finds **nothing** on the fixed shop (no false positives) |
+| Integration: web app | `npm run test:integration` | axe WCAG 2.2 AA scans of every view in light and dark mode, keyboard-only run from skip link to results, error summary, 320 px reflow, API security (cross-origin, path traversal, one run at a time) |
+| Regression pack | `npm run test:regression` | Smoke journeys: browse, add to cart, discounts, checkout |
+
+---
 
 ---
 
 ## ⚙️ Getting started
 
 ### Prerequisites
-- Node.js 22+ · npm
-- An LLM API key
-- A test target: a Shopify **development store** or a local mock app
-- *(Optional)* GitLab instance and token for defect filing
+- Node.js 24.2+ and npm
+- *(Optional)* an OpenAI API key for the AI decider. Without one, Exploratest uses its offline heuristic decider.
+- *(Optional)* GitLab instance and token for defect filing (v0.2)
 
 ### Install
 ```bash
 git clone https://github.com/<user>/exploratest.git
 cd exploratest
 npm ci
-npx playwright install --with-deps
-cp .env.example .env   # add your keys
+npx playwright install chromium
+cp .env.example .env   # optional: add your keys
 ```
 
 ### Run
 ```bash
-npm run test:regression                                   # run the regression pack
-npm run explore -- --target shopify-store --budget 15     # AI exploration session
-npm run harvest                                           # turn findings into candidate tests and issues
-npm run readme:update                                     # refresh the README locally
+npm run web                                              # web app at http://127.0.0.1:4500
+npm run explore -- --target demo-shop --mode full        # explore the built-in Demo Shop from the command line
+npm run explore -- --target shopify-store --mode short   # explore the Shopify QA store (needs SHOPIFY_STOREFRONT_PASSWORD)
+npm run test:regression                                  # regression pack
+npm run check                                            # typecheck + unit + integration tests
 ```
+
+Results are written to `exploratest-out/` (CLI) or `exploratest-runs/<run id>/` (web app): `findings.json`, `summary.json`, `run.json` and, per session, `trace.zip`, `network.har` and screenshots.
 
 ### Environment variables
 | Variable | Purpose |
 |---|---|
-| `OPENAI_API_KEY` | LLM access |
-| `BASE_URL` | Target under test |
-| `GITLAB_URL`, `GITLAB_TOKEN`, `GITLAB_PROJECT_ID` | Defect filing |
-| `LANGFUSE_*` | LLM tracing (optional) |
+| `OPENAI_API_KEY` | Enables the AI decider (`--decider auto` uses it when set) |
+| `EXPLORATEST_MODEL` | OpenAI model name for the AI decider (required with an API key) |
+| `SHOPIFY_STOREFRONT_PASSWORD` | Storefront password for the Shopify QA store. **Never commit it.** |
+| `EXPLORATEST_BASE_URL` | Point the demo-shop target or the regression pack at another URL |
+| `DEMO_SHOP_BUGS` | `off` starts the Demo Shop without its planted bugs |
+| `GITLAB_URL`, `GITLAB_TOKEN`, `GITLAB_PROJECT_ID` | Defect filing (v0.2) |
 
-All secrets are stored as **GitHub Actions secrets**, never committed.
+A `.env` file in the project folder is loaded automatically. In CI, secrets are **GitHub Actions secrets** and `EXPLORATEST_MODEL` is a repository variable.
 
 ---
 
@@ -464,18 +518,25 @@ All secrets are stored as **GitHub Actions secrets**, never committed.
 
 ```yaml
 # targets/shopify-store/profile.yaml
-base_url: ${BASE_URL}
-allowed_hosts: [my-dev-store.myshopify.com]
+name: Shopify QA store
+base_url: ${SHOPIFY_BASE_URL:-https://james-qa-shop.myshopify.com}
+allowed_hosts: [james-qa-shop.myshopify.com]
+auth:
+  type: storefront_password
+  password_env: SHOPIFY_STOREFRONT_PASSWORD   # read at runtime, never stored
+areas: [cart, discounts, navigation, accessibility, forms]
 security_tests: passive_only     # never scan or fuzz Shopify itself
 load_tests: false
 captcha_policy: stop_and_flag    # never bypass
 payments: test_mode_only
-personas: [first-time-buyer, bargain-hunter, returning-customer, screen-reader]
-invariants: [cart_math, inventory_decrements, order_matches_admin_api]
-seed: scripts/seed-shopify.ts
-reset: scripts/reset-shopify.ts
-budgets: { pr_minutes: 15, nightly_minutes: 90, steps_per_charter: 60 }
+oracles: [http-5xx, page-errors, console-errors, broken-links, accessibility, cart-math]
+budgets:
+  short: { charters: 2, steps_per_charter: 15 }
+  medium: { charters: 4, steps_per_charter: 25 }
+  full: { charters: 99, steps_per_charter: 50 }
 ```
+
+Profiles are validated on load: the base URL's host must be in `allowed_hosts`, and `captcha_policy` can only be `stop_and_flag`.
 
 ---
 
@@ -490,11 +551,12 @@ budgets: { pr_minutes: 15, nightly_minutes: 90, steps_per_charter: 60 }
 
 ## 🗺️ Roadmap
 
-- [ ] **v0.1:** single UI agent, Playwright tools, deterministic oracles, catalogue v1
+- [x] **v0.1:** single UI agent, Playwright tools, deterministic oracles, catalogue v1, Demo Shop benchmark
+- [x] **Web app:** start runs, live progress, findings and evidence, WCAG 2.2 AA
 - [ ] **v0.2:** trace capture, repro minimiser, generated regression tests
 - [ ] **v0.3:** app mapper and risk-based planner
 - [ ] **v0.4:** defect filing with dedupe and evidence
-- [ ] **v0.5:** CI/CD pipeline, auto-updating README and portfolio feed
+- [x] **v0.5:** CI/CD pipeline, auto-updating README and portfolio feed
 - [ ] **v0.6:** Shopify target: full charter set
 - [ ] **v0.7:** API, accessibility, performance and chaos agents, personas
 - [ ] **v0.8:** LLM judge, coverage dashboard

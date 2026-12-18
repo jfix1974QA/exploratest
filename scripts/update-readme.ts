@@ -72,7 +72,8 @@ function replaceSection(doc: string, name: string, body: string): string {
 const repo = env.GITHUB_REPOSITORY ?? 'your-user/exploratest';
 const [owner, repoName] = repo.split('/');
 const server = env.GITHUB_SERVER_URL ?? 'https://github.com';
-const pagesUrl = (env.PAGES_URL ?? `https://${owner}.github.io/${repoName}`).replace(/\/$/, '');
+// GitHub Pages hostnames are always lowercase
+const pagesUrl = (env.PAGES_URL ?? `https://${owner!.toLowerCase()}.github.io/${repoName}`).replace(/\/$/, '');
 const run = Number(env.GITHUB_RUN_NUMBER ?? 0);
 const runUrl = env.GITHUB_RUN_ID ? `${server}/${repo}/actions/runs/${env.GITHUB_RUN_ID}` : null;
 

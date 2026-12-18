@@ -6,3 +6,5 @@ test-results/
 exploratest-out/
 allure-results/
 allure-report/
+exploratest-runs/
+exploratest-out-*/

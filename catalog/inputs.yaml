@@ -1,0 +1,32 @@
+# Reusable input sets for exploratory charters.
+# Charters reference these by name; profile test data is referenced as test_data.<key>.
+
+boundary_numbers: ['0', '1', '-1', '10', '11', '99', '100', '999999', '1.5', '01', '1e3', '']
+
+naughty_strings:
+  - ''
+  - ' '
+  - '   leading and trailing   '
+  - "O'Brien"
+  - '"quoted"'
+  - '<script>alert(1)</script>'
+  - "' OR '1'='1"
+  - '../../etc/passwd'
+  - '%00'
+  - '😀🛒'
+  - 'Ωmega ünïcödé'
+  - 'שלום'
+  - 'Zalgo T̸̢͎e̵̡s̷t'
+  - 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+emails:
+  - 'buyer@example.test'
+  - 'not-an-email'
+  - 'a@b'
+  - 'buyer+tag@example.test'
+  - ' buyer@example.test '
+  - ''
+
+names: ['Test Buyer', '', "Zoë O'Brien-Smith", '李小龍', '<b>bold</b>']
+
+discount_codes_generic: ['', 'INVALID', 'save10', ' SAVE10 ', 'SAVE10SAVE10', '<script>']
