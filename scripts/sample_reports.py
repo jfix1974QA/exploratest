@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from exploratest.regression import list_regression_tests, run_regression  # noqa: E402
+from exploratest.report_site import PAGES  # noqa: E402
 from exploratest.reports import FILES, REPORTS, generate  # noqa: E402
 from exploratest.run import run_exploration  # noqa: E402
 
@@ -70,8 +71,9 @@ def main() -> None:
         report, _ = generate([runs], out, ROOT, env)
     s = report["sources"]
     print(f"\nReports from {s['explorations']} exploration and {s['regressions']} regression runs:")
+    print("  Index: reports/index.html")
     for key, title in REPORTS.items():
-        print(f"  {title}: reports/{FILES[key]}")
+        print(f"  {title}: reports/{PAGES[key]} (Markdown: reports/{FILES[key]})")
 
 
 if __name__ == "__main__":

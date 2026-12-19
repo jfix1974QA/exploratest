@@ -35,6 +35,8 @@ class RegressionTest(Model):
     suite: str = ""
     tags: list[str] = []
     fingerprint: str | None = None
+    around_of: str | None = None
+    """For a test around a bug: that bug's fingerprint."""
     quarantined: bool = False
 
 
@@ -43,6 +45,7 @@ class RegressionTestResult(Model):
     title: str
     file: str
     fingerprint: str | None = None
+    around_of: str | None = None
     outcome: Literal["passed", "failed", "skipped"]
     duration_ms: int
     error: str | None = None
@@ -142,7 +145,7 @@ def run_regression(
 
     tests = [
         RegressionTestResult(
-            id=t["id"], title=t["title"], file=t["file"], fingerprint=t.get("fingerprint"),
+            id=t["id"], title=t["title"], file=t["file"], fingerprint=t.get("fingerprint"), around_of=t.get("aroundOf"),
             outcome=t.get("outcome", "skipped"), duration_ms=t.get("durationMs", 0), error=t.get("error"),
         )
         for t in report["tests"]

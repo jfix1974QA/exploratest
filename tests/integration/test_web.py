@@ -284,7 +284,8 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
     all_box = page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests$"))
     all_box.wait_for()
     assert all_box.is_checked()  # every test is ticked by default
-    broken = page.get_by_role("checkbox", name=re.compile(r"Broken link: \/shipping returns 404"))
+    # the bug's own test, not the tests around it ("… — around: …")
+    broken = page.get_by_role("checkbox", name=re.compile(r"Broken link: \/shipping returns 404(?! — around)"))
     expect(broken).to_have_count(1)
     expect(page.locator(".history").first).to_contain_text("Found by")  # history from SQLite
 
@@ -460,30 +461,43 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
     assert status == 200 and headers["content-type"].startswith("image/svg+xml")
     assert request(app, "/api/reports/charts/no-such-chart-light.svg")[0] == 404
 
+    # The report pages: the same HTML as on GitHub Pages, under the app's strict Content-Security-Policy.
+    status, headers, _ = request(app, "/qa-reports/qa-reports.css")
+    assert status == 200 and headers["content-type"].startswith("text/css")
+    for bad in ["/qa-reports/..%2Fmeta.json", "/qa-reports/charts/../index.html", "/qa-reports/nope.html"]:
+        assert request(app, bad)[0] == 404, bad
+
     context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
     page = context.new_page()
-    page.goto(f"{app.url}/#/reports")
-    expect(page.get_by_role("link", name="Defect and QA summary", exact=True)).to_be_visible()
-    expect(page.get_by_text("QA verdict:")).to_be_visible()
+    errors: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)  # a CSP violation is a console error
+    page.goto(f"{app.url}/#/new")
+    page.get_by_role("link", name="Reports", exact=True).click()
+    expect(page).to_have_url(re.compile(r"/qa-reports/$"))
+    expect(page.get_by_role("heading", level=1, name="QA Reports")).to_be_visible()
+    expect(page.get_by_text("QA verdict")).to_be_visible()
     expect_accessible(page, "reports index")
-    for key, name in [
-        ("exploratory", "Exploratory automation execution report"),
-        ("regression", "Regression automation execution report"),
-        ("scenarios", "Test scripts and scenarios"),
-        ("defects", "Defect and QA summary"),
+    for name in [
+        "1. Exploratory Automation Execution Report",
+        "2. Regression Automation Execution Report",
+        "3. Test Scripts and Scenarios",
+        "4. Defect and QA Summary",
     ]:
-        page.goto(f"{app.url}/#/reports/{key}")
+        page.get_by_role("navigation", name="QA reports").get_by_role("link", name=name.split(" ")[0], exact=False).first.click()
         expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
-        page.locator(".report-chart img").first.wait_for()
-        page.wait_for_function("() => [...document.querySelectorAll('.report-chart img')].every((i) => i.complete && i.naturalWidth > 0)")
-        page.locator(".report-chart summary").first.click()  # each chart's data as a table
-        expect(page.locator(".report-chart details[open]").get_by_text(re.compile(r"Show the data"))).to_be_visible()
-        expect_accessible(page, f"{key} report")
-        if scheme == "light" and key == "defects":
+        page.wait_for_function("() => [...document.querySelectorAll('.viz img')].every((i) => i.complete && i.naturalWidth > 0)")
+        assert page.locator(".kpis .kpi").count() >= 5, name
+        page.locator(".viz details summary").first.click()  # each chart's data as a table
+        expect(page.locator(".viz details[open] table").first).to_be_visible()
+        expect_accessible(page, name)
+        if scheme == "light" and name.startswith("4."):
             page.screenshot(path=SCREENSHOTS / "web-reports.png", full_page=False)
         page.set_viewport_size({"width": 320, "height": 800})
-        assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), key
+        assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), name
         page.set_viewport_size({"width": 1280, "height": 900})
+    page.get_by_role("link", name="← Exploratest app").click()
+    expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
+    assert errors == []
     context.close()
 
 

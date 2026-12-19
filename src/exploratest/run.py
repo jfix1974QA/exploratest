@@ -32,6 +32,8 @@ class RunSummary(Model):
     findings: int
     confirmed: int
     tests_generated: int
+    around_tests: int = 0
+    """Tests added around the bugs: what the bugs, or their fixes, may affect."""
 
 
 class SessionSummary(Model):
@@ -243,6 +245,7 @@ def _explore(
             findings=len(findings),
             confirmed=sum(1 for f in findings if f.deterministic),
             tests_generated=harvested.created if harvested else 0,
+            around_tests=harvested.around_created if harvested else 0,
         ),
         findings=findings,
         regression_tests=harvested.tests if harvested else [],

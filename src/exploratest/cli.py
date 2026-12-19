@@ -138,7 +138,10 @@ def run(argv: list[str]) -> int:
             print(f"  {f.severity:<12} {f.fingerprint}  {f.title}")
         if result.regression_tests:
             existing = len(result.regression_tests) - result.summary.tests_generated
-            print(f"\nRegression tests: {result.summary.tests_generated} new, {existing} already in the pack (tests/regression/found/)")
+            print(
+                f"\nRegression tests: {result.summary.tests_generated} new, {existing} already in the pack, "
+                f"and {result.summary.around_tests} new around the bugs (tests/regression/found/)"
+            )
         print(f"\nEvidence and results: {args.out}/ (findings.json, run.json, sessions/*/trace.zip, allure-results/)")
         errored = [s for s in result.sessions if s.status == "error"]
         if errored:
@@ -156,6 +159,8 @@ def run(argv: list[str]) -> int:
         harvested = harvest_run_dir(args.run_dir, ".", log=print)
         for t in harvested.tests:
             print(f"  {'new     ' if t.status == 'created' else 'existing'} {t.file}  {t.title}")
+            if t.around:
+                print(f"  new      {t.around_file}  {t.around} test(s) around it")
         return 0
 
     if args.command == "regression":
@@ -183,13 +188,15 @@ def run(argv: list[str]) -> int:
         return 0
 
     if args.command == "report":
-        from .reports import FILES, REPORTS, generate
+        from .report_site import PAGES
+        from .reports import REPORTS, generate
 
         report, _ = generate([Path(r) for r in args.runs], Path(args.out), Path("."), os.environ)
         s = report["sources"]
         print(f"Reports from {s['explorations']} exploration run(s) and {s['regressions']} regression run(s), in {args.out}/:")
+        print(f"  Index: {Path(args.out, 'index.html').as_posix()}")
         for key, title in REPORTS.items():
-            print(f"  {title}: {Path(args.out, FILES[key]).as_posix()}")
+            print(f"  {title}: {Path(args.out, PAGES[key]).as_posix()}")
         return 0
 
     if args.command == "schedule":

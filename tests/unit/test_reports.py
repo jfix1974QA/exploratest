@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -8,6 +9,7 @@ from typing import Any
 import pytest
 
 from exploratest import charts
+from exploratest.report_site import PAGES, write_site
 from exploratest.reports import FILES, build_reports, chart_blocks, describe_step, load_history, render_chart, write_markdown
 
 CHARTERS = [
@@ -130,16 +132,20 @@ def test_reports_count_execution_coverage_and_defect_status(runs: Path) -> None:
         return next(i["value"] for b in blocks[key] if b["type"] == "kpis" for i in b["items"] if i["label"] == label)
 
     assert kpi("exploratory", "Sessions executed") == "4"
-    assert kpi("exploratory", "Session pass rate") == "75%"  # 1 of 4 sessions found a bug
-    assert kpi("exploratory", "Added to the regression pack") == "1"
+    assert kpi("exploratory", "Pass rate") == "75.0%"  # 1 of 4 sessions found a bug
+    assert kpi("exploratory", "Approaches covered") == "2/3"
+    assert kpi("exploratory", "Regression tests added") == "1"
     coverage = next(b for b in blocks["exploratory"] if b.get("name") == "exploratory-coverage")
-    assert coverage["table"]["rows"] == [["Approaches (charters) run", 2, 3], ["Target areas explored", 2, 3]]
-    assert kpi("regression", "Latest pass rate") == "100%"
-    assert kpi("regression", "Bug coverage") == "100%"
+    assert coverage["table"]["rows"][:2] == [["Approaches (charters) run", 2, 3], ["Target areas explored", 2, 3]]
+    assert kpi("regression", "Test executions") == "2"
+    assert kpi("regression", "Pass rate (verified)") == "100.0%"
+    assert kpi("regression", "Bug coverage") == "1/1"
     # the defect was fixed: its regression test failed, then passed
     assert kpi("defects", "Fixed and verified") == "1" and kpi("defects", "Open") == "0"
-    verdict = next(b["text"] for b in blocks["defects"] if b["type"] == "verdict")
-    assert verdict.startswith("✓ Ready")
+    verdict = next(b for b in blocks["defects"] if b["type"] == "verdict")
+    assert verdict["label"] == "Ready" and verdict["tone"] == "passed"
+    gates = next(b for b in blocks["defects"] if b["type"] == "table" and b["caption"] == "Quality gates")
+    assert len(gates["rows"]) == 8
     record = next(b for b in blocks["defects"] if b["type"] == "record")
     fields = dict(record["fields"])
     assert record["title"] == "DEF-0000ABCD: Cart total is negative"
@@ -172,6 +178,33 @@ def test_markdown_reports_charts_and_history_for_github(runs: Path, tmp_path: Pa
     for svg in svgs:
         root = ET.fromstring(svg.read_text(encoding="utf-8"))  # noqa: S314 - our own SVG; checks it is well-formed
         assert root.get("role") == "img" and root.find("{http://www.w3.org/2000/svg}title") is not None
+
+
+def test_html_report_pages_in_the_qa_reports_layout(runs: Path, tmp_path: Path) -> None:
+    pack = tmp_path / "pack" / "found" / "demo-shop"
+    pack.mkdir(parents=True)
+    (pack / "test_fp_0000abcd.py").write_text("def test_fp_0000abcd(): ...\n", encoding="utf-8")
+    report = build_reports(load_history([runs]), CHARTERS, [])
+    out = tmp_path / "reports"
+    write_markdown(report, out, tmp_path / "pack")
+    written = write_site(report, out, back_link="/#/new", links={"Allure report": "../builds/latest/index.html"})
+    assert {f.name for f in written} == {"qa-reports.css", "index.html", *PAGES.values()}
+    index = (out / "index.html").read_text(encoding="utf-8")
+    assert all(f'href="{page}"' in index for page in PAGES.values())
+    assert "QA verdict" in index and "../builds/latest/index.html" in index and 'href="/#/new"' in index
+    for page in [out / "index.html", *(out / p for p in PAGES.values())]:
+        html = page.read_text(encoding="utf-8")
+        # no inline styles or scripts: the pages run under the app's Content-Security-Policy
+        assert "style=" not in html and "<style" not in html and "<script" not in html, page.name
+        assert html.count("<h1>") == 1 and 'href="qa-reports.css"' in html
+        for chart in re.findall(r'src="(charts/[^"]+)"', html):
+            assert (out / chart).is_file(), chart
+    defects = (out / PAGES["defects"]).read_text(encoding="utf-8")
+    assert 'id="def-0000abcd"' in defects.lower() and 'class="badge sev-High"' in defects
+    assert 'src="evidence/fp-0000abcd.png"' in defects and "Acceptance criteria for closure" in defects
+    scenarios = (out / PAGES["scenarios"]).read_text(encoding="utf-8")
+    assert "Steps executed in this run" in scenarios and "<b>Actual result:</b>" in scenarios
+    assert 'href="scripts/test_fp_0000abcd.py"' in (out / PAGES["regression"]).read_text(encoding="utf-8")
 
 
 def test_history_keeps_older_runs_and_charts_draw_with_no_data(runs: Path) -> None:

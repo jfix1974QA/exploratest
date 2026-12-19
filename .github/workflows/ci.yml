@@ -227,11 +227,19 @@ jobs:
           destination_dir: builds/latest
           keep_files: true
 
-      - name: Update the QA reports (reports/*.md, with charts)
+      - name: Update the QA reports (reports/: HTML pages and Markdown, with charts)
         # Adds this build's runs to reports/data/history.json, so the reports keep their trends across builds.
         run: |
           uv sync --locked
           uv run exploratest report results exploratest-out --out reports
+
+      - name: Publish the QA reports to GitHub Pages (qa-reports/)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: reports
+          destination_dir: qa-reports
+          keep_files: true
 
       - name: Update README live sections and build history
         env:

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import tempfile
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -41,6 +42,13 @@ EVIDENCE_TYPES = {
     ".json": "application/json",
     ".log": "text/plain; charset=utf-8",
     ".md": "text/markdown; charset=utf-8",
+}
+SITE_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml; charset=utf-8",
+    ".png": "image/png",
+    ".py": "text/plain; charset=utf-8",
 }
 SECURITY_HEADERS = {
     "content-security-policy": "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -98,6 +106,8 @@ class WebApp:
         self.origin = ""
         self._report: dict[str, Any] | None = None
         self.report_lock = threading.Lock()
+        self._site = tempfile.TemporaryDirectory(prefix="exploratest-qa-reports-")
+        self._site_built = False
         self.scheduler = Scheduler(
             load=self.store.schedules,
             start_run=self._start_scheduled,
@@ -140,6 +150,21 @@ class WebApp:
                     pack = []
                 self._report = build_reports(history, charters, pack, areas)
             return self._report
+
+    def report_site(self) -> Path:
+        """The QA report pages (HTML, as published to GitHub Pages), built from the current reports."""
+        report = self.report()
+        with self.report_lock:
+            if not self._site_built:
+                from ..harvest import regression_pack_dir
+                from ..report_site import write_site
+                from ..reports import write_markdown
+
+                out = Path(self._site.name)
+                write_markdown(report, out, regression_pack_dir(self.root, self.env))  # charts, evidence and scripts
+                write_site(report, out, back_link="/#/new")
+                self._site_built = True
+            return Path(self._site.name)
 
     def list_schedules(self) -> list[dict[str, Any]]:
         return [self.schedule_json(s) for s in self.store.schedules()]
@@ -217,7 +242,7 @@ class WebApp:
             run.cond.notify_all()
 
     def finish(self, run: ActiveRun, **patch: Any) -> None:
-        self._report = None  # the reports now include this run
+        self._report, self._site_built = None, False  # the reports now include this run
         run.meta.update(patch, finishedAt=now())
         out = self.runs_dir / run.meta["id"]
         out.mkdir(parents=True, exist_ok=True)
@@ -364,6 +389,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200, self.app.list_runs())
         if path == "/api/schedules":
             return self.json(200, self.app.list_schedules())
+        if path == "/qa-reports":
+            return self._send(301, b"", "text/plain", {"location": "/qa-reports/"})
+        site = re.fullmatch(r"/qa-reports/((?:charts|evidence|scripts)/)?([A-Za-z0-9_-]+\.(?:html|css|svg|png|py))?", path)
+        if site:
+            folder = self.app.report_site()
+            page = folder / (site.group(1) or "") / (site.group(2) or "index.html")
+            if not page.is_file():
+                return self.fail(404, "No such report file")
+            return self._send(200, page.read_bytes(), SITE_TYPES[page.suffix], {"cache-control": "no-store"})
         if path == "/api/reports":
             return self.json(200, to_json(self.app.report()))
         chart = re.fullmatch(r"/api/reports/charts/([a-z0-9-]+)-(light|dark)\.svg", path)

@@ -19,7 +19,7 @@ BUG = Bug(
     start='/',
     charter='landmark-navigation',
     run='demo-explore-2',
-    found_at='2026-12-19T09:08:27+00:00',
+    found_at='2026-12-19T12:50:37+00:00',
 )
 
 

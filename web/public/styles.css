@@ -137,21 +137,6 @@ dd code { overflow-wrap: anywhere; }
 .button.danger { background: transparent; color: var(--error); border-color: var(--error); }
 .form-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 
-/* Reports */
-.kpis { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
-.kpis li { border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.125rem; }
-.kpi-label { font-size: 0.875rem; }
-.kpi-value { font-size: 1.75rem; font-weight: 600; line-height: 1.2; }
-.kpi-note { font-size: 0.875rem; color: var(--muted); }
-.report-chart { margin: 0 0 1.5rem; }
-.report-chart img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
-.report-chart details { margin-top: 0.5rem; }
-.report-nav { list-style: none; padding: 0; margin: 0 0 1.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
-.report-nav a[aria-current='page'] { font-weight: 700; text-decoration-thickness: 3px; }
-.report-list { list-style: none; padding: 0; }
-.report-list > li { border-top: 1px solid var(--border); padding-top: 0.5rem; }
-.record { border-top: 1px solid var(--border); padding-top: 0.25rem; margin-bottom: 1.5rem; }
-.record dd { overflow-wrap: anywhere; }
 td code { overflow-wrap: anywhere; }
 
 /* Approaches grouped by category, inside the approaches fieldset */

@@ -1,8 +1,16 @@
 """
-Turns every bug an exploration run finds into a pytest regression test.
+Turns every bug an exploration run finds into a pytest regression test, plus tests around it.
 
-One test per bug (per target and fingerprint) is written to <pack>/found/<target>/test_<fingerprint>.py.
-A bug that already has a test is left alone, so reviewed or edited tests are never overwritten.
+One test per bug (per target and fingerprint) is written to <pack>/found/<target>/test_<fingerprint>.py. It replays the
+steps that revealed the bug and fails while the bug is present.
+
+Tests around the bug, in test_<fingerprint>_around.py, cover what the bug or its fix may affect:
+- neighbouring values: the same steps with values next to the one that triggered the bug;
+- repeated: the steps done twice in a row, so state left by the first pass is exercised;
+- refresh and back: the page reloaded and the browser's back button used after the steps;
+- every check: the same steps with every check of the target watching, not only the one that found the bug.
+
+A bug or around file that already exists is left alone, so reviewed or edited tests are never overwritten.
 The pack lives in tests/regression, or in EXPLORATEST_REGRESSION_DIR when that is set.
 """
 
@@ -17,7 +25,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from .models import Finding, Model, Step
+from .models import Fill, Finding, Model, Step
 from .store import now
 
 FP = re.compile(r"^fp-[0-9a-f]{8}$")
@@ -29,12 +37,17 @@ class HarvestedTest(Model):
     file: str
     """Path relative to the regression pack folder."""
     status: Literal["created", "existing"]
+    around_file: str | None = None
+    """The tests around the bug, relative to the regression pack folder."""
+    around: int = 0
+    """How many tests around the bug this harvest added (0 when the file already existed)."""
 
 
 class HarvestResult(Model):
     created: int
     existing: int
     tests: list[HarvestedTest]
+    around_created: int = 0
 
 
 def regression_pack_dir(root: Path | str = ".", env: Mapping[str, str] | None = None) -> Path:
@@ -125,6 +138,111 @@ def {name}() -> None:
 '''
 
 
+# ── tests around a bug ────────────────────────────────────────────────────────────────────────────────────────────
+
+MAX_VALUES = 4
+_FILL_CALL = re.compile(r'\.fill\("(?:[^"\\\r\n]|\\.)*"\)$')
+_INT = re.compile(r"^-?\d+$")
+_DECIMAL = re.compile(r"^-?(\d+\.\d*|\.\d+)$")
+
+
+def neighbour_values(value: str) -> list[str]:
+    """Values next to the one that triggered a bug: numbers on either side, zero and negative; text in other shapes."""
+    v = value.strip()
+    if _INT.match(v):
+        n = int(v)
+        values = [str(x) for x in (n - 1, n + 1, 0, -1, n * 10 if abs(n) > 1 else 100)]
+    elif _DECIMAL.match(v):
+        f = float(v)
+        values = [f"{f - 0.01:.2f}", f"{f + 0.01:.2f}", "0", "-0.01"]
+    else:
+        swapped = value.lower() if value != value.lower() else value.upper()
+        values = [swapped, f" {value} ", value * 2, ""]
+    return list(dict.fromkeys(x for x in values if x != value))[:MAX_VALUES]
+
+
+def _trigger(steps: list[Step]) -> int | None:
+    """The fill most likely to have triggered the bug: the last exploratory value entered (not a valid filler value)."""
+    fills = [i for i, s in enumerate(steps) if isinstance(s.action, Fill) and s.ok and _FILL_CALL.search(s.code)]
+    exploratory = [i for i in fills if not steps[i].action.reason.startswith("valid value")]
+    return (exploratory or fills)[-1] if fills else None
+
+
+def _field_name(code: str) -> str:
+    names = re.findall(r'name="((?:[^"\\]|\\.)*)"', code)
+    return names[-1] if names else "the field"
+
+
+def around_tests(finding: Finding) -> list[tuple[str, str, str, list[str]]]:
+    """(name suffix, description, checks watched: "bug" or "all", step lines) for each test around a bug."""
+    steps = [step_code(s) for s in finding.steps]
+    out: list[tuple[str, str, str, list[str]]] = []
+    i = _trigger(finding.steps)
+    if i is not None:
+        s = finding.steps[i]
+        assert isinstance(s.action, Fill)
+        field = _field_name(s.code)
+        for n, value in enumerate(neighbour_values(s.action.value), 1):
+            changed = s.model_copy(update={"code": _FILL_CALL.sub(f".fill({json.dumps(value)})", s.code)})
+            variant = step_code(changed)
+            if variant.startswith("#"):
+                continue
+            description = f'Neighbouring value {json.dumps(value)} in "{field}" instead of {json.dumps(s.action.value)}'
+            out.append((f"value_{n}", description, "bug", [*steps[:i], variant, *steps[i + 1 :]]))
+    if steps:
+        out.append(("repeated", "The steps done twice in a row", "bug", [*steps, "page.goto(BUG.start)", *steps]))
+    out.append(("refresh_and_back", "Refresh, then go back, after the steps", "bug", [*steps, "page.reload()", "page.go_back()"]))
+    out.append(("every_check", "The same steps with every check watching", "all", steps))
+    return out
+
+
+_AROUND_HEADER = '''"""
+Tests around a bug found by Exploratest: what the bug, or its fix, may affect.
+Bug: {title}
+Each test changes one thing about the steps that revealed the bug, and fails if a problem shows up. A test whose
+steps the page no longer offers is skipped, not passed.
+"""
+
+import pytest
+
+from exploratest.regression_runtime import Bug, around_replay
+
+BUG = Bug(
+{fields}
+)
+'''
+
+
+def around_test_source(finding: Finding, target: str, run: str | None = None) -> str:
+    """The source of the tests around one bug."""
+    bug = {
+        "fingerprint": finding.fingerprint,
+        "title": _LINE_BREAKS.sub(" ", finding.title),
+        "target": target,
+        "oracle": finding.oracle,
+        "rule": finding.rule,
+        "severity": finding.severity,
+        "start": _path_of(finding.steps[0].url_before if finding.steps else finding.url),
+        "charter": finding.charter_id,
+        "run": run or "",
+        "found_at": now(),
+    }
+    fields = "\n".join(f"    {k}={v!r}," for k, v in bug.items())
+    marker = ", ".join(f"{k}={json.dumps(bug[k])}" for k in ("fingerprint", "severity", "oracle")) + f", target={json.dumps(target)}"
+    base = "test_" + finding.fingerprint.replace("-", "_") + "_around_"
+    tests = []
+    for suffix, description, watch, lines in around_tests(finding):
+        body = "\n".join(f"        {line}" for line in lines) or "        pass  # the page as it loads"
+        tests.append(
+            f"@pytest.mark.bug({marker}, around={json.dumps(description)})\n"
+            f"def {base}{suffix}() -> None:\n"
+            f"    with around_replay(BUG, {json.dumps(description)}, watch={json.dumps(watch)}) as page:\n"
+            f"{body}\n"
+        )
+    header = _AROUND_HEADER.format(title=_docstring_text(bug["title"]), fields=fields)
+    return header + "\n\n" + "\n\n".join(tests)
+
+
 def harvest_findings(
     *,
     findings: list[Finding],
@@ -144,19 +262,33 @@ def harvest_findings(
             continue  # judgement calls are for people to review, not regression tests
         file = pack / "found" / target / f"test_{f.fingerprint.replace('-', '_')}.py"
         rel = file.relative_to(pack).as_posix()
-        if file.exists():
-            tests.append(HarvestedTest(fingerprint=f.fingerprint, title=f.title, file=rel, status="existing"))
-            continue
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(regression_test_source(f, target, run), encoding="utf-8")
-        tests.append(HarvestedTest(fingerprint=f.fingerprint, title=f.title, file=rel, status="created"))
+        status: Literal["created", "existing"] = "existing" if file.exists() else "created"
+        if status == "created":
+            file.write_text(regression_test_source(f, target, run), encoding="utf-8")
+        around = file.with_name(f"{file.stem}_around.py")
+        added = 0
+        if not around.exists():  # bugs harvested before tests around them existed get them now
+            around.write_text(around_test_source(f, target, run), encoding="utf-8")
+            added = len(around_tests(f))
+        tests.append(
+            HarvestedTest(
+                fingerprint=f.fingerprint,
+                title=f.title,
+                file=rel,
+                status=status,
+                around_file=around.relative_to(pack).as_posix(),
+                around=added,
+            )
+        )
     created = sum(1 for t in tests if t.status == "created")
+    around_created = sum(t.around for t in tests)
     if tests:
         log(
-            f"\n🧪 Regression pack: {created} new test(s) from this run's bugs."
-            + (f" {len(tests) - created} already had one." if len(tests) > created else "")
+            f"\n🧪 Regression pack: {created} new test(s) from this run's bugs, and {around_created} new test(s) around them."
+            + (f" {len(tests) - created} bug(s) already had a test." if len(tests) > created else "")
         )
-    return HarvestResult(created=created, existing=len(tests) - created, tests=tests)
+    return HarvestResult(created=created, existing=len(tests) - created, tests=tests, around_created=around_created)
 
 
 def harvest_run_dir(

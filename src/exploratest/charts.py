@@ -279,3 +279,50 @@ def segmented(theme: Theme, title: str, desc: str, parts: list[Series]) -> str:
     legend = [Series(f"{p.name}: {_fmt(p.values[0])}", p.values, p.color) for p in parts]
     body += _legend(theme, legend, y + 56)
     return _svg(theme, title, desc, height, body)
+
+
+def donut(theme: Theme, title: str, desc: str, parts: list[Series], centre: str, centre_label: str) -> str:
+    """One whole split into parts (<= 6) as a ring, with a headline figure in the middle and a legend of counts."""
+    import math
+
+    ink = INK[theme]
+    height, cx, cy, r, thick = 230, 130, 130, 78, 26
+    total = sum(p.values[0] for p in parts)
+    body = [f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{ink["track"]}" stroke-width="{thick}"/>']
+    angle = -math.pi / 2
+    shown = [(i, p) for i, p in enumerate(parts) if p.values[0] > 0]
+    for i, p in shown:
+        sweep = 2 * math.pi * p.values[0] / total
+        if len(shown) == 1:
+            body.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{_color(theme, p, i)}" stroke-width="{thick}"/>')
+            break
+        end = angle + sweep
+        x1, y1 = cx + r * math.cos(angle), cy + r * math.sin(angle)
+        x2, y2 = cx + r * math.cos(end), cy + r * math.sin(end)
+        large = 1 if sweep > math.pi else 0
+        body.append(
+            f'<path d="M{x1:.2f},{y1:.2f} A{r},{r} 0 {large} 1 {x2:.2f},{y2:.2f}" fill="none" '
+            f'stroke="{_color(theme, p, i)}" stroke-width="{thick}"/>'
+        )
+        # a 2px surface gap between segments
+        body.append(
+            f'<line x1="{cx + (r - thick / 2 - 1) * math.cos(end):.2f}" y1="{cy + (r - thick / 2 - 1) * math.sin(end):.2f}" '
+            f'x2="{cx + (r + thick / 2 + 1) * math.cos(end):.2f}" y2="{cy + (r + thick / 2 + 1) * math.sin(end):.2f}" '
+            f'stroke="{ink["surface"]}" stroke-width="2"/>'
+        )
+        angle = end
+    body.append(
+        f'<text x="{cx}" y="{cy + 6}" font-size="26" font-weight="700" text-anchor="middle" fill="{ink["text"]}">{escape(centre)}</text>'
+    )
+    body.append(f'<text x="{cx}" y="{cy + 26}" font-size="12" text-anchor="middle" fill="{ink["muted"]}">{escape(centre_label)}</text>')
+    y = 78
+    for i, p in enumerate(parts):
+        share = f" ({p.values[0] / total:.0%})" if total else ""
+        body.append(f'<rect x="270" y="{y - 10}" width="12" height="12" rx="2" fill="{_color(theme, p, i)}"/>')
+        body.append(f'<text x="290" y="{y}" font-size="13" fill="{ink["text"]}">{escape(p.name)}</text>')
+        body.append(
+            f'<text x="520" y="{y}" font-size="13" font-weight="600" text-anchor="end" fill="{ink["text"]}">{_fmt(p.values[0])}'
+            f'<tspan font-weight="400" fill="{ink["muted"]}">{share}</tspan></text>'
+        )
+        y += 28
+    return _svg(theme, title, desc, height, body)

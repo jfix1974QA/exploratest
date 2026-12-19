@@ -21,7 +21,8 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
-        "markers", "bug(fingerprint, severity, oracle, target): a regression test generated from a bug found by exploration"
+        "markers",
+        "bug(fingerprint, severity, oracle, target, around): a regression test generated from a bug found by exploration (around: a test around the bug)",
     )
     config.addinivalue_line("markers", "quarantine: an unstable regression test, not run by default")
     config.stash[_STATE] = {"items": {}, "results": {}, "errors": []}
@@ -42,10 +43,16 @@ def _describe(item: pytest.Item) -> dict[str, Any]:
         "id": item.nodeid,
         "file": Path(path).as_posix(),
         "line": (line or 0) + 1,
-        "title": f"[{fp}] {title}" if fp and title else item.name,
+        "title": (f"[{fp}] {title} — around: {kw['around']}" if kw.get("around") else f"[{fp}] {title}") if fp and title else item.name,
         "suite": doc[0] if doc else "",
-        "tags": [t for t in ["bug" if bug else None, kw.get("target"), kw.get("severity"), kw.get("oracle")] if t],
-        "fingerprint": fp,
+        "tags": [
+            t
+            for t in ["around" if kw.get("around") else "bug" if bug else None, kw.get("target"), kw.get("severity"), kw.get("oracle")]
+            if t
+        ],
+        # A test around a bug points at it with aroundOf: its result says nothing about whether the bug itself is fixed.
+        "fingerprint": None if kw.get("around") else fp,
+        "aroundOf": fp if kw.get("around") else None,
         "quarantined": item.get_closest_marker("quarantine") is not None,
     }
 
@@ -76,7 +83,9 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
         r["error"] = r["error"] or _ANSI.sub("", message)[:4000]
     elif report.skipped and r["outcome"] == "passed":
         r["outcome"] = "skipped"
-        r["error"] = None
+        # longrepr is (file, line, "Skipped: reason") for a skip: keep the reason
+        reason = report.longrepr[2] if isinstance(report.longrepr, tuple) and len(report.longrepr) == 3 else None
+        r["error"] = str(reason).removeprefix("Skipped: ")[:4000] if reason else None
 
 
 _RESULTS: dict[str, dict[str, Any]] = {}

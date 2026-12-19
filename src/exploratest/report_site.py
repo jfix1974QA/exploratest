@@ -1,0 +1,401 @@
+"""
+The QA reports as a small static website: an index and one page per report, in the layout of the QA reports of the
+shopify-automation project (KPI tiles, charts in cards, badges, folded tables, defect and test-case cards).
+
+The same pages are published to GitHub Pages by CI (from reports/) and served by the web app at /qa-reports/.
+They use one stylesheet (qa-reports.css) and no inline styles or scripts, so they work under the app's strict
+Content-Security-Policy. Charts are the light and dark SVGs written by the Markdown writer, picked by colour scheme.
+"""
+
+from __future__ import annotations
+
+import shutil
+from html import escape
+from pathlib import Path
+from typing import Any
+
+from .reports import STEP_COLUMNS, _date
+
+PAGES = {
+    "exploratory": "1-exploratory-execution-report.html",
+    "regression": "2-regression-execution-report.html",
+    "scenarios": "3-test-scripts-and-scenarios.html",
+    "defects": "4-defect-and-qa-summary.html",
+}
+NAV = {
+    "exploratory": "1. Exploratory execution",
+    "regression": "2. Regression execution",
+    "scenarios": "3. Test scripts & scenarios",
+    "defects": "4. Defect & QA summary",
+}
+TITLES = {
+    "exploratory": "1. Exploratory Automation Execution Report",
+    "regression": "2. Regression Automation Execution Report",
+    "scenarios": "3. Test Scripts and Scenarios",
+    "defects": "4. Defect and QA Summary",
+}
+SUMMARY = {
+    "exploratory": "AI exploratory sessions: execution, pass/fail statistics by approach category, coverage of the approaches, and the regression tests each run added.",
+    "regression": "The regression pack: execution, pass/fail statistics for bug tests and the tests around each bug, by severity, defect traceability.",
+    "scenarios": "Every test case, with its steps, expected results, the steps executed in the latest run and the actual results.",
+    "defects": "Defects with severity, evidence, impact, root cause and recommendations; quality gates and the release verdict.",
+}
+STATUS_COLUMNS = {"Result", "Status", "Latest result", "Bug test result"}
+LONG_FIELDS = {
+    "Expected result",
+    "Actual result",
+    "Impact",
+    "Root cause analysis",
+    "Recommendation",
+    "Acceptance criteria for closure",
+    "Mission",
+}
+
+CSS = """:root{
+  --ink:#0b0b0b; --ink-2:#52514e; --good:#0a7d0a; --critical:#c62f2f; --blocked:#b04a14; --flaky:#8a5300;
+  --s1:#1f6fcf; --bg:#f4f4f2; --card:#ffffff; --line:#e4e3df}
+@media (prefers-color-scheme:dark){:root{
+  --ink:#f0efec; --ink-2:#c3c2b7; --good:#3fc93f; --critical:#f06b6b; --blocked:#f0915c; --flaky:#f2b84b;
+  --s1:#6aa8f0; --bg:#121211; --card:#1a1a19; --line:#2e2e2b}}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 80px} h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:15px;margin:0}
+.sub{color:var(--ink-2);overflow-wrap:anywhere} nav{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:13px}
+nav a{color:var(--s1)} nav a[aria-current]{font-weight:700;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0;padding:0;list-style:none}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font-size:26px;line-height:1.2} .kpi b.word{font-size:17px;padding-top:6px} .kpi span{color:var(--ink-2);font-size:12px;display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.card > h2{border-top:0;margin-top:0;padding-top:0;font-size:16px}
+.head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.viz img{display:block;max-width:100%;height:auto;margin:0 0 6px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);margin:8px 0}
+caption{text-align:left;font-weight:600;padding:6px 0;color:var(--ink)}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--ink-2);font-weight:600} td.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.total td{font-weight:700}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid currentColor;white-space:nowrap}
+.passed{color:var(--good)} .failed{color:var(--critical)} .blocked{color:var(--blocked)} .flaky{color:var(--flaky)} .skipped{color:var(--ink-2)}
+.sev-Critical{color:var(--critical)} .sev-High{color:var(--blocked)} .sev-Medium{color:var(--flaky)} .sev-Low{color:var(--ink-2)}
+.note{margin:10px 0} .note b{font-weight:700}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;max-height:280px;overflow:auto}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+.shots{display:flex;gap:10px;flex-wrap:wrap} .shots figure{margin:0;max-width:320px}
+.shots img{width:100%;border:1px solid var(--line);border-radius:6px} figcaption{font-size:12px;color:var(--ink-2)}
+ol,ul{padding-left:20px;margin:6px 0} li{margin:2px 0} .muted{color:var(--ink-2);font-size:12px;margin:4px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
+.act{font-size:12px} .act .ok{color:var(--good)} .act .ko{color:var(--critical)} .act .unclear{color:var(--flaky)}
+a{color:var(--s1)} details{margin:8px 0} details>summary{cursor:pointer;font-weight:600}
+.verdict{border-top:0;margin-top:20px} .skip{position:absolute;left:-9999px} .skip:focus{left:16px;top:8px}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr} table{display:block;overflow-x:auto} main{padding:20px 16px 60px} .kpis{grid-template-columns:repeat(2,1fr)}}
+"""
+
+
+def _tone(text: str) -> str | None:
+    """The badge colour for a result or status text, if it is one."""
+    t = text.strip().lstrip("✓✗!–- ").lower()
+    if t.startswith(("passed", "met", "guarded", "covered", "fixed", "yes", "as expected", "ready")):
+        return "passed"
+    if t.startswith(("failed", "not met", "not guarded", "open", "unexpected", "not ready")):
+        return "failed"
+    if t.startswith(("error", "blocked", "ready with risks")):
+        return "blocked"
+    if t.startswith(("flaky", "needs review", "unclear")):
+        return "flaky"
+    if t.startswith(("skipped", "not run", "none", "no evidence")):
+        return "skipped"
+    return None
+
+
+def _kpi_tone(label: str, value: str = "") -> str:
+    """The colour of a figure: none for a zero, so only real failures or risks stand out."""
+    if value.strip() in ("0", "0/0", "0.0%"):
+        return ""
+    low = label.lower()
+    for words, tone in (
+        (("passed", "fixed"), "passed"),
+        (("failed", "open", "critical"), "failed"),
+        (("error", "high"), "blocked"),
+        (("flaky", "medium", "review"), "flaky"),
+        (("skipped", "not run", "low"), "skipped"),
+    ):
+        if any(w in low for w in words):
+            return tone
+    return ""
+
+
+def _word(value: str) -> str:
+    """The class for a tile whose value is words (a verdict), not a figure."""
+    return "" if any(ch.isdigit() for ch in value[:3]) or value in ("—", "") else " word"
+
+
+def _badge(text: str, tone: str | None) -> str:
+    return f'<span class="badge {escape(tone or "skipped")}">{escape(text)}</span>'
+
+
+class _Page:
+    def __init__(self, out: Path, scripts: dict[str, str]) -> None:
+        self.out, self.scripts = out, scripts
+
+    def cell(self, c: Any, column: str = "") -> str:
+        if isinstance(c, dict):
+            text = str(c.get("text", ""))
+            if c.get("anchor"):
+                return f'<a href="#{escape(c["anchor"])}">{escape(text)}</a>'
+            if c.get("file"):
+                link = self.scripts.get(Path(c["file"]).name)
+                return f'<a href="{escape(link)}"><code>{escape(text)}</code></a>' if link else f"<code>{escape(text)}</code>"
+            if c.get("code"):
+                return f"<code>{escape(text)}</code>"
+            return escape(text)
+        text = str(c)
+        if column in STATUS_COLUMNS and _tone(text):
+            return _badge(text, _tone(text))
+        return escape(text)
+
+    def table(self, b: dict[str, Any]) -> str:
+        if not b["rows"]:
+            return f'<p class="muted">{escape(b["caption"])}: none.</p>'
+        head = "".join(f'<th scope="col">{escape(c)}</th>' for c in b["columns"])
+        rows = []
+        for r in b["rows"]:
+            cls = ' class="total"' if r and r[0] == "Total" else ""
+            cells = "".join(
+                f'<td class="num">{self.cell(v, col)}</td>' if isinstance(v, int | float) else f"<td>{self.cell(v, col)}</td>"
+                for v, col in zip(r, b["columns"], strict=False)
+            )
+            rows.append(f"<tr{cls}>{cells}</tr>")
+        html = f"<table><caption>{escape(b['caption'])}</caption><thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
+        if b.get("collapsed"):
+            return f"<details><summary>{escape(b['caption'])}</summary>{html}</details>"
+        return html
+
+    def chart(self, b: dict[str, Any]) -> str:
+        alt = escape(f"{b['title']}. {b['desc']}")
+        data = self.table(
+            {"caption": f"Data: {b['title']}", "columns": b["table"]["columns"], "rows": b["table"]["rows"], "collapsed": True}
+        )
+        return (
+            '<div class="card viz"><picture>'
+            f'<source media="(prefers-color-scheme: dark)" srcset="charts/{escape(b["name"])}-dark.svg">'
+            f'<img src="charts/{escape(b["name"])}-light.svg" alt="{alt}" width="720">'
+            f"</picture>{data}</div>"
+        )
+
+    def evidence(self, ev: dict[str, Any], title: str) -> str:
+        shot = Path(ev["dir"]) / ev["screenshot"] if ev.get("dir") and ev.get("screenshot") else None
+        target = self.out / "evidence" / f"{ev['fingerprint']}.png"
+        if shot and shot.is_file() and not target.is_file():
+            target.parent.mkdir(exist_ok=True)
+            shutil.copyfile(shot, target)
+        parts = ["<b>Evidence</b>"]
+        if target.is_file():
+            cap = f"Full-page screenshot taken when {title} was found"
+            parts.append(
+                f'<div class="shots"><figure><a href="evidence/{escape(ev["fingerprint"])}.png"><img loading="lazy" '
+                f'src="evidence/{escape(ev["fingerprint"])}.png" alt="{escape(cap)}"></a><figcaption>{escape(cap)}</figcaption></figure></div>'
+            )
+        parts.append(
+            f'<p class="muted">Further evidence in run {escape(str(ev.get("run")))}: Playwright trace ({escape(str(ev.get("trace") or "—"))}), '
+            "network log (HAR), session log and the defect candidate report.</p>"
+        )
+        return "".join(parts)
+
+    def record(self, b: dict[str, Any]) -> str:
+        anchor = f' id="{escape(b["anchor"])}"' if b.get("anchor") else ""
+        badges = "".join(_badge(t, tone) for t, tone in b.get("badges", []))
+        out = [f'<div class="card"{anchor}><div class="head"><h3>{escape(b["title"])}</h3>{badges}</div>']
+        out += [f'<p class="muted">{escape(m)}</p>' for m in b.get("meta", [])]
+        steps = b.get("steps") or {"columns": [], "rows": []}
+        fields = {k: v for k, v in b.get("fields", [])}
+        if steps["columns"] == STEP_COLUMNS:  # a test case
+            rows = steps["rows"]
+            if "Mission" in fields:
+                out.append(f"<p><b>Mission:</b> {self.cell(fields['Mission'])}</p>")
+            expected = list(dict.fromkeys(r[3] for r in rows if r[3] and r[3] != "—"))
+            if rows and str(rows[-1][1]).startswith("Check:"):  # a regression script: what it verifies is its final check
+                expected = [rows[-1][3], "Every step can be done as recorded."]
+            out.append(
+                '<div class="grid2"><div><b>Test steps</b><ol>'
+                + "".join(f"<li>{escape(str(r[1]))}</li>" for r in rows)
+                + "</ol></div><div><b>Expected result</b><ul>"
+                + "".join(f"<li>{escape(e)}</li>" for e in expected[:8])
+                + ("<li>…</li>" if len(expected) > 8 else "")
+                + "</ul></div></div>"
+            )
+            marks = {"As expected": ("ok", "✓"), "Unexpected": ("ko", "✗"), "Unclear": ("unclear", "?")}
+            items = []
+            for r in rows:
+                cls, mark = next((v for k, v in marks.items() if str(r[5]).startswith(k)), ("muted", "·"))
+                items.append(f'<li><span class="{cls}">{mark}</span> {self.cell(r[2])} <span class="muted">{escape(str(r[4]))}</span></li>')
+            out.append(
+                f'<details><summary>Steps executed in this run ({len(rows)})</summary><ol class="act">{"".join(items)}</ol></details>'
+            )
+            if b.get("actual"):
+                out.append(f"<p><b>Actual result:</b> {escape(b['actual'])}</p>")
+            if b.get("detail"):
+                out.append(f"<pre>{escape(b['detail'])}</pre>")
+        else:  # a defect report
+            short = [(k, v) for k, v in b.get("fields", []) if k not in LONG_FIELDS]
+            cells = []
+            for i in range(0, len(short), 2):
+                pair = short[i : i + 2]
+                row = "".join(f'<th scope="row">{escape(k)}</th><td>{self.cell(v)}</td>' for k, v in pair)
+                cells.append(f"<tr>{row}{'<td></td><td></td>' if len(pair) == 1 else ''}</tr>")
+            out.append(f"<table><tbody>{''.join(cells)}</tbody></table>")
+            if b.get("preconditions"):
+                out.append(f"<p><b>Preconditions:</b> {escape(b['preconditions'])}</p>")
+            out.append(
+                '<div class="grid2"><div><b>Steps to reproduce</b><ol>'
+                + "".join(f"<li>{escape(str(r[1]))}</li>" for r in steps["rows"])
+                + "</ol></div><div>"
+                + f"<p><b>Expected:</b> {self.cell(fields.get('Expected result', '—'))}</p>"
+                + f"<p><b>Actual:</b> {self.cell(fields.get('Actual result', '—'))}</p></div></div>"
+            )
+            if b.get("evidence"):
+                out.append(self.evidence(b["evidence"], b["title"]))
+            if b.get("detail"):
+                out.append(f'<p class="muted">{escape(b.get("detailLabel", "Details"))}</p><pre>{escape(b["detail"])}</pre>')
+            for k in ("Impact", "Root cause analysis", "Recommendation"):
+                if k in fields:
+                    out.append(f"<p><b>{escape(k)}:</b> {self.cell(fields[k])}</p>")
+            if b.get("acceptance"):
+                out.append(
+                    "<b>Acceptance criteria for closure</b><ul>" + "".join(f"<li>{escape(a)}</li>" for a in b["acceptance"]) + "</ul>"
+                )
+        if b.get("items"):
+            out.append(f"<b>{escape(b['items']['title'])}</b><ul>" + "".join(f"<li>{escape(i)}</li>" for i in b["items"]["list"]) + "</ul>")
+        out.append("</div>")
+        return "".join(out)
+
+    def block(self, b: dict[str, Any]) -> str:
+        t = b["type"]
+        if t == "heading":
+            level = min(max(b["level"], 2), 3)
+            return f"<h{level}>{escape(b['text'])}</h{level}>"
+        if t == "text":
+            return f'<p class="muted">{escape(b["text"])}</p>'
+        if t == "note":
+            return f'<p class="note"><b class="{escape(b.get("tone") or "")}">{escape(b["text"].split(":")[0])}</b>{escape(b["text"][len(b["text"].split(":")[0]) :])}</p>'
+        if t == "verdict":
+            label = b.get("label") or b["text"]
+            tone = b.get("tone") or _tone(label) or ""
+            rest = b["text"][len(label) :].lstrip(": ")
+            return f'<h2 class="verdict">QA verdict: <span class="{escape(tone)}">{escape(label)}</span></h2>' + (
+                f"<p>{escape(rest)}</p>" if rest else ""
+            )
+        if t == "list":
+            return "<ul>" + "".join(f"<li>{escape(i)}</li>" for i in b["items"]) + "</ul>"
+        if t == "kpis":
+            return (
+                '<ul class="kpis">'
+                + "".join(
+                    f'<li class="kpi"><b class="{_kpi_tone(i["label"], i["value"])}{_word(i["value"])}">{escape(i["value"])}</b><span>{escape(i["label"])}</span>'
+                    + (f"<span>{escape(i['note'])}</span>" if i["note"] else "")
+                    + "</li>"
+                    for i in b["items"]
+                )
+                + "</ul>"
+            )
+        if t == "chart":
+            return self.chart(b)
+        if t == "table":
+            return self.table(b)
+        if t == "record":
+            return self.record(b)
+        return ""
+
+
+def _layout(title: str, current: str, sub: str, body: str, back_link: str | None) -> str:
+    links = [("index", "index.html", "Index")] + [(k, PAGES[k], NAV[k]) for k in PAGES]
+    nav = "".join(f'<a href="{href}"{' aria-current="page"' if key == current else ""}>{escape(label)}</a>' for key, href, label in links)
+    if back_link:
+        nav = f'<a href="{escape(back_link)}">← Exploratest app</a>' + nav
+    return f"""<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{escape(title)} · Exploratest QA reports</title>
+<link rel="stylesheet" href="qa-reports.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the report</a>
+<main id="content">
+<h1>{escape(title)}</h1>
+<div class="sub">{sub}</div>
+<nav aria-label="QA reports">{nav}</nav>
+{body}
+</main>
+</body>
+</html>
+"""
+
+
+def _kpi(report: dict[str, Any], key: str, label: str) -> str:
+    for b in report["reports"][key]:
+        if b["type"] == "kpis":
+            for i in b["items"]:
+                if i["label"] == label:
+                    return str(i["value"])
+    return "—"
+
+
+def write_site(report: dict[str, Any], out: Path, back_link: str | None = None, links: dict[str, str] | None = None) -> list[Path]:
+    """
+    Writes index.html, the four report pages and qa-reports.css to out. Charts, evidence and scripts are read from
+    out/charts, out/evidence and out/scripts (written by write_markdown). back_link adds a link back to the web app;
+    links (label → URL) are listed on the index, such as the Allure report.
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    # copies of the regression test scripts, by file name (the pack's files are found/<target>/test_x.py)
+    scripts = {f.name: f"scripts/{f.name}" for f in (out / "scripts").glob("*.py")} if (out / "scripts").is_dir() else {}
+    page = _Page(out, scripts)
+    env = next((b for b in report["reports"]["exploratory"] if b["type"] == "table" and b["caption"] == "Environment"), None)
+    targets = str(env["rows"][0][0]) if env and env["rows"] else "No target yet"
+    sub = (
+        f"Targets: {escape(targets)} · generated {escape(_date(report['generatedAt']))} UTC · "
+        f"{report['sources']['explorations']} exploration run(s), {report['sources']['regressions']} regression run(s)"
+    )
+    written = []
+    css = out / "qa-reports.css"
+    css.write_text(CSS, encoding="utf-8")
+    written.append(css)
+    for key, file in PAGES.items():
+        body = "\n".join(page.block(b) for b in report["reports"][key])
+        f = out / file
+        f.write_text(_layout(TITLES[key], key, sub, body, back_link), encoding="utf-8")
+        written.append(f)
+
+    verdict = next((b for b in report["reports"]["defects"] if b["type"] == "verdict"), {"label": "—", "tone": ""})
+    tiles = [
+        ("Exploratory sessions", _kpi(report, "exploratory", "Sessions executed"), ""),
+        ("Sessions finding bugs", _kpi(report, "exploratory", "Failed"), "failed"),
+        ("Regression tests", _kpi(report, "regression", "Tests in the pack"), ""),
+        ("Passed (latest regression run)", _kpi(report, "regression", "Passed"), "passed"),
+        ("Failed (latest regression run)", _kpi(report, "regression", "Failed"), "failed"),
+        ("Defects", _kpi(report, "defects", "Defects raised"), ""),
+        ("Open defects", _kpi(report, "defects", "Open"), "failed"),
+        ("QA verdict", verdict.get("label", "—"), verdict.get("tone", "")),
+    ]
+    cards = "".join(
+        f'<div class="card"><h2><a href="{PAGES[k]}">{escape(NAV[k])}</a></h2><p class="muted">{escape(SUMMARY[k])}</p></div>'
+        for k in PAGES
+    )
+    for label, url in (links or {}).items():
+        cards += f'<div class="card"><h2><a href="{escape(url)}">{escape(label)}</a></h2></div>'
+    body = (
+        '<ul class="kpis">'
+        + "".join(
+            f'<li class="kpi"><b class="{escape(tone if value != "0" else "")}{_word(value)}">{escape(value)}</b><span>{escape(label)}</span></li>'
+            for label, value, tone in tiles
+        )
+        + "</ul>"
+        + cards
+    )
+    index = out / "index.html"
+    index.write_text(_layout("QA Reports", "index", sub, body, back_link), encoding="utf-8")
+    written.append(index)
+    return written

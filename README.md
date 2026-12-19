@@ -99,7 +99,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 | 🔁 **Self-growing regression pack** | Every bug an exploration run finds becomes a pytest test that fails while the bug is present; nothing else goes in the pack |
 | 🖥️ **Accessible web app** | Start runs, watch them live and review evidence in the browser, built to WCAG 2.2 AA |
 | 🛒 **Built-in Demo Shop** | A local practice target with five planted bugs, used to prove the agent finds real problems and reports no false ones |
-| 📋 **QA reports with charts** | Exploratory and regression execution reports, test scripts and scenarios, and a defect and QA summary, in the web app and committed to GitHub |
+| 📋 **QA reports with charts** | Exploratory and regression execution reports, test scripts and scenarios, and a defect and QA summary, as web pages in the app, on GitHub Pages and in the repository |
 | 📈 **Live reporting** | Auto-updated README, per-build HTML reports, and a JSON feed for portfolio sites |
 
 ---
@@ -112,7 +112,7 @@ The **Regression pack** page lists one test for **every bug the exploration runs
 
 The **Schedules** page runs explorations and the regression pack automatically, on chosen days at as many times a day as you like (see [Scheduled and manual runs](#-scheduled-and-manual-runs)).
 
-The **Reports** page shows the four QA reports, with charts, for the runs in the app (see [QA reports](#-qa-reports)).
+The **Reports** link opens the four QA report pages, with charts, for the runs in the app (see [QA reports](#-qa-reports)).
 
 | Start a run by hand | Review findings and evidence |
 |---|---|
@@ -193,18 +193,20 @@ uv run exploratest schedule pause 2         # also: resume 2, remove 2
 
 ## 📋 QA reports
 
-Four QA reports are kept in the [`reports/`](reports/README.md) folder on GitHub and on the web app's **Reports** page. Both show the same data, with charts:
+Four QA reports, as web pages with an index: **[jfix1974qa.github.io/exploratest/qa-reports](https://jfix1974qa.github.io/exploratest/qa-reports/)** on GitHub Pages, the **Reports** link in the web app (`/qa-reports/`), and the [`reports/`](reports/index.html) folder. All three show the same pages, laid out like the [shopify-automation QA reports](https://jfix1974qa.github.io/shopify-automation/qa-reports/): figures in tiles, charts in cards with their data beneath, colour-coded badges, folded tables, and a card for every test case and defect. A Markdown copy of each report ([`reports/README.md`](reports/README.md)) reads on GitHub too.
 
-| Report | What it shows |
+| Page | What it shows |
 |---|---|
-| [Exploratory automation execution report](reports/exploratory-execution-report.md) | Execution of the AI exploratory sessions. Shows sessions passed and failed per run, and how each step's actual behaviour compared with what was expected. Coverage is shown by approach, area and page. Lists the regression tests each run added to the pack |
-| [Regression automation execution report](reports/regression-execution-report.md) | Execution of the regression pack. Shows passed, failed, flaky and skipped tests per run, and the pass-rate trend. Coverage is the share of bugs guarded by a test, broken down by check. Also lists each test's result history |
-| [Test scripts and scenarios](reports/test-scripts-and-scenarios.md) | Every regression test script and exploratory charter, step by step. Each step gives the Playwright code, the expected result and the actual result. The scripts themselves are copied into [`reports/scripts/`](reports/scripts) |
-| [Defect and QA summary](reports/defect-and-qa-summary.md) | The QA verdict, the defect register and QA recommendations. Charts show defects by severity, status and check, and found against fixed over time. Each defect is recorded to an IEEE 829 / ISTQB defect-report standard: ID, severity, suggested priority, status, environment, steps to reproduce, expected and actual results, screenshot evidence and a recommendation |
+| **Index** | Sessions, regression tests, passed, failed, defects and the QA verdict, with a link to each report and to the latest Allure report |
+| **1. Exploratory automation execution report** | Execution of the AI exploratory sessions: figures, a donut of session results and pass rate, results by approach category (table and charts, with time), results per run, step results (actual against expected), bugs by severity, coverage of the approaches and areas with an approach traceability table, the slowest sessions, failed sessions, sessions stopped early, the regression tests each run added (and the tests around each bug), and the environment |
+| **2. Regression automation execution report** | Execution of the regression pack: figures, a donut of the latest run, results by test type (bug tests and the tests around each bug) and by severity, results and pass rate per run, coverage by check with a defect traceability table (bug test result and the tests around it), the slowest, failed and skipped tests, each test's history, and the environment |
+| **3. Test scripts and scenarios** | Every test case: a folded index, then a card for each regression script and each exploratory scenario (grouped by approach category), with its result badge, test steps, expected result, the steps executed in this run (Playwright code and actual result), the actual result, and for a regression script the tests around its bug |
+| **4. Defect and QA summary** | The QA verdict and 8 quality gates (met or not met), defects by severity (with what each severity means), by area and by check, found and fixed over time, the defect register, then a card for every defect: severity and status badges, priority, type, area, environment, preconditions, steps to reproduce, expected and actual, screenshot evidence, the check's output, impact, root cause analysis, recommendation and acceptance criteria for closure. Ends with observations that are not defects, recommendations and scope |
 
 **How the numbers are worked out:**
 - **Exploratory sessions.** A session *passes* when it finds no bug and *fails* when it finds one.
-- **Regression tests.** A test *fails* while its bug is present. A defect counts as **fixed** only when its regression test passes.
+- **Regression tests.** A test *fails* while its bug is present. A defect counts as **fixed** only when its regression test passes. Tests around a bug are reported beside it but never decide whether the bug is fixed.
+- **Pass rates** are over tests and sessions that ran: skipped tests and sessions that stopped with an error are shown, not counted as failures.
 - **AI-judged findings.** These are listed as *needs review* until a tester confirms them.
 
 **Charts:**
@@ -213,8 +215,8 @@ Four QA reports are kept in the [`reports/`](reports/README.md) folder on GitHub
 - **Colour-blind safe.** The colours are checked for colour-vision deficiency.
 
 **How the reports are kept up to date:**
-- **Web app.** The Reports page is rebuilt after every run in the app.
-- **CI.** Every build of `main` and every scheduled build runs `exploratest report`. That adds the build's runs to `reports/data/history.json`, so the trends carry across builds, and commits the updated reports.
+- **Web app.** The report pages are rebuilt after every run in the app.
+- **CI.** Every build of `main` and every scheduled build runs `exploratest report`. That adds the build's runs to `reports/data/history.json`, so the trends carry across builds, commits the updated reports, and publishes the pages to GitHub Pages under `qa-reports/`, beside the Allure report.
 - **By hand:**
   ```bash
   uv run exploratest report                       # from the web app's runs and the CLI's output folders
@@ -222,11 +224,11 @@ Four QA reports are kept in the [`reports/`](reports/README.md) folder on GitHub
   uv run python scripts/sample_reports.py         # rebuild reports/ from fresh Demo Shop runs
   ```
 
-The reports in the repository start from the sample release cycle in `scripts/sample_reports.py`. It runs three explorations of the buggy Demo Shop, then the regression pack against the buggy shop (all 6 tests fail). Next it runs the pack against the fixed shop (all 6 pass, so every defect is verified fixed), and finally an exploration of the fixed shop that finds nothing.
+The reports in the repository start from the sample release cycle in `scripts/sample_reports.py`. It runs three explorations of the buggy Demo Shop, which find 6 bugs and build a pack of 37 tests: 6 bug tests and 31 tests around them. Against the buggy shop all 6 bug tests fail, and so do most of the tests around them (about 22 of 31), which shows how far each bug reaches. Against the fixed shop all 6 bug tests pass, so every defect is verified fixed, and 30 of the 31 tests around them pass (one is skipped because the page no longer offers its step). Finally an exploration of the fixed shop finds nothing.
 
-| Reports page (Defect and QA summary) |
+| Defect and QA summary page |
 |---|
-| ![Reports page showing the Defect and QA summary: the QA verdict, figures for defects found, open, fixed and verified, needs review and regression coverage, and a chart of defects by severity](docs/screenshots/web-reports.png) |
+| ![Defect and QA summary page: the QA verdict, the quality gates chart and table, with the navigation to the other reports](docs/screenshots/web-reports.png) |
 
 ---
 
@@ -602,7 +604,7 @@ exploration run ─▶ bug found (fingerprint fp-1a2b3c4d) ─▶ tests/regressi
                                                                  │
                          bug still there ─▶ ✗ fails      bug fixed ─▶ ✓ passes, and keeps it fixed
 ```
-- **Only found bugs go in the pack.** Every deterministic finding from a run is turned into a test automatically at the end of the run (`uv run exploratest harvest --in <run folder>` does the same for an earlier run). There are no hand-written tests in it.
+- **Only found bugs go in the pack**, with [tests around each one](#tests-around-each-defect). Every deterministic finding from a run is turned into a test automatically at the end of the run (`uv run exploratest harvest --in <run folder>` does the same for an earlier run). There are no hand-written tests in it.
 - **One test per bug.** Tests are named by the bug's fingerprint, so finding the same bug again adds nothing, and a test you have reviewed or edited is never overwritten.
 - **Faithful replays.** The test replays the steps the agent actually took (as readable Python Playwright code) and asks the same oracle (console, page errors, HTTP 5xx, broken links, axe, cart maths) whether the bug is back. Locators are scoped to page regions so a fix elsewhere on the page does not break the replay.
 - **Verified both ways:** an integration test explores the Demo Shop with its 5 planted bugs, generates the 6 tests, and checks that all 6 **fail** with the bugs on and all 6 **pass** on the fixed shop.
@@ -634,6 +636,23 @@ def test_fp_b69492be() -> None:
         page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
         page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
 ```
+
+#### Tests around each defect
+
+A bug rarely lives alone, and a fix can break what is next to it. So beside each bug's test, the harvest writes `test_<fingerprint>_around.py`: tests for what the bug, or its fix, may affect. Each changes one thing about the steps that revealed the bug.
+
+| Test | What it changes | Checks watching | Why |
+|---|---|---|---|
+| **Neighbouring values** (up to 4) | The value that triggered the bug, replaced by its neighbours: numbers on either side, zero and negative (`999999` → `999998`, `1000000`, `0`, `-1`); text in other shapes (`SAVE10` → `save10`, `" SAVE10 "`, `SAVE10SAVE10`, empty) | The bug's check | The same fault often covers a range, and a fix for one value can miss the next |
+| **Repeated** | The steps done twice in a row | The bug's check | State left by the first pass (a stale discount, a cart line) is where fixes break |
+| **Refresh and back** | The page reloaded, then the browser's back button, after the steps | The bug's check | Totals and messages must survive a reload and history navigation |
+| **Every check** | Nothing: the same steps | Every check of the target (server errors, script errors, console, broken links, accessibility, cart maths) | A fix in one place can cause a different problem on the same path |
+
+- The trigger is the last exploratory value the agent entered (not one of its valid filler values). A bug with no value to vary gets the other tests; a bug found on the first page gets *refresh and back* and *every check*.
+- A test **fails** if any problem shows up, not only the original bug. A variant the page no longer offers (a button that has gone) is **skipped** after 5 seconds, never passed.
+- They are tagged `@around` (bug tests are `@bug`), named `[fp-…] <bug> — around: <what changed>` on the Regression pack page and in Allure, and counted in the exploratory execution report.
+- Bugs harvested before these tests existed get them the next time they are harvested: `uv run exploratest harvest --in <run folder>`.
+- **Verified both ways:** on the Demo Shop's 4 interaction bugs, all 30 tests (4 bug tests, 26 around them) pass on the fixed shop. With the bugs on, the around tests found more of the same faults: quantities `999998` and `1000000` also give the server error first found with `999999`. The benchmark checks that no test around a bug fails on the fixed shop.
 
 ### Metrics
 Defects found (by severity and oracle) · false-positive rate · regression tests promoted · pack pass rate · flaky rate · catalogue coverage · mean time to repro.
@@ -750,6 +769,7 @@ exploratest/
 │   ├── store.py                  # SQLite history of runs, findings, bugs and regression results, and the schedules
 │   ├── schedules.py              # schedules: days, times, due-time maths and the scheduler
 │   ├── reports.py                # the four QA reports: data, Markdown for GitHub, history across builds
+│   ├── report_site.py            # the reports as HTML pages (GitHub Pages and the app's /qa-reports/)
 │   ├── charts.py                 # accessible SVG charts (light and dark) for the reports
 │   ├── allure_results.py         # exploration sessions as Allure results
 │   ├── demo_shop.py              # local storefront with planted bugs
@@ -760,7 +780,7 @@ exploratest/
 │   ├── unit/                     # fast tests (config, oracles, deciders, guards, demo shop)
 │   ├── integration/              # agent benchmark and web app accessibility tests
 │   └── regression/found/         # regression pack: one generated test per bug found (by target)
-├── reports/                      # QA reports (Markdown + SVG charts), test scripts, evidence and history
+├── reports/                      # QA reports (HTML pages + Markdown, SVG charts), test scripts, evidence and history
 ├── scripts/
 │   ├── update_readme.py          # rewrites the live sections of this README
 │   ├── sample_reports.py         # rebuilds reports/ from a sample release cycle on the Demo Shop

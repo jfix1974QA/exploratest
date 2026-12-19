@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="366" viewBox="0 0 720 366" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Slowest 10 tests (seconds, latest run)</title>
+<desc id="d">The ten longest tests of the latest regression run.</desc>
+<rect width="720" height="366" rx="8" fill="#191919"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Slowest 10 tests (seconds, latest run)</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Total is negative: -10.…</text>
+<line x1="250" x2="250" y1="52" y2="72" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#338ced"/>
+<text x="658.0" y="66" font-size="12" fill="#efefef">7.4</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
+<line x1="250" x2="250" y1="82" y2="102" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,83.0 H640.6 Q644.6,83.0 644.6,87.0 V97.0 Q644.6,101.0 640.6,101.0 H250.0 Z" fill="#338ced"/>
+<text x="652.6" y="96" font-size="12" fill="#efefef">7.3</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
+<line x1="250" x2="250" y1="112" y2="132" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,113.0 H635.2 Q639.2,113.0 639.2,117.0 V127.0 Q639.2,131.0 635.2,131.0 H250.0 Z" fill="#338ced"/>
+<text x="647.2" y="126" font-size="12" fill="#efefef">7.2</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Total is negative: -10.…</text>
+<line x1="250" x2="250" y1="142" y2="162" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,143.0 H608.2 Q612.2,143.0 612.2,147.0 V157.0 Q612.2,161.0 608.2,161.0 H250.0 Z" fill="#338ced"/>
+<text x="620.2" y="156" font-size="12" fill="#efefef">6.7</text>
+<text x="240" y="186" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
+<line x1="250" x2="250" y1="172" y2="192" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,173.0 H570.3 Q574.3,173.0 574.3,177.0 V187.0 Q574.3,191.0 570.3,191.0 H250.0 Z" fill="#338ced"/>
+<text x="582.3" y="186" font-size="12" fill="#efefef">6</text>
+<text x="240" y="216" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Total is negative: -10.…</text>
+<line x1="250" x2="250" y1="202" y2="222" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,203.0 H548.7 Q552.7,203.0 552.7,207.0 V217.0 Q552.7,221.0 548.7,221.0 H250.0 Z" fill="#338ced"/>
+<text x="560.7" y="216" font-size="12" fill="#efefef">5.6</text>
+<text x="240" y="246" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
+<line x1="250" x2="250" y1="232" y2="252" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,233.0 H532.5 Q536.5,233.0 536.5,237.0 V247.0 Q536.5,251.0 532.5,251.0 H250.0 Z" fill="#338ced"/>
+<text x="544.5" y="246" font-size="12" fill="#efefef">5.3</text>
+<text x="240" y="276" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
+<line x1="250" x2="250" y1="262" y2="282" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,263.0 H521.7 Q525.7,263.0 525.7,267.0 V277.0 Q525.7,281.0 521.7,281.0 H250.0 Z" fill="#338ced"/>
+<text x="533.7" y="276" font-size="12" fill="#efefef">5.1</text>
+<text x="240" y="306" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
+<line x1="250" x2="250" y1="292" y2="312" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,293.0 H516.3 Q520.3,293.0 520.3,297.0 V307.0 Q520.3,311.0 516.3,311.0 H250.0 Z" fill="#338ced"/>
+<text x="528.3" y="306" font-size="12" fill="#efefef">5</text>
+<text x="240" y="336" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
+<line x1="250" x2="250" y1="322" y2="342" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,323.0 H505.5 Q509.5,323.0 509.5,327.0 V337.0 Q509.5,341.0 505.5,341.0 H250.0 Z" fill="#338ced"/>
+<text x="517.5" y="336" font-size="12" fill="#efefef">4.8</text>
+</svg>

@@ -1,14 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="130" viewBox="0 0 720 130" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
-<title id="t">Regression scenarios: latest result</title>
-<desc id="d">How many regression scenarios passed, failed or have not run yet.</desc>
-<rect width="720" height="130" rx="8" fill="#ffffff"/>
-<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Regression scenarios: latest result</text>
-<rect x="20.0" y="48" width="680.0" height="28" rx="4" fill="#0aac23"/>
-<text x="28.0" y="66" font-size="12" font-weight="600" fill="#ffffff">100%</text>
-<rect x="20" y="95" width="10" height="10" rx="2" fill="#0aac23"/>
-<text x="35" y="104" font-size="12" fill="#666666">Passed: 6</text>
-<rect x="120" y="95" width="10" height="10" rx="2" fill="#dc3c3d"/>
-<text x="135" y="104" font-size="12" fill="#666666">Failed: 0</text>
-<rect x="220" y="95" width="10" height="10" rx="2" fill="#9c9c9c"/>
-<text x="235" y="104" font-size="12" fill="#666666">Not run yet: 0</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="230" viewBox="0 0 720 230" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Test case outcomes</title>
+<desc id="d">Every test case&#x27;s latest result: regression scripts at their latest regression run, exploratory scenarios at their latest session.</desc>
+<rect width="720" height="230" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Test case outcomes</text>
+<circle cx="130" cy="130" r="78" fill="none" stroke="#e7e7e7" stroke-width="26"/>
+<path d="M130.00,52.00 A78,78 0 1 1 87.83,64.38" fill="none" stroke="#0aac23" stroke-width="26"/>
+<line x1="95.40" y1="76.16" x2="80.26" y2="52.60" stroke="#ffffff" stroke-width="2"/>
+<path d="M87.83,64.38 A78,78 0 0 1 130.00,52.00" fill="none" stroke="#dc3c3d" stroke-width="26"/>
+<line x1="130.00" y1="66.00" x2="130.00" y2="38.00" stroke="#ffffff" stroke-width="2"/>
+<text x="130" y="136" font-size="26" font-weight="700" text-anchor="middle" fill="#191919">90.9%</text>
+<text x="130" y="156" font-size="12" text-anchor="middle" fill="#666666">pass rate</text>
+<rect x="270" y="68" width="12" height="12" rx="2" fill="#0aac23"/>
+<text x="290" y="78" font-size="13" fill="#191919">Passed</text>
+<text x="520" y="78" font-size="13" font-weight="600" text-anchor="end" fill="#191919">20<tspan font-weight="400" fill="#666666"> (91%)</tspan></text>
+<rect x="270" y="96" width="12" height="12" rx="2" fill="#dc3c3d"/>
+<text x="290" y="106" font-size="13" fill="#191919">Failed</text>
+<text x="520" y="106" font-size="13" font-weight="600" text-anchor="end" fill="#191919">2<tspan font-weight="400" fill="#666666"> (9%)</tspan></text>
+<rect x="270" y="124" width="12" height="12" rx="2" fill="#f18a59"/>
+<text x="290" y="134" font-size="13" fill="#191919">Error</text>
+<text x="520" y="134" font-size="13" font-weight="600" text-anchor="end" fill="#191919">0<tspan font-weight="400" fill="#666666"> (0%)</tspan></text>
+<rect x="270" y="152" width="12" height="12" rx="2" fill="#9c9c9c"/>
+<text x="290" y="162" font-size="13" fill="#191919">Not run</text>
+<text x="520" y="162" font-size="13" font-weight="600" text-anchor="end" fill="#191919">0<tspan font-weight="400" fill="#666666"> (0%)</tspan></text>
 </svg>

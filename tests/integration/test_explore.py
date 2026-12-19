@@ -62,7 +62,9 @@ def test_finds_every_planted_bug_with_evidence(buggy_run: tuple[RunResult, Path]
             assert f.steps, "bugs that need interaction carry the steps that revealed them"
     for name in ("findings.json", "summary.json", "run.json"):
         assert (out / name).is_file()
-    assert result.summary.model_dump() == {"charters": 16, "findings": 6, "confirmed": 6, "tests_generated": 6}
+    summary = result.summary.model_dump()
+    assert summary.pop("around_tests") >= 6 * 3, "each bug gets tests around it: at least repeated, refresh and back, every check"
+    assert summary == {"charters": 16, "findings": 6, "confirmed": 6, "tests_generated": 6}
 
     # Allure: one result per charter session, failed when it found bugs
     results = [json.loads(p.read_text(encoding="utf-8")) for p in (out / "allure-results").glob("*-result.json")]
@@ -80,9 +82,13 @@ def test_turns_each_bug_into_a_test_that_fails_while_the_bug_is_present_and_pass
 ) -> None:
     result, out = buggy_run
     assert sorted(t.fingerprint for t in result.regression_tests) == sorted(f.fingerprint for f in result.findings)
-    tests = list_regression_tests(ROOT, scratch.env)
-    assert len(tests) == 6
-    assert all("bug" in t.tags and "demo-shop" in t.tags for t in tests)
+    every = list_regression_tests(ROOT, scratch.env)
+    tests = [t for t in every if "bug" in t.tags]
+    around = [t for t in every if "around" in t.tags]
+    assert len(tests) == 6 and len(around) == result.summary.around_tests
+    assert all("demo-shop" in t.tags for t in every)
+    assert {t.around_of for t in around} == {t.fingerprint for t in tests}, "every bug has tests around it"
+    assert all(t.fingerprint is None for t in around), "a test around a bug never decides whether the bug is fixed"
     ids = [t.id for t in tests]
 
     buggy = run_regression(ids=ids, out_dir=scratch.base / "reg-on", root=ROOT, env={**scratch.env, "DEMO_SHOP_BUGS": "on"}, log=quiet)
@@ -93,6 +99,13 @@ def test_turns_each_bug_into_a_test_that_fails_while_the_bug_is_present_and_pass
     fixed = run_regression(ids=ids, out_dir=scratch.base / "reg-off", root=ROOT, env={**scratch.env, "DEMO_SHOP_BUGS": "off"}, log=quiet)
     assert (fixed.summary.total, fixed.summary.passed, fixed.summary.failed) == (6, 6, 0)
     assert list((scratch.base / "reg-off" / "allure-results").glob("*-result.json")), "allure-pytest writes results"
+
+    # once the bugs are fixed, nothing around them is broken either (a variant the page does not offer is skipped)
+    nearby = run_regression(
+        ids=[t.id for t in around], out_dir=scratch.base / "around-off", root=ROOT, env={**scratch.env, "DEMO_SHOP_BUGS": "off"}, log=quiet
+    )
+    assert nearby.summary.failed == 0, [t.error for t in nearby.tests if t.outcome == "failed"]
+    assert nearby.summary.passed >= len(around) - 2
 
     # the history knows each bug is now fixed
     assert {b["last_regression_outcome"] for b in Store(scratch.env["EXPLORATEST_DB"]).bugs()} == {"passed"}

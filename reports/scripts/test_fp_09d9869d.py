@@ -19,7 +19,7 @@ BUG = Bug(
     start='/products/linen-apron',
     charter='discount-lifecycle',
     run='demo-explore-1',
-    found_at='2026-12-19T09:07:54+00:00',
+    found_at='2026-12-19T12:49:48+00:00',
 )
 
 

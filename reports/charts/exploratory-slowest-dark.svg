@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="366" viewBox="0 0 720 366" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Slowest 10 sessions (seconds)</title>
+<desc id="d">The ten longest sessions, across all runs.</desc>
+<rect width="720" height="366" rx="8" fill="#191919"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Slowest 10 sessions (seconds)</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#efefef">12. Price calculation integrity</text>
+<line x1="250" x2="250" y1="52" y2="72" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#338ced"/>
+<text x="658.0" y="66" font-size="12" fill="#efefef">23.6</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">9. Stock race conditions</text>
+<line x1="250" x2="250" y1="82" y2="102" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,83.0 H581.6 Q585.6,83.0 585.6,87.0 V97.0 Q585.6,101.0 581.6,101.0 H250.0 Z" fill="#338ced"/>
+<text x="593.6" y="96" font-size="12" fill="#efefef">19.8</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#efefef">2. Discount code lifecycle</text>
+<line x1="250" x2="250" y1="112" y2="132" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,113.0 H564.6 Q568.6,113.0 568.6,117.0 V127.0 Q568.6,131.0 564.6,131.0 H250.0 Z" fill="#338ced"/>
+<text x="576.6" y="126" font-size="12" fill="#efefef">18.8</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#efefef">5. Accessibility sweep</text>
+<line x1="250" x2="250" y1="142" y2="162" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,143.0 H559.6 Q563.6,143.0 563.6,147.0 V157.0 Q563.6,161.0 559.6,161.0 H250.0 Z" fill="#338ced"/>
+<text x="571.6" y="156" font-size="12" fill="#efefef">18.5</text>
+<text x="240" y="186" font-size="12" text-anchor="end" fill="#efefef">1. Cart quantity boundaries</text>
+<line x1="250" x2="250" y1="172" y2="192" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,173.0 H547.7 Q551.7,173.0 551.7,177.0 V187.0 Q551.7,191.0 547.7,191.0 H250.0 Z" fill="#338ced"/>
+<text x="559.7" y="186" font-size="12" fill="#efefef">17.8</text>
+<text x="240" y="216" font-size="12" text-anchor="end" fill="#efefef">16. Error recovery</text>
+<line x1="250" x2="250" y1="202" y2="222" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,203.0 H540.9 Q544.9,203.0 544.9,207.0 V217.0 Q544.9,221.0 540.9,221.0 H250.0 Z" fill="#338ced"/>
+<text x="552.9" y="216" font-size="12" fill="#efefef">17.4</text>
+<text x="240" y="246" font-size="12" text-anchor="end" fill="#efefef">4. Landmark tour of every page</text>
+<line x1="250" x2="250" y1="232" y2="252" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,233.0 H535.8 Q539.8,233.0 539.8,237.0 V247.0 Q539.8,251.0 535.8,251.0 H250.0 Z" fill="#338ced"/>
+<text x="547.8" y="246" font-size="12" fill="#efefef">17.1</text>
+<text x="240" y="276" font-size="12" text-anchor="end" fill="#efefef">15. API/UI consistency</text>
+<line x1="250" x2="250" y1="262" y2="282" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,263.0 H530.7 Q534.7,263.0 534.7,267.0 V277.0 Q534.7,281.0 530.7,281.0 H250.0 Z" fill="#338ced"/>
+<text x="542.7" y="276" font-size="12" fill="#efefef">16.8</text>
+<text x="240" y="306" font-size="12" text-anchor="end" fill="#efefef">7. Basket persistence</text>
+<line x1="250" x2="250" y1="292" y2="312" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,293.0 H530.7 Q534.7,293.0 534.7,297.0 V307.0 Q534.7,311.0 530.7,311.0 H250.0 Z" fill="#338ced"/>
+<text x="542.7" y="306" font-size="12" fill="#efefef">16.8</text>
+<text x="240" y="336" font-size="12" text-anchor="end" fill="#efefef">6. Newsletter sign-up</text>
+<line x1="250" x2="250" y1="322" y2="342" stroke="#474747" stroke-width="1"/>
+<path d="M250.0,323.0 H522.3 Q526.3,323.0 526.3,327.0 V337.0 Q526.3,341.0 522.3,341.0 H250.0 Z" fill="#338ced"/>
+<text x="534.3" y="336" font-size="12" fill="#efefef">16.3</text>
+</svg>

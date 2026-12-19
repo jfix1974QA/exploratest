@@ -138,3 +138,73 @@ def bug_replay(bug: Bug) -> Iterator[Page]:
         finally:
             context.close()
             browser.close()
+
+
+AROUND_TIMEOUT_MS = 5_000
+"""How long a step around a bug waits for its element: a variant the page does not offer is skipped, not waited for."""
+
+
+@contextmanager
+def around_replay(bug: Bug, description: str, watch: str = "bug") -> Iterator[Page]:
+    """
+    Opens the page the bug was found from and yields it for a variant of the steps that revealed the bug. Fails if the
+    watched checks report any problem: the bug's own check (watch="bug"), or every check of the target (watch="all").
+    A step the page does not offer skips the test: the variant does not apply, which is not a pass.
+    """
+    import pytest
+
+    allure.dynamic.title(f"[{bug.fingerprint}] Around: {description}")
+    allure.dynamic.severity(_ALLURE_SEVERITY[bug.severity])
+    allure.dynamic.parent_suite("Regression pack")
+    allure.dynamic.suite(bug.target)
+    allure.dynamic.sub_suite(f"Around {bug.fingerprint}")
+    allure.dynamic.feature(bug.oracle)
+    allure.dynamic.story(bug.charter)
+    allure.dynamic.tag("around", bug.target, bug.severity, bug.oracle)
+    allure.dynamic.description(f"Around bug {bug.fingerprint} ({bug.title}): {description}. Fails if a problem shows up.")
+
+    env = _env_for(bug.target)
+    profile = load_profile(bug.target, project_root(), env)
+    if profile.auth.type == "storefront_password" and not env.get(profile.auth.password_env):
+        pytest.skip(f"Set {profile.auth.password_env} to run regression tests against {profile.name}")
+
+    with sync_playwright() as pw:
+        browser = launch_browser(pw)
+        context = browser.new_context(base_url=profile.base_url)
+        install_host_guard(context, host_checker(profile.allowed_hosts), [])
+        page = context.new_page()
+        skip: str | None = None
+        try:
+            authenticate(page, profile, env)
+            page.set_default_timeout(AROUND_TIMEOUT_MS)
+            ctx = OracleContext(page=page, is_allowed_host=host_checker(profile.allowed_hosts))
+            oracles = create_oracles(profile.oracles if watch == "all" else [bug.oracle])
+            for o in oracles:
+                o.attach(ctx)
+            seen: list[Detection] = []
+
+            def check() -> None:
+                settle(page)
+                for o in oracles:
+                    seen.extend(o.check(ctx))
+
+            with allure.step(f"Open {bug.start}"):
+                page.goto(bug.start)
+                check()
+            with allure.step(description):
+                try:
+                    yield page
+                except PlaywrightError as err:
+                    skip = f"Not applicable: the page did not offer a step of this variant ({str(err).splitlines()[0][:160]})"
+            if skip is None:
+                with allure.step(f"Check with {'every check' if watch == 'all' else f'the {bug.oracle} check'} that no problem shows up"):
+                    check()
+                    allure.attach(page.screenshot(full_page=True), name="Page after the steps", attachment_type=allure.attachment_type.PNG)
+                unique = {fingerprint_of(d): d for d in seen}
+                details = "\n\n".join(f"[{fp}] {d.title}\n{d.detail}" for fp, d in unique.items())
+                assert not unique, f"Around bug {bug.fingerprint} ({description}): {len(unique)} problem(s)\n\n{details}"
+        finally:
+            context.close()
+            browser.close()
+        if skip:
+            pytest.skip(skip)

@@ -3,16 +3,17 @@
 <desc id="d">How every executed step&#x27;s actual behaviour compared with its expected behaviour.</desc>
 <rect width="720" height="130" rx="8" fill="#ffffff"/>
 <text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Test step results: actual compared with expected</text>
-<rect x="20.0" y="48" width="644.6" height="28" rx="4" fill="#0aac23"/>
-<text x="28.0" y="66" font-size="12" font-weight="600" fill="#ffffff">95%</text>
-<rect x="666.6" y="48" width="12.7" height="28" rx="4" fill="#dc3c3d"/>
-<rect x="681.2" y="48" width="18.8" height="28" rx="4" fill="#fbb315"/>
+<rect x="20.0" y="48" width="620.6" height="28" rx="4" fill="#0aac23"/>
+<text x="28.0" y="66" font-size="12" font-weight="600" fill="#ffffff">92%</text>
+<rect x="642.6" y="48" width="12.7" height="28" rx="4" fill="#dc3c3d"/>
+<rect x="657.2" y="48" width="42.8" height="28" rx="4" fill="#fbb315"/>
+<text x="665.2" y="66" font-size="12" font-weight="600" fill="#0b0b0b">6%</text>
 <rect x="20" y="95" width="10" height="10" rx="2" fill="#0aac23"/>
-<text x="35" y="104" font-size="12" fill="#666666">As expected: 1,103</text>
+<text x="35" y="104" font-size="12" fill="#666666">As expected: 1,062</text>
 <rect x="183" y="95" width="10" height="10" rx="2" fill="#dc3c3d"/>
 <text x="198" y="104" font-size="12" fill="#666666">Unexpected: 25</text>
 <rect x="318" y="95" width="10" height="10" rx="2" fill="#fbb315"/>
-<text x="333" y="104" font-size="12" fill="#666666">Unclear: 32</text>
+<text x="333" y="104" font-size="12" fill="#666666">Unclear: 73</text>
 <rect x="432" y="95" width="10" height="10" rx="2" fill="#9c9c9c"/>
 <text x="447" y="104" font-size="12" fill="#666666">Not evaluated: 0</text>
 </svg>
