@@ -53,7 +53,7 @@ describe('browser guards', () => {
     expect(obs.status).toBe('ok');
     const qty = obs.elements.find((e) => e.name === 'Quantity')!;
     expect(qty).toMatchObject({ role: 'spinbutton', inputType: 'number', min: 1, max: 10, form: 0 });
-    expect(qty.locator).toBe('page.getByRole("spinbutton", { name: "Quantity", exact: true })');
+    expect(qty.locator).toBe('page.getByRole("main").getByRole("spinbutton", { name: "Quantity", exact: true })');
     expect(obs.elements.find((e) => e.name === 'Add to cart')).toMatchObject({ role: 'button', submits: true });
     // every generated locator must find exactly one element
     for (const e of obs.elements) {

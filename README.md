@@ -85,7 +85,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 | 🌐 **Network chaos** | Throttling, dropped and malformed responses via Playwright route interception |
 | 🧪 **AI-assisted test generation** | Findings and explored journeys become deterministic Playwright regression tests |
 | 🐞 **Automatic defect filing** | Deduplicated issues with full evidence and confidence labels |
-| 🔁 **Self-growing regression pack** | Candidate tests are stabilised (5× clean runs) and human-reviewed before promotion |
+| 🔁 **Self-growing regression pack** | Every bug an exploration run finds becomes a Playwright test that fails while the bug is present; nothing else goes in the pack |
 | 🖥️ **Accessible web app** | Start runs, watch them live and review evidence in the browser, built to WCAG 2.2 AA |
 | 🛒 **Built-in Demo Shop** | A local practice target with five planted bugs, used to prove the agent finds real problems and reports no false ones |
 | 📈 **Live reporting** | Auto-updated README, per-build HTML reports, and a JSON feed for portfolio sites |
@@ -96,7 +96,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 
 `npm run web` starts the Exploratest web app at **http://127.0.0.1:4500**. Choose a target and depth, tick the exploratory testing approaches to run (one at a time or **Select all**), follow the live log, and review each finding with its reproduction steps, screenshot and Playwright trace.
 
-The **Regression pack** page lists every Playwright test in `tests/regression` with its tags. Tick the tests you want (or **Select all**) and run them; each test's result, duration and failure message appear on the run page. Quarantined (unstable) tests are listed but not ticked by default.
+The **Regression pack** page lists one test for **every bug the exploration runs have found**, and nothing else. Tick the tests you want (or **Select all**) and run them; each test's result, duration and failure message appear on the run page. Each finding on a run page links to its regression test.
 
 | Start a run | Review findings and evidence |
 |---|---|
@@ -348,15 +348,19 @@ test.fail('discount is removed when cart falls below minimum spend @area-cart @s
 - Labels: `exploratest`, `sev-*`, `area-*`, `oracle-*`, `fp-<hash>`, `needs-triage` or `confirmed`. Security findings are **confidential**.
 - When an issue is closed, its repro test re-runs automatically and the issue **reopens** if the test still fails.
 
-### Regression pack lifecycle
+### Regression pack: every bug becomes a test
 ```text
-candidate ─▶ dedupe ─▶ stabilise (5× clean runs) ─▶ PR review ─▶ regression pack
-                              │
-                         flaky ─▶ quarantine/
+exploration run ─▶ bug found (fingerprint fp-1a2b3c4d) ─▶ tests/regression/found/<target>/fp-1a2b3c4d.spec.ts
+                                                                 │
+              replays the agent's steps, then re-runs the oracle that found the bug
+                                                                 │
+                         bug still there ─▶ ✗ fails      bug fixed ─▶ ✓ passes, and keeps it fixed
 ```
-- **Bug tests** (`ai-bugs/`) are marked `test.fail()` until the fix lands, then become normal regression tests.
-- **Flow tests** (`ai-flows/`) lock in explored journeys that work today, asserting invariants rather than pixels.
-- Tests that start failing intermittently are **quarantined automatically**. A nightly job prunes overlapping or obsolete tests.
+- **Only found bugs go in the pack.** Every deterministic finding from a run is turned into a test automatically at the end of the run (`exploratest harvest --in <run folder>` does the same for an earlier run). There are no hand-written tests in it.
+- **One test per bug.** Tests are named by the bug's fingerprint, so finding the same bug again adds nothing, and a test you have reviewed or edited is never overwritten.
+- **Faithful replays.** The test replays the steps the agent actually took (as readable Playwright code) and asks the same oracle (console, page errors, HTTP 5xx, broken links, axe, cart maths) whether the bug is back. Locators are scoped to page regions so a fix elsewhere on the page does not break the replay.
+- **Verified both ways:** an integration test explores the Demo Shop with its 5 planted bugs, generates the 6 tests, and checks that all 6 **fail** with the bugs on and all 6 **pass** on the fixed shop.
+- Demo Shop tests run against its fixed version (the bugs are "fixed"); set `DEMO_SHOP_BUGS=on` to watch them fail. In CI, new tests arrive as a pull request for review.
 
 ### Metrics
 Defects found (by severity and oracle) · false-positive rate · regression tests promoted · pack pass rate · flaky rate · catalogue coverage · mean time to repro.
@@ -474,7 +478,7 @@ exploratest/
 ├── tests/
 │   ├── unit/                     # fast tests (config, oracles, deciders, guards, demo shop)
 │   ├── integration/              # agent benchmark and web app accessibility tests
-│   └── regression/smoke/         # regression pack (Playwright)
+│   └── regression/found/         # regression pack: one generated test per bug found (by target)
 ├── scripts/
 │   ├── update-readme.ts          # rewrites the live sections of this README
 │   ├── make-icon.ts              # builds the desktop icon from the logo
@@ -491,7 +495,7 @@ exploratest/
 | Unit | `npm run test:unit` | Config validation, planner, every oracle against real browser scenarios, deciders (including LLM fallbacks with a fake client), host guard, CAPTCHA detection, demo shop behaviour |
 | Integration: agent benchmark | `npm run test:integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, and finds **nothing** on the fixed shop (no false positives) |
 | Integration: web app | `npm run test:integration` | axe WCAG 2.2 AA scans of every view in light and dark mode, keyboard-only run from skip link to results, error summary, 320 px reflow, API security (cross-origin, path traversal, one run at a time) |
-| Regression pack | `npm run test:regression` | Smoke journeys: browse, add to cart, discounts, checkout |
+| Regression pack | `npm run test:regression` | One test per bug found by exploration; each fails while its bug is present |
 
 ---
 
@@ -581,7 +585,8 @@ Profiles are validated on load: the base URL's host must be in `allowed_hosts`, 
 
 - [x] **v0.1:** single UI agent, Playwright tools, deterministic oracles, catalogue v1, Demo Shop benchmark
 - [x] **Web app:** start runs, live progress, findings and evidence, WCAG 2.2 AA
-- [ ] **v0.2:** trace capture, repro minimiser, generated regression tests
+- [x] **v0.2 (part):** every bug found becomes a generated regression test; trace capture
+- [ ] **v0.2:** repro minimiser (shortest steps that still show the bug)
 - [ ] **v0.3:** app mapper and risk-based planner
 - [ ] **v0.4:** defect filing with dedupe and evidence
 - [x] **v0.5:** CI/CD pipeline, auto-updating README and portfolio feed

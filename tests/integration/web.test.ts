@@ -26,7 +26,8 @@ async function expectAccessible(page: Page, label: string) {
 
 beforeAll(async () => {
   const runsDir = mkdtempSync(join(tmpdir(), 'xt-web-'));
-  app = await startWebApp({ port: 0, runsDir, env: { DEMO_SHOP_BUGS: 'on' } });
+  // Bugs found during these tests become regression tests in a scratch pack, never in the repository.
+  app = await startWebApp({ port: 0, runsDir, env: { DEMO_SHOP_BUGS: 'on', EXPLORATEST_REGRESSION_DIR: mkdtempSync(join(tmpdir(), 'xt-web-pack-')) } });
   browser = await chromium.launch();
   mkdirSync(SCREENSHOTS, { recursive: true });
 });
@@ -78,13 +79,12 @@ describe('API', () => {
   });
 
   it('lists the regression pack and only runs tests that are in it', async () => {
-    const tests = (await (await fetch(`${app.url}/api/regression`)).json()) as { id: string; title: string; tags: string[]; quarantined: boolean }[];
-    expect(tests.length).toBeGreaterThanOrEqual(5);
-    expect(tests).toContainEqual(expect.objectContaining({ id: 'smoke/shop.spec.ts:4', title: 'home page lists products', quarantined: false }));
+    // before any exploration the pack is empty: it only ever holds tests for bugs that were found
+    expect(await (await fetch(`${app.url}/api/regression`)).json()).toEqual([]);
     expect((await post({ kind: 'regression', tests: [] })).status).toBe(400);
     expect((await post({ kind: 'regression', tests: ['../../evil.spec.ts:1'] })).status).toBe(400);
     expect((await post({ kind: 'regression', tests: ['--reporter=html'] })).status).toBe(400);
-    const missing = await post({ kind: 'regression', tests: ['smoke/shop.spec.ts:999'] });
+    const missing = await post({ kind: 'regression', tests: ['found/demo-shop/fp-00000000.spec.ts:24'] });
     expect(missing.status).toBe(400);
     expect(((await missing.json()) as { error: string }).error).toContain('Not in the regression pack');
   });
@@ -129,7 +129,7 @@ describe('web app accessibility (WCAG 2.2 AA)', () => {
       if (colorScheme === 'light') await page.screenshot({ path: join(SCREENSHOTS, 'web-new-run.png'), fullPage: true });
 
       await page.goto(`${app.url}/#/regression`);
-      await page.getByRole('checkbox', { name: /home page lists products/ }).waitFor();
+      await page.getByRole('checkbox', { name: /^Select all \d+ tests$/ }).waitFor();
       await expectAccessible(page, 'regression pack');
       if (colorScheme === 'light') await page.screenshot({ path: join(SCREENSHOTS, 'web-regression.png'), fullPage: true });
 
@@ -225,14 +225,27 @@ describe('web app accessibility (WCAG 2.2 AA)', () => {
 });
 
 describe('regression pack in the web app', () => {
-  it('runs only the selected tests and shows each result', async () => {
+  it('holds a test for each bug found, linked from the run that found it', async () => {
+    const page = await browser.newPage();
+    await page.goto(`${app.url}/#/runs/${finishedRunId}`);
+    await page.getByRole('heading', { name: /^Findings \(\d+\)$/ }).waitFor();
+    expect(Number(await page.locator('#tests-added').textContent())).toBeGreaterThan(0);
+    const broken = page.locator('details.finding', { hasText: 'Broken link' }).first();
+    await broken.locator('summary').click();
+    await expect.poll(() => broken.getByText(/added to the pack by this run|already in the pack/).count()).toBe(1);
+    expect(await broken.locator('code', { hasText: /^found\/demo-shop\/fp-[0-9a-f]{8}\.spec\.ts$/ }).count()).toBe(1);
+    await page.close();
+  });
+
+  it('runs the selected bug tests, which fail while their bugs are present', async () => {
     await waitForIdle();
     const context = await browser.newContext(); // axe needs a page from an explicit context
     const page = await context.newPage();
     await page.goto(`${app.url}/#/regression`);
     const all = page.getByRole('checkbox', { name: /^Select all \d+ tests$/ });
     await all.waitFor();
-    expect(await all.isChecked()).toBe(true); // every non-quarantined test is ticked by default
+    expect(await all.isChecked()).toBe(true); // every test is ticked by default
+    expect(await page.getByRole('checkbox', { name: /Broken link: \/shipping returns 404/ }).count()).toBe(1);
 
     await all.uncheck();
     await page.getByRole('button', { name: 'Run selected tests' }).click();
@@ -240,23 +253,22 @@ describe('regression pack in the web app', () => {
     await expect.poll(() => summary.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await summary.textContent()).toContain('Select at least one test');
 
-    await page.getByRole('checkbox', { name: /home page lists products/ }).check();
-    await page.getByRole('checkbox', { name: /reject a discount below the minimum spend/ }).check();
-    expect(await page.locator('#tests-count').textContent()).toMatch(/^2 of \d+ tests selected\.$/);
+    await page.getByRole('checkbox', { name: /Broken link: \/shipping returns 404/ }).check();
+    expect(await page.locator('#tests-count').textContent()).toMatch(/^1 of \d+ tests selected\.$/);
     await page.getByRole('button', { name: 'Run selected tests' }).click();
 
     await page.waitForURL(/#\/runs\/\d{8}-\d{6}-[0-9a-f]{4}$/);
     await page.locator('#run-status').getByText('Completed').waitFor({ timeout: 90_000 });
     const rows = page.getByRole('table', { name: /Result of each selected test/ }).locator('tbody tr');
-    expect(await rows.count()).toBe(2);
-    expect(await rows.filter({ hasText: 'Passed' }).count()).toBe(2);
-    expect(await page.getByText('2 of 2 passed').isVisible()).toBe(true);
+    expect(await rows.count()).toBe(1);
+    expect(await rows.locator('.badge', { hasText: 'Failed' }).count()).toBe(1); // this web app runs the Demo Shop with its bugs on
+    await page.locator('details.finding summary').first().click();
+    expect(await page.getByText(/Bug fp-[0-9a-f]{8} is still present: Broken link/).first().isVisible()).toBe(true);
     await expectAccessible(page, 'regression run');
 
     await page.goto(`${app.url}/#/runs`);
-    await page.getByRole('row', { name: /Regression pack .*2 of 2 passed/ }).waitFor();
+    await page.getByRole('row', { name: /Regression pack .*0 of 1 passed, 1 failed/ }).waitFor();
     await waitForIdle();
     await context.close();
   }, 120_000);
 });
-

@@ -1,5 +1,6 @@
 /**
- * The regression pack: Playwright tests in tests/regression, grown from exploration findings.
+ * The regression pack: one Playwright test per bug found while exploring (written by src/harvest.ts to
+ * tests/regression/found/, or EXPLORATEST_REGRESSION_DIR). Playwright's config uses the same folder as testDir.
  * Lists the tests and runs a chosen subset, using Playwright's own runner and config.
  */
 import { spawn } from 'node:child_process';
@@ -7,8 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
-export const REGRESSION_DIR = 'tests/regression';
-/** A test's id: its file inside tests/regression and the line it starts on, e.g. smoke/shop.spec.ts:4 */
+/** A test's id: its file inside the pack and the line it starts on, e.g. found/demo-shop/fp-1a2b3c4d.spec.ts:24 */
 export const TEST_ID = /^(?!.*\.\.)[\w\-./]+\.(spec|test)\.[cm]?[jt]sx?:\d{1,6}$/;
 
 export type RegressionTest = { id: string; file: string; line: number; suite: string; title: string; tags: string[]; quarantined: boolean };
@@ -59,14 +59,15 @@ function runPlaywright(root: string, args: string[], env: NodeJS.ProcessEnv, onL
 
 /** Every test in the regression pack, in file order. */
 export async function listRegressionTests(root = process.cwd(), env: NodeJS.ProcessEnv = process.env): Promise<RegressionTest[]> {
-  const { code, stdout } = await runPlaywright(root, [REGRESSION_DIR, '--list', '--reporter=json'], env);
+  const { code, stdout } = await runPlaywright(root, ['--list', '--reporter=json'], env);
   let report: { suites?: JsonSuite[]; errors?: { message?: string }[] };
   try {
     report = JSON.parse(stdout.slice(stdout.indexOf('{')));
   } catch {
     throw new Error(`Could not list the regression pack (Playwright exited with ${code}).`);
   }
-  if (report.errors?.length) throw new Error(`The regression pack has errors: ${stripAnsi(report.errors[0]?.message ?? '').split('\n')[0]}`);
+  const errors = (report.errors ?? []).filter((e) => !/No tests found/i.test(e.message ?? ''));
+  if (errors.length) throw new Error(`The regression pack has errors: ${stripAnsi(errors[0]?.message ?? '').split('\n')[0]}`);
   return [...specsOf(report.suites ?? [])].map(({ spec, suite }) => {
     const file = spec.file.replace(/\\/g, '/');
     const tags = (spec.tags ?? []).map((t) => t.replace(/^@/, ''));
@@ -85,7 +86,7 @@ export async function runRegression(opts: { ids: string[]; outDir: string; root?
   log(`Running ${opts.ids.length} regression test(s)…`);
   const { code } = await runPlaywright(
     root,
-    [...opts.ids.map((id) => `${REGRESSION_DIR}/${id}`), '--reporter=list,json', '--output', join(opts.outDir, 'test-results')],
+    [...opts.ids, '--reporter=list,json', '--output', join(opts.outDir, 'test-results')],
     { ...(opts.env ?? process.env), PLAYWRIGHT_JSON_OUTPUT_FILE: jsonFile, PLAYWRIGHT_JSON_OUTPUT_NAME: jsonFile },
     log,
   );

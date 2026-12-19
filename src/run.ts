@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import OpenAI from 'openai';
 import { launchBrowser } from './browser.ts';
 import { loadCatalog, loadProfile, resolveInputs } from './config/load.ts';
@@ -8,6 +8,7 @@ import { HeuristicDecider, hashSeed } from './agent/deciders/heuristic.ts';
 import { LlmDecider, type ChatClient } from './agent/deciders/llm.ts';
 import { runSession, type SessionResult } from './agent/session.ts';
 import type { Decider, Finding } from './agent/types.ts';
+import { harvestFindings, type HarvestedTest } from './harvest.ts';
 import { planCharters } from './planner.ts';
 
 export type DeciderChoice = 'auto' | 'heuristic' | 'llm';
@@ -23,6 +24,8 @@ export type RunOptions = {
   root?: string;
   env?: NodeJS.ProcessEnv;
   log?: (msg: string) => void;
+  /** Turn every bug found into a regression test (default true). */
+  harvest?: boolean;
 };
 
 export type RunSummary = { charters: number; findings: number; confirmed: number; testsGenerated: number };
@@ -36,6 +39,8 @@ export type RunResult = {
   finishedAt: string;
   summary: RunSummary;
   findings: Finding[];
+  /** The regression test for each bug: newly generated, or already in the pack. */
+  regressionTests: HarvestedTest[];
   sessions: Omit<SessionResult, 'findings'>[];
 };
 
@@ -132,11 +137,12 @@ async function explore(
   }
   const order = { 'sev-critical': 0, 'sev-high': 1, 'sev-medium': 2, 'sev-low': 3 } as const;
   const findings = [...byFp.values()].sort((a, b) => order[a.severity] - order[b.severity] || a.title.localeCompare(b.title));
+  const harvested = opts.harvest === false ? { created: 0, tests: [] } : harvestFindings({ findings, target: opts.target, root, env, run: basename(outDir), log });
   const summary: RunSummary = {
     charters: sessions.length,
     findings: findings.length,
     confirmed: findings.filter((f) => f.deterministic).length,
-    testsGenerated: 0, // regression-test generation arrives in v0.2
+    testsGenerated: harvested.created,
   };
   const result: RunResult = {
     target: opts.target,
@@ -147,6 +153,7 @@ async function explore(
     finishedAt: new Date().toISOString(),
     summary,
     findings,
+    regressionTests: harvested.tests,
     sessions: sessions.map(({ findings: _f, ...s }) => s),
   };
   writeFileSync(join(outDir, 'findings.json'), JSON.stringify(findings, null, 2));

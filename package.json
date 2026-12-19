@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
-    "test:regression": "playwright test tests/regression",
+    "test:regression": "playwright test --pass-with-no-tests",
     "explore": "node src/cli.ts explore",
     "harvest": "node src/cli.ts harvest",
     "readme:update": "node scripts/update-readme.ts",

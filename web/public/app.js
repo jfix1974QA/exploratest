@@ -79,6 +79,9 @@ const OUTCOME = {
 };
 const outcomeBadge = (o) => h('span', { class: `badge ${OUTCOME[o]?.cls ?? ''}` }, h('span', { 'aria-hidden': 'true' }, `${OUTCOME[o]?.icon ?? ''} `), OUTCOME[o]?.label ?? o);
 const isRegression = (meta) => meta.options.kind === 'regression';
+const bugId = (title) => /^\[(fp-[0-9a-f]{8})\]/.exec(title)?.[1];
+const bugTitle = (title) => title.replace(/^\[fp-[0-9a-f]{8}\]\s*/, '');
+const severityOf = (tags) => tags.map((t) => `${t}`.replace(/^@/, '')).find((t) => SEVERITY[t]);
 const regressionResultText = (s) => `${s.passed} of ${s.total} passed${s.failed ? `, ${s.failed} failed` : ''}${s.flaky ? `, ${s.flaky} flaky` : ''}`;
 const severityBadge = (s) => h('span', { class: `badge ${s}` }, h('span', { 'aria-hidden': 'true' }, `${SEVERITY[s]?.icon ?? ''} `), SEVERITY[s]?.label ?? s);
 const statusBadge = (s) => h('span', { class: `badge status-${s}` }, h('span', { 'aria-hidden': 'true' }, `${STATUS[s]?.icon ?? ''} `), STATUS[s]?.label ?? s);
@@ -284,9 +287,16 @@ async function regressionView() {
   const intro = h(
     'p',
     {},
-    'Playwright tests that grow with every exploration run: each confirmed bug becomes a test that keeps it fixed. They run against the local Demo Shop, or the site in EXPLORATEST_BASE_URL when the server has it set.',
+    'Every bug an exploration run finds becomes a Playwright test here. Each test replays the steps that revealed its bug and fails while the bug is still there, so once a bug is fixed it stays fixed. Demo Shop tests run against its fixed version.',
   );
-  if (!tests.length) return render(title, h('h1', {}, title), intro, h('p', {}, 'The pack has no tests yet.'));
+  if (!tests.length) {
+    return render(
+      title,
+      h('h1', {}, title),
+      intro,
+      h('p', { class: 'notice' }, 'No bugs have been found yet, so the pack is empty. ', h('a', { href: '#/new' }, 'Start an exploration run'), ': every bug it finds is added here as a regression test.'),
+    );
+  }
 
   const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
   const showError = (content) => {
@@ -340,9 +350,14 @@ async function regressionView() {
             h(
               'label',
               { for: boxes[i].id },
-              h('span', { class: 'title' }, t.title, t.quarantined ? ' (quarantined)' : ''),
-              h('span', { class: 'meta' }, [t.suite, `${t.file}, line ${t.line}`].filter(Boolean).join(' · ')),
-              t.tags.length ? h('span', { class: 'tags' }, t.tags.map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
+              h('span', { class: 'title' }, bugTitle(t.title), t.quarantined ? ' (quarantined)' : ''),
+              h(
+                'span',
+                { class: 'meta' },
+                severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null,
+                [bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite, t.file].filter(Boolean).join(' · '),
+              ),
+              t.tags.length ? h('span', { class: 'tags' }, t.tags.filter((tag) => !tag.startsWith('sev-')).map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
             ),
           ),
         ),
@@ -401,7 +416,7 @@ async function runsView() {
 
 // ---------- Run detail ----------
 
-function findingDetails(runId, f) {
+function findingDetails(runId, f, regressionTest) {
   const file = (p) => `/api/runs/${encodeURIComponent(runId)}/files/${p.split('/').map(encodeURIComponent).join('/')}`;
   return h(
     'details',
@@ -420,6 +435,12 @@ function findingDetails(runId, f) {
       h('dd', {}, pathOf(f.url)),
       h('dt', {}, 'Seen'),
       h('dd', {}, `${f.occurrences} time${f.occurrences === 1 ? '' : 's'}`),
+      regressionTest
+        ? [
+            h('dt', {}, 'Regression test'),
+            h('dd', {}, h('code', {}, regressionTest.file), regressionTest.status === 'created' ? ' (added to the pack by this run)' : ' (already in the pack)', ' · ', h('a', { href: '#/regression' }, 'Open the regression pack')),
+          ]
+        : null,
     ),
     h('h3', {}, 'What happened'),
     h('pre', {}, f.detail),
@@ -509,7 +530,16 @@ async function runView(id) {
       h('dd', {}, formatDate(meta.startedAt)),
       h('dt', {}, 'Finished'),
       h('dd', {}, formatDate(meta.finishedAt)),
-      meta.summary ? [h('dt', {}, 'Charters'), h('dd', {}, String(meta.summary.charters)), h('dt', {}, 'Findings'), h('dd', {}, String(meta.summary.findings))] : null,
+      meta.summary
+        ? [
+            h('dt', {}, 'Charters'),
+            h('dd', {}, String(meta.summary.charters)),
+            h('dt', {}, 'Findings'),
+            h('dd', {}, String(meta.summary.findings)),
+            h('dt', {}, 'Regression tests added'),
+            h('dd', { id: 'tests-added' }, String(meta.summary.testsGenerated ?? 0)),
+          ]
+        : null,
     ),
     meta.error ? h('p', { class: 'notice warning', role: 'alert' }, `This run failed: ${meta.error}`) : null,
     meta.status === 'running'
@@ -544,7 +574,7 @@ async function runView(id) {
               ),
             ),
             h('h2', {}, 'Evidence'),
-            findings.map((f) => findingDetails(id, f)),
+            findings.map((f) => findingDetails(id, f, result?.regressionTests?.find((r) => r.fingerprint === f.fingerprint))),
           ]
         : h('p', {}, 'No problems were found in this run.'),
     result

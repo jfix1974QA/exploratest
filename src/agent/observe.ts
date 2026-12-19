@@ -3,12 +3,15 @@ import type { Observation, PageElement } from './types.ts';
 
 const CAPTCHA_TEXT = /verify (that )?you are (a )?human|complete the captcha/i;
 
-type RawElement = Omit<PageElement, 'locator'> & { css: string };
+type Landmark = { role: 'main' | 'banner' | 'contentinfo' | 'navigation' | 'complementary'; name?: string };
+type RawElement = Omit<PageElement, 'locator'> & { css: string; landmark?: Landmark };
 
 /**
  * Lists the page's visible interactive elements with roles, accessible names and form membership.
  * Each element is tagged with data-xt-ref so actions can target it, and gets a replayable locator:
- * getByRole(role, { name, exact: true }) when that is unique on the page, otherwise a CSS fallback.
+ * getByRole(role, { name, exact: true }) inside its page region (main content, header, footer or a named
+ * navigation) when unique there, else on the page, otherwise a CSS fallback. Scoping keeps a replayed step
+ * pointing at the same element when other parts of the page change, for example after a bug is fixed.
  */
 export async function observe(page: Page): Promise<Observation> {
   const raw: RawElement[] = await page.evaluate(() => {
@@ -43,6 +46,20 @@ export async function observe(page: Page): Promise<Observation> {
         text(el.getAttribute('placeholder'));
       const ref = out.length + 1;
       el.setAttribute('data-xt-ref', String(ref));
+      const nav = el.closest('nav[aria-label]');
+      const region = el.closest('main, [role=main], header, footer, aside');
+      const regionTag = region?.tagName.toLowerCase();
+      const landmark: Landmark | undefined = nav
+        ? { role: 'navigation', name: text(nav.getAttribute('aria-label')) }
+        : region?.getAttribute('role') === 'main' || regionTag === 'main'
+          ? { role: 'main' }
+          : regionTag === 'header'
+            ? { role: 'banner' }
+            : regionTag === 'footer'
+              ? { role: 'contentinfo' }
+              : regionTag === 'aside'
+                ? { role: 'complementary' }
+                : undefined;
       const formEl = (el as HTMLInputElement).form ?? el.closest('form');
       const id = el.getAttribute('id');
       const nameAttr = el.getAttribute('name');
@@ -64,6 +81,7 @@ export async function observe(page: Page): Promise<Observation> {
         href: tag === 'a' ? (el as HTMLAnchorElement).href : undefined,
         submits: role === 'button' && formIndex >= 0 && (tag === 'button' ? ((el as HTMLButtonElement).type || 'submit') === 'submit' : type === 'submit' || type === 'image'),
         css,
+        landmark,
       });
     }
     return out;
@@ -71,11 +89,17 @@ export async function observe(page: Page): Promise<Observation> {
 
   const elements: PageElement[] = [];
   for (const r of raw) {
-    const { css, ...rest } = r;
+    const { css, landmark, ...rest } = r;
     let locator = `page.locator(${JSON.stringify(css)})`;
     if (r.name) {
-      const count = await page.getByRole(r.role, { name: r.name, exact: true }).count();
-      if (count === 1) locator = `page.getByRole(${JSON.stringify(r.role)}, { name: ${JSON.stringify(r.name)}, exact: true })`;
+      const byRole = `getByRole(${JSON.stringify(r.role)}, { name: ${JSON.stringify(r.name)}, exact: true })`;
+      const scope = landmark ? (landmark.name ? page.getByRole(landmark.role, { name: landmark.name, exact: true }) : page.getByRole(landmark.role)) : undefined;
+      if (scope && (await scope.count()) === 1 && (await scope.getByRole(r.role, { name: r.name, exact: true }).count()) === 1) {
+        const scopeCode = landmark!.name ? `page.getByRole(${JSON.stringify(landmark!.role)}, { name: ${JSON.stringify(landmark!.name)}, exact: true })` : `page.getByRole(${JSON.stringify(landmark!.role)})`;
+        locator = `${scopeCode}.${byRole}`;
+      } else if ((await page.getByRole(r.role, { name: r.name, exact: true }).count()) === 1) {
+        locator = `page.${byRole}`;
+      }
     }
     elements.push({ ...rest, locator });
   }

@@ -70,11 +70,9 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: results/results.json
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: results/junit.xml
+        # One test per bug found by exploration (tests/regression/found). Each fails if its bug comes back.
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            GREP="--grep @smoke"   # TODO: add affected-area tags derived from the diff
-          fi
-          npx playwright test tests/regression --grep-invert @quarantine $GREP \
+          npx playwright test --grep-invert @quarantine --pass-with-no-tests \
             --reporter=list,json,junit,html
 
       - name: Run quarantined tests (non-blocking)
@@ -138,7 +136,7 @@ jobs:
           retention-days: 14
 
   harvest:
-    name: Harvest findings → issues + regression-test PR
+    name: Harvest bugs → regression-test PR
     needs: explore
     if: ${{ !cancelled() && (github.event_name == 'schedule' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
@@ -158,13 +156,19 @@ jobs:
         with:
           name: exploration-results
           path: exploratest-out
-      - name: Dedupe, stabilise (5×), file issues, open PR
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLAB_URL: ${{ secrets.GITLAB_URL }}
-          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID }}
-        run: npm run harvest -- --in exploratest-out --stabilize 5 --file-issues --open-pr
+      - name: Turn every new bug into a regression test
+        run: npm run harvest -- --in exploratest-out
+      - name: Open a pull request with the new regression tests
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: exploratest/regression-tests
+          add-paths: tests/regression/found/**
+          commit-message: "test(regression): add tests for bugs found by exploration"
+          title: "Regression tests for bugs found by exploration"
+          body: |
+            Exploratest found new bugs and generated one Playwright regression test for each.
+            Each test replays the steps that revealed its bug and fails while the bug is present.
+            Review the tests, then merge them so these bugs stay fixed.
 
   publish:
     name: Publish report + update README & portfolio feed

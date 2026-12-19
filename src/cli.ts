@@ -8,7 +8,8 @@ const HELP = `Exploratest: agentic AI exploratory testing
 
 Usage:
   exploratest explore [options]   Run exploratory sessions against a target
-  exploratest harvest [options]   Turn findings into issues and regression tests (coming in v0.2)
+  exploratest harvest --in <run folder>
+                                  Turn a finished run's bugs into regression tests (runs do this automatically)
   exploratest serve [--port 4500] Start the web app at http://127.0.0.1:4500
   exploratest app [--port 4500] [--browser default|chrome] [--no-open]
                                   Desktop launcher: start the web app if needed and open it in the browser
@@ -23,6 +24,7 @@ Explore options:
   --out <dir>            Output folder (default: exploratest-out)
   --headed               Show the browser
   --fail-on-findings     Exit with code 1 if anything was found
+  --no-harvest           Do not turn the bugs found into regression tests
   --diff-base <sha>      Accepted for CI; risk ranking from the diff arrives in v0.3
 
 Environment: OPENAI_API_KEY, EXPLORATEST_MODEL, EXPLORATEST_BASE_URL, SHOPIFY_STOREFRONT_PASSWORD (see README).
@@ -37,7 +39,11 @@ async function main(argv: string[]): Promise<number> {
   if (existsSync('.env')) process.loadEnvFile('.env');
 
   if (command === 'harvest') {
-    console.log('harvest: regression-test generation and issue filing arrive in v0.2. Nothing to do yet.');
+    const { values } = parseArgs({ args: rest, options: { in: { type: 'string', default: 'exploratest-out' } }, strict: true });
+    if (!existsSync(`${values.in}/run.json`)) throw new ConfigError(`No run.json in ${values.in}. Pass the folder of a finished exploration run with --in.`);
+    const { harvestRunDir } = await import('./harvest.ts');
+    const result = harvestRunDir(values.in, process.cwd(), process.env, (m) => console.log(m));
+    for (const t of result.tests) console.log(`  ${t.status === 'created' ? 'new     ' : 'existing'} ${t.file}  ${t.title}`);
     return 0;
   }
   if (command === 'serve') {
@@ -94,6 +100,7 @@ async function main(argv: string[]): Promise<number> {
       headed: { type: 'boolean', default: false },
       'fail-on-findings': { type: 'boolean', default: false },
       'diff-base': { type: 'string' },
+      'no-harvest': { type: 'boolean', default: false },
     },
     strict: true,
   });
@@ -104,10 +111,11 @@ async function main(argv: string[]): Promise<number> {
   const seed = Number(values.seed);
   if (!Number.isInteger(seed)) throw new ConfigError('--seed must be an integer');
 
-  const result = await runExploration({ target: values.target, mode, charters: values.charter, decider, seed, outDir: values.out, headed: values.headed });
+  const result = await runExploration({ target: values.target, mode, charters: values.charter, decider, seed, outDir: values.out, headed: values.headed, harvest: !values['no-harvest'] });
 
   console.log(`\n━━ ${result.summary.charters} charter(s), ${result.summary.findings} finding(s) ━━`);
   for (const f of result.findings) console.log(`  ${f.severity.padEnd(12)} ${f.fingerprint}  ${f.title}`);
+  if (result.regressionTests.length) console.log(`\nRegression tests: ${result.summary.testsGenerated} new, ${result.regressionTests.length - result.summary.testsGenerated} already in the pack (tests/regression/found/)`);
   console.log(`\nEvidence and results: ${values.out}/ (findings.json, summary.json, run.json, sessions/*/trace.zip)`);
   const errored = result.sessions.filter((s) => s.status === 'error');
   if (errored.length) console.error(`⚠️ ${errored.length} session(s) ended with an error: ${errored.map((s) => `${s.charterId}: ${s.error}`).join('; ')}`);
