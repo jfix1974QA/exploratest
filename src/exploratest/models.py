@@ -1,0 +1,136 @@
+"""Data passed between the agent, the oracles, the run and the web app. JSON uses camelCase keys."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
+
+Severity = Literal["sev-critical", "sev-high", "sev-medium", "sev-low"]
+SEVERITY_ORDER: dict[str, int] = {"sev-critical": 0, "sev-high": 1, "sev-medium": 2, "sev-low": 3}
+ElementRole = Literal["link", "button", "textbox", "spinbutton", "checkbox", "radio", "combobox"]
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    def to_json(self) -> dict:
+        return self.model_dump(by_alias=True, exclude_none=True, mode="json")
+
+
+class PageElement(Model):
+    ref: int
+    role: ElementRole
+    name: str
+    form: int = -1
+    """Index of the containing form on the page, or -1."""
+    input_type: str | None = None
+    value: str | None = None
+    min: float | None = None
+    max: float | None = None
+    href: str | None = None
+    submits: bool = False
+    locator: str = ""
+    """Replayable Playwright (Python) locator expression, e.g. page.get_by_role("button", name="Apply", exact=True)."""
+
+
+class Observation(Model):
+    url: str
+    title: str
+    status: Literal["ok", "blocked-captcha"]
+    elements: list[PageElement]
+    text: str
+    """First part of the visible text, for the LLM decider."""
+
+
+class Click(Model):
+    type: Literal["click"] = "click"
+    ref: int
+    reason: str
+
+
+class Fill(Model):
+    type: Literal["fill"] = "fill"
+    ref: int
+    value: str
+    reason: str
+
+
+class Goto(Model):
+    type: Literal["goto"] = "goto"
+    path: str
+    reason: str
+
+
+class Back(Model):
+    type: Literal["back"] = "back"
+    reason: str
+
+
+class Done(Model):
+    type: Literal["done"] = "done"
+    reason: str
+
+
+Action = Annotated[Click | Fill | Goto | Back | Done, Field(discriminator="type")]
+
+
+class Step(Model):
+    index: int
+    action: Action
+    code: str
+    """Replayable Playwright (Python) statement for this step."""
+    url_before: str
+    url_after: str
+    ok: bool = True
+    error: str | None = None
+
+
+class Detection(Model):
+    """A problem found by an oracle, before session context (steps, evidence) is attached."""
+
+    oracle: str
+    rule: str
+    """Stable sub-key for deduplication, e.g. axe rule id or invariant name."""
+    severity: Severity
+    title: str
+    detail: str
+    url: str
+    deterministic: bool = True
+    location_key: str | None = None
+    """Overrides the page path in the fingerprint, for problems that are not page-specific."""
+
+
+class Finding(Detection):
+    fingerprint: str
+    charter_id: str
+    steps: list[Step] = []
+    """Steps up to and including the one that revealed the problem."""
+    screenshot: str | None = None
+    trace: str | None = None
+    occurrences: int = 1
+
+
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f-]{27,}", re.I)
+
+
+def normalize_path(url: str) -> str:
+    """Path with volatile parts (numbers, ids) removed, so the same bug on /products/1 and /products/2 dedupes."""
+    try:
+        path = urlsplit(url).path
+    except ValueError:
+        return url
+    return re.sub(r"\d+", ":n", _UUID.sub(":id", path))
+
+
+def fingerprint(oracle: str, rule: str, url: str, location_key: str | None = None) -> str:
+    key = f"{oracle}|{rule}|{location_key if location_key is not None else normalize_path(url)}"
+    return "fp-" + hashlib.sha1(key.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
+
+
+def fingerprint_of(d: Detection) -> str:
+    return fingerprint(d.oracle, d.rule, d.url, d.location_key)

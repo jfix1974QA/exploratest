@@ -8,7 +8,7 @@ charters:
     title: Cart quantity boundaries
     area: cart
     technique: boundary values / obsessive-compulsive tour
-    mission: { explore: cart line quantities, with: boundary and invalid numbers, discover: crashes or wrong totals }
+    mission: { explore: "cart line quantities", with: "boundary and invalid numbers", discover: "crashes or wrong totals" }
     start_paths: ['/products/canvas-tote', '/cart']
     inputs: [boundary_numbers]
     oracles: [http-5xx, page-errors, console-errors, cart-math]
@@ -18,7 +18,7 @@ charters:
     title: Discount code lifecycle
     area: discounts
     technique: antisocial tour / state transitions
-    mission: { explore: discount codes, with: valid and invalid codes while changing and emptying the cart, discover: incorrect totals or stale discounts }
+    mission: { explore: "discount codes", with: "valid and invalid codes while changing and emptying the cart", discover: "incorrect totals or stale discounts" }
     start_paths: ['/products/linen-apron', '/cart']
     inputs: [test_data.discount_codes, discount_codes_generic, boundary_numbers]
     oracles: [cart-math, http-5xx, page-errors]
@@ -28,7 +28,7 @@ charters:
     title: Checkout form inputs
     area: checkout
     technique: naughty strings / equivalence classes
-    mission: { explore: the checkout form, with: unusual names and emails, discover: crashes, injection or unclear errors }
+    mission: { explore: "the checkout form", with: "unusual names and emails", discover: "crashes, injection or unclear errors" }
     start_paths: ['/products/enamel-mug', '/checkout']
     inputs: [names, emails, naughty_strings]
     oracles: [http-5xx, page-errors, console-errors]
@@ -38,7 +38,7 @@ charters:
     title: Landmark tour of every page
     area: navigation
     technique: landmark / garbage collector's tour
-    mission: { explore: every reachable page and link, with: systematic navigation, discover: broken links, script errors and server errors }
+    mission: { explore: "every reachable page and link", with: "systematic navigation", discover: "broken links, script errors and server errors" }
     start_paths: ['/']
     inputs: []
     oracles: [broken-links, console-errors, page-errors, http-5xx]
@@ -48,7 +48,7 @@ charters:
     title: Accessibility sweep
     area: accessibility
     technique: supermodel tour / WCAG 2.2 AA
-    mission: { explore: each page and form, with: automated accessibility scans, discover: missing labels, contrast and ARIA problems }
+    mission: { explore: "each page and form", with: "automated accessibility scans", discover: "missing labels, contrast and ARIA problems" }
     start_paths: ['/', '/cart', '/products/canvas-tote']
     inputs: []
     oracles: [accessibility]
@@ -58,7 +58,7 @@ charters:
     title: Newsletter sign-up
     area: forms
     technique: back-alley tour
-    mission: { explore: the footer newsletter form, with: invalid and edge-case emails, discover: crashes or missing validation }
+    mission: { explore: "the footer newsletter form", with: "invalid and edge-case emails", discover: "crashes or missing validation" }
     start_paths: ['/']
     inputs: [emails, naughty_strings]
     oracles: [http-5xx, page-errors, console-errors]

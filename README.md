@@ -7,7 +7,12 @@
 *AI agents explore your web app like a skilled tester, prove each bug with evidence, file it, and leave a growing regression suite behind after every build.*
 
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI%20API-412991?style=for-the-badge&logo=openai&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![Allure](https://img.shields.io/badge/Allure%20Report-FF6F00?style=for-the-badge&logoColor=white)
 ![AI-Assisted Test Generation](https://img.shields.io/badge/AI--Assisted-Test%20Generation-8A2BE2?style=for-the-badge&logo=openai&logoColor=white)
 ![API Testing](https://img.shields.io/badge/API-Testing-FF6C37?style=for-the-badge&logo=postman&logoColor=white)
 ![UI Testing](https://img.shields.io/badge/UI-Testing-0A66C2?style=for-the-badge&logo=googlechrome&logoColor=white)
@@ -63,7 +68,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 1. **Plan:** pick exploratory *charters* from a catalogue of proven techniques (tours, heuristics, boundary values, personas), ranked by risk and by what changed in the latest commit.
 2. **Explore:** an agent drives a real browser (Playwright) and probes the API, deciding its next action from what it observes.
 3. **Judge:** every observation passes through **oracles**: deterministic checks first (console errors, 5xx, accessibility, business invariants), then an LLM judge for subjective issues.
-4. **Prove:** every finding is minimised into a **deterministic Playwright test** that reproduces it.
+4. **Prove:** every finding is turned into a **deterministic pytest + Playwright test** that reproduces it.
 5. **Report:** the bug is filed in the issue tracker with a trace, screenshots, HAR and the repro test, deduplicated by fingerprint.
 6. **Regress:** stable, human-approved tests are promoted into the **regression pack**, which gates future merges.
 
@@ -85,7 +90,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 | 🌐 **Network chaos** | Throttling, dropped and malformed responses via Playwright route interception |
 | 🧪 **AI-assisted test generation** | Findings and explored journeys become deterministic Playwright regression tests |
 | 🐞 **Automatic defect filing** | Deduplicated issues with full evidence and confidence labels |
-| 🔁 **Self-growing regression pack** | Every bug an exploration run finds becomes a Playwright test that fails while the bug is present; nothing else goes in the pack |
+| 🔁 **Self-growing regression pack** | Every bug an exploration run finds becomes a pytest test that fails while the bug is present; nothing else goes in the pack |
 | 🖥️ **Accessible web app** | Start runs, watch them live and review evidence in the browser, built to WCAG 2.2 AA |
 | 🛒 **Built-in Demo Shop** | A local practice target with five planted bugs, used to prove the agent finds real problems and reports no false ones |
 | 📈 **Live reporting** | Auto-updated README, per-build HTML reports, and a JSON feed for portfolio sites |
@@ -94,7 +99,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 
 ## 💻 Web app
 
-`npm run web` starts the Exploratest web app at **http://127.0.0.1:4500**. Choose a target and depth, tick the exploratory testing approaches to run (one at a time or **Select all**), follow the live log, and review each finding with its reproduction steps, screenshot and Playwright trace.
+`uv run exploratest serve` starts the Exploratest web app at **http://127.0.0.1:4500**. Choose a target and depth, tick the exploratory testing approaches to run (one at a time or **Select all**), follow the live log, and review each finding with its reproduction steps, screenshot and Playwright trace.
 
 The **Regression pack** page lists one test for **every bug the exploration runs have found**, and nothing else. Tick the tests you want (or **Select all**) and run them; each test's result, duration and failure message appear on the run page. Each finding on a run page links to its regression test.
 
@@ -120,13 +125,13 @@ The **Regression pack** page lists one test for **every bug the exploration runs
 
 On Windows, create an **Exploratest** shortcut with its own icon on your desktop:
 
-```bash
-npm run desktop-shortcut                 # desktop only
-npm run desktop-shortcut -- -StartMenu   # desktop and Start menu
-npm run desktop-shortcut -- -Remove      # remove the shortcut(s)
+```powershell
+.\scripts\create-desktop-shortcut.ps1              # desktop only
+.\scripts\create-desktop-shortcut.ps1 -StartMenu   # desktop and Start menu
+.\scripts\create-desktop-shortcut.ps1 -Remove      # remove the shortcut(s)
 ```
 
-Double-click it to start Exploratest and open it in **Google Chrome** (if Chrome is not installed, your default browser is used; create the shortcut with `-- -Browser default` to always use the default browser). If it is already running, the shortcut just opens it again instead of starting a second copy. The app runs in a minimised window; close that window to stop it. On any platform, `npm run app` does the same from a terminal.
+Double-click it to start Exploratest and open it in **Google Chrome** (if Chrome is not installed, your default browser is used; create the shortcut with `-Browser default` to always use the default browser). If it is already running, the shortcut just opens it again instead of starting a second copy. The app runs in a minimised window; close that window to stop it. On any platform, `uv run exploratest app` does the same from a terminal.
 
 **Security:** listens on 127.0.0.1 only; strict Content Security Policy and no framing; state-changing requests must be same-origin JSON; evidence downloads are confined to the run folder; one run at a time. API keys and storefront passwords stay in the server's environment and never reach the browser.
 
@@ -145,7 +150,7 @@ flowchart TB
         DIFF[Git diff]
     end
 
-    subgraph Orchestrator["LangGraph.js orchestrator"]
+    subgraph Orchestrator["LangGraph orchestrator"]
         PLAN[Planner<br/>risk-ranked charters]
         Q[(Charter queue)]
         subgraph Session["Exploration session (loop)"]
@@ -194,7 +199,7 @@ flowchart TB
 | **Planner** | Matches map nodes with catalogue entries, ranks by risk, writes charters with budgets |
 | **Executors** | UI agent, API agent, accessibility and performance agent, chaos agent, each with persona support |
 | **Oracles** | Deterministic checks (console, network, axe, Lighthouse, business invariants) plus a confidence-scored LLM judge |
-| **Repro minimiser** | Shrinks a failing trace into the shortest deterministic Playwright test |
+| **Repro minimiser** | Shrinks a failing trace into the shortest deterministic pytest test |
 | **Dedupe** | Fingerprints findings (error signature + location + oracle) so each bug is filed once |
 | **Reporter** | Files issues, opens regression-test PRs, publishes reports and the build feed |
 | **Memory** | Charters run, states visited, bugs found; drives coverage-gap targeting |
@@ -205,20 +210,23 @@ flowchart TB
 
 | Layer | Technology |
 |---|---|
-| Language | **TypeScript** on Node.js 24 (native type stripping, no build step) |
-| Agent orchestration | **LangGraph.js**: stateful graph with loops, checkpoints and parallel sessions |
-| LLM | OpenAI API, behind a provider-agnostic model gateway |
-| Browser & API automation | **Playwright** (`@playwright/test`, `APIRequestContext`, route interception) |
-| Accessibility | `@axe-core/playwright` |
+| Language | **Python** 3.12+ (managed with uv, typed with pydantic and mypy) |
+| Browser automation | **Playwright** for Python (locators, tracing, HAR capture, route interception) |
+| AI reasoning and decisions | **OpenAI API** (JSON-mode chat completions, validated with pydantic; offline heuristic fallback) |
+| Agent workflow | **LangGraph**: a `StateGraph` session loop of observe → decide → act → check |
+| Test execution | **pytest**: the regression pack, the unit and integration suites, and the plugin that runs them from the CLI and web app |
+| Test history and findings | **SQLite**: every run, finding, bug and regression result, with each bug's history across builds |
+| Test reporting | **Allure**: exploration sessions (steps, screenshots, traces) and regression results in one report |
+| Accessibility | axe-core (injected into the page by Playwright) |
 | Performance | Lighthouse CI |
 | API fuzzing | Schemathesis (OpenAPI-driven), `fast-check` (property-based testing) |
 | Security | OWASP ZAP (passive on third-party platforms, active only on owned targets) |
 | Load | k6 (owned targets only) |
 | Test data | `@faker-js/faker`, Big List of Naughty Strings |
 | LLM observability | Langfuse |
-| Reporting | Playwright HTML report, Allure, auto-generated README, JSON build feed |
-| Web app | Dependency-free Node.js server, vanilla JavaScript UI, server-sent events for live progress |
-| Unit & integration tests | Vitest, Playwright, axe-core |
+| Reporting | Allure, auto-generated README, JSON build feed |
+| Web app | Python standard-library server, vanilla JavaScript UI, server-sent events for live progress |
+| Unit & integration tests | pytest, Playwright, axe-core, ruff, mypy |
 | CI/CD | **GitHub Actions** + GitHub Pages |
 | Defect tracking | GitLab issues (self-hosted CE) via REST API |
 
@@ -233,7 +241,7 @@ AI is used in **four places**. Each one has guardrails so the output is trustwor
 | **1. Planning** | Turns the app map, git diff and catalogue into risk-ranked charters (*"Explore X with Y to discover Z"*) | Fixed catalogue; budgets per session; allowed-host list |
 | **2. Exploration** | Reads the accessibility tree and chooses the next action, like a human tester | Action allow-list; never enters real credentials; stops on CAPTCHA |
 | **3. Judging** | Evaluates subjective problems: unclear errors, spec mismatches, UX inconsistencies (FEW HICCUPPS) | Must cite evidence; labelled `needs-triage` until a human confirms |
-| **4. Test generation** | Converts findings and explored journeys into deterministic Playwright tests | 5× stability runs, dedupe and human review before entering the regression pack |
+| **4. Test generation** | Converts findings and explored journeys into deterministic pytest + Playwright tests | 5× stability runs, dedupe and human review before entering the regression pack |
 
 ### Example from the project
 
@@ -350,17 +358,44 @@ test.fail('discount is removed when cart falls below minimum spend @area-cart @s
 
 ### Regression pack: every bug becomes a test
 ```text
-exploration run ─▶ bug found (fingerprint fp-1a2b3c4d) ─▶ tests/regression/found/<target>/fp-1a2b3c4d.spec.ts
+exploration run ─▶ bug found (fingerprint fp-1a2b3c4d) ─▶ tests/regression/found/<target>/test_fp_1a2b3c4d.py
                                                                  │
               replays the agent's steps, then re-runs the oracle that found the bug
                                                                  │
                          bug still there ─▶ ✗ fails      bug fixed ─▶ ✓ passes, and keeps it fixed
 ```
-- **Only found bugs go in the pack.** Every deterministic finding from a run is turned into a test automatically at the end of the run (`exploratest harvest --in <run folder>` does the same for an earlier run). There are no hand-written tests in it.
+- **Only found bugs go in the pack.** Every deterministic finding from a run is turned into a test automatically at the end of the run (`uv run exploratest harvest --in <run folder>` does the same for an earlier run). There are no hand-written tests in it.
 - **One test per bug.** Tests are named by the bug's fingerprint, so finding the same bug again adds nothing, and a test you have reviewed or edited is never overwritten.
-- **Faithful replays.** The test replays the steps the agent actually took (as readable Playwright code) and asks the same oracle (console, page errors, HTTP 5xx, broken links, axe, cart maths) whether the bug is back. Locators are scoped to page regions so a fix elsewhere on the page does not break the replay.
+- **Faithful replays.** The test replays the steps the agent actually took (as readable Python Playwright code) and asks the same oracle (console, page errors, HTTP 5xx, broken links, axe, cart maths) whether the bug is back. Locators are scoped to page regions so a fix elsewhere on the page does not break the replay.
 - **Verified both ways:** an integration test explores the Demo Shop with its 5 planted bugs, generates the 6 tests, and checks that all 6 **fail** with the bugs on and all 6 **pass** on the fixed shop.
 - Demo Shop tests run against its fixed version (the bugs are "fixed"); set `DEMO_SHOP_BUGS=on` to watch them fail. In CI, new tests arrive as a pull request for review.
+- **History in SQLite.** Every run is recorded in `exploratest.db`: when each bug was first and last seen, how often, and its regression test's latest result, so the Regression pack page shows whether a bug is still open or fixed.
+
+A generated test looks like this:
+
+```python
+from exploratest.regression_runtime import Bug, bug_replay
+
+BUG = Bug(
+    fingerprint="fp-b69492be",
+    title="Broken link: /shipping returns 404",
+    target="demo-shop",
+    oracle="broken-links",
+    rule="404",
+    severity="sev-medium",
+    start="/",
+    charter="landmark-navigation",
+    # ...plus the run it came from and when it was found
+)
+
+
+@pytest.mark.bug(fingerprint="fp-b69492be", severity="sev-medium", oracle="broken-links", target="demo-shop")
+def test_fp_b69492be() -> None:
+    with bug_replay(BUG) as page:
+        page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+        page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+        page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+```
 
 ### Metrics
 Defects found (by severity and oracle) · false-positive rate · regression tests promoted · pack pass rate · flaky rate · catalogue coverage · mean time to repro.
@@ -460,28 +495,30 @@ exploratest/
 ├── targets/
 │   ├── demo-shop/profile.yaml    # built-in practice target
 │   └── shopify-store/profile.yaml
-├── demo-shop/server.ts           # local storefront with planted bugs
-├── src/
-│   ├── cli.ts                    # exploratest explore | serve | harvest
-│   ├── run.ts                    # plans charters, runs sessions, merges findings
-│   ├── planner.ts                # picks charters by area, priority and budget
-│   ├── config/                   # zod schemas and loaders for catalogue and profiles
-│   ├── agent/
-│   │   ├── session.ts            # LangGraph loop: observe → decide → act → check
-│   │   ├── observe.ts            # interactive elements, roles, names, replayable locators
-│   │   ├── actions.ts            # click / fill / goto / back with Playwright
-│   │   ├── guard.ts              # allowed hosts, storefront password, safety net
-│   │   └── deciders/             # heuristic (offline, seeded) and LLM deciders
-│   ├── oracles/                  # console, page errors, HTTP 5xx, broken links, axe, cart maths
-│   └── web/                      # web app API (server.ts) and desktop launcher (launcher.ts)
+├── src/exploratest/
+│   ├── cli.py                    # exploratest explore | harvest | regression | history | serve | app | demo-shop
+│   ├── run.py                    # plans charters, runs sessions, merges findings, records the run
+│   ├── config.py                 # pydantic models and loaders for catalogue and profiles
+│   ├── session.py                # LangGraph loop: observe → decide → act → check
+│   ├── browser_agent.py          # observation, replayable locators, actions, host guard, sign-in
+│   ├── deciders.py               # heuristic (offline, seeded) and OpenAI deciders
+│   ├── oracles.py                # console, page errors, HTTP 5xx, broken links, axe, cart maths
+│   ├── harvest.py                # bug → pytest regression test
+│   ├── regression.py             # runs the regression pack with pytest
+│   ├── regression_runtime.py     # bug_replay(): what each generated test uses
+│   ├── pytest_plugin.py          # reports the pack's tests and results to the CLI and web app
+│   ├── store.py                  # SQLite history of runs, findings, bugs and regression results
+│   ├── allure_results.py         # exploration sessions as Allure results
+│   ├── demo_shop.py              # local storefront with planted bugs
+│   └── web/                      # web app server (server.py) and desktop launcher (launcher.py)
 ├── web/public/                   # web app UI (HTML, CSS, JavaScript)
+├── pyproject.toml                # dependencies (uv), pytest, ruff and mypy settings
 ├── tests/
 │   ├── unit/                     # fast tests (config, oracles, deciders, guards, demo shop)
 │   ├── integration/              # agent benchmark and web app accessibility tests
 │   └── regression/found/         # regression pack: one generated test per bug found (by target)
 ├── scripts/
-│   ├── update-readme.ts          # rewrites the live sections of this README
-│   ├── make-icon.ts              # builds the desktop icon from the logo
+│   ├── update_readme.py          # rewrites the live sections of this README
 │   └── create-desktop-shortcut.ps1
 ├── assets/                       # exploratest.ico (Windows icon) and exploratest.png
 └── docs/                         # build-history feed, badges, screenshots
@@ -491,20 +528,18 @@ exploratest/
 
 | Suite | Command | What it proves |
 |---|---|---|
-| Typecheck | `npm run typecheck` | Strict TypeScript across source and tests |
-| Unit | `npm run test:unit` | Config validation, planner, every oracle against real browser scenarios, deciders (including LLM fallbacks with a fake client), host guard, CAPTCHA detection, demo shop behaviour |
-| Integration: agent benchmark | `npm run test:integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, and finds **nothing** on the fixed shop (no false positives) |
-| Integration: web app | `npm run test:integration` | axe WCAG 2.2 AA scans of every view in light and dark mode, keyboard-only run from skip link to results, error summary, 320 px reflow, API security (cross-origin, path traversal, one run at a time) |
-| Regression pack | `npm run test:regression` | One test per bug found by exploration; each fails while its bug is present |
-
----
+| Lint and types | `uv run ruff check` and `uv run mypy` | Style, common bugs and security lint; static types across the package |
+| Unit | `uv run pytest tests/unit` | Config validation, planner, every oracle against real browser scenarios, deciders (including LLM fallbacks with a fake client), host guard, CAPTCHA detection, demo shop behaviour |
+| Integration: agent benchmark | `uv run pytest tests/integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, its 6 generated tests fail with the bugs on and pass with them fixed, the fixed shop gives **no** findings (no false positives), and the OpenAI decider drives a session (with a scripted client) |
+| Integration: web app | `uv run pytest tests/integration` | axe WCAG 2.2 AA scans of every view in light and dark mode, keyboard-only run from skip link to results, error summary, 320 px reflow, API security (cross-origin, path traversal, one run at a time) |
+| Regression pack | `uv run exploratest regression` | One test per bug found by exploration; each fails while its bug is present |
 
 ---
 
 ## ⚙️ Getting started
 
 ### Prerequisites
-- Node.js 24.2+ and npm
+- [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 for you)
 - *(Optional)* an OpenAI API key for the AI decider. Without one, Exploratest uses its offline heuristic decider.
 - *(Optional)* GitLab instance and token for defect filing (v0.2)
 
@@ -512,22 +547,23 @@ exploratest/
 ```bash
 git clone https://github.com/<user>/exploratest.git
 cd exploratest
-npm ci
-npx playwright install chromium
+uv sync
+uv run playwright install chromium
 cp .env.example .env   # optional: add your keys
 ```
 
 ### Run
 ```bash
-npm run web                                              # web app at http://127.0.0.1:4500
-npm run desktop-shortcut                                 # Windows: add an Exploratest icon to the desktop
-npm run explore -- --target demo-shop --mode full        # explore the built-in Demo Shop from the command line
-npm run explore -- --target shopify-store --mode short   # explore the Shopify QA store (needs SHOPIFY_STOREFRONT_PASSWORD)
-npm run test:regression                                  # regression pack
-npm run check                                            # typecheck + unit + integration tests
+uv run exploratest serve                                         # web app at http://127.0.0.1:4500
+uv run exploratest explore --target demo-shop --mode full        # explore the built-in Demo Shop from the command line
+uv run exploratest explore --target shopify-store --mode short   # explore the Shopify QA store (needs SHOPIFY_STOREFRONT_PASSWORD)
+uv run exploratest regression                                    # run the regression pack (results also in Allure)
+uv run exploratest history                                       # bugs found so far, from SQLite
+uv run pytest                                                    # unit + integration tests
+allure serve exploratest-out/allure-results                      # view an exploration run in Allure (needs the Allure CLI)
 ```
 
-Results are written to `exploratest-out/` (CLI) or `exploratest-runs/<run id>/` (web app): `findings.json`, `summary.json`, `run.json` and, per session, `trace.zip`, `network.har` and screenshots.
+Results are written to `exploratest-out/` (CLI) or `exploratest-runs/<run id>/` (web app): `findings.json`, `summary.json`, `run.json`, `allure-results/` and, per session, `trace.zip`, `network.har` and screenshots.
 
 ### Environment variables
 | Variable | Purpose |
@@ -537,10 +573,11 @@ Results are written to `exploratest-out/` (CLI) or `exploratest-runs/<run id>/` 
 | `SHOPIFY_STOREFRONT_PASSWORD` | Storefront password for the Shopify QA store. **Never commit it.** |
 | `EXPLORATEST_BASE_URL` | Point the demo-shop target or the regression pack at another URL |
 | `DEMO_SHOP_BUGS` | `off` starts the Demo Shop without its planted bugs |
+| `EXPLORATEST_DB` | Where the SQLite history is kept (default `exploratest.db` in the project folder) |
 | `GITLAB_URL`, `GITLAB_TOKEN`, `GITLAB_PROJECT_ID` | Defect filing (v0.2) |
 
 ### Troubleshooting
-**"Executable doesn't exist … npx playwright install"**: Playwright's browser is missing, usually after Playwright was updated. Run `npx playwright install chromium` in the project folder. The desktop launcher (`npm run app`) checks for the browser and installs it automatically.
+**"Executable doesn't exist … playwright install"**: Playwright's browser is missing, usually after Playwright was updated. Run `uv run playwright install chromium` in the project folder. The desktop launcher (`uv run exploratest app`) checks for the browser and installs it automatically.
 
 A `.env` file in the project folder is loaded automatically. In CI, secrets are **GitHub Actions secrets** and `EXPLORATEST_MODEL` is a repository variable.
 

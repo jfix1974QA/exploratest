@@ -1,0 +1,159 @@
+"""
+The regression pack: one pytest test per bug found while exploring (written by harvest.py to
+tests/regression/found/, or EXPLORATEST_REGRESSION_DIR). Lists and runs the tests in a pytest subprocess,
+with Allure results for each run.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Literal
+
+from .config import ConfigError
+from .harvest import regression_pack_dir
+from .models import Model
+from .store import Store, db_path, now
+
+TEST_ID = re.compile(r"^(?!.*\.\.)[\w\-./]+\.py::\w+$")
+"""A test's id: its file inside the pack and its name, e.g. found/demo-shop/test_fp_1a2b3c4d.py::test_fp_1a2b3c4d"""
+
+
+class RegressionTest(Model):
+    id: str
+    file: str
+    line: int
+    title: str
+    suite: str = ""
+    tags: list[str] = []
+    fingerprint: str | None = None
+    quarantined: bool = False
+
+
+class RegressionTestResult(Model):
+    id: str
+    title: str
+    file: str
+    fingerprint: str | None = None
+    outcome: Literal["passed", "failed", "skipped"]
+    duration_ms: int
+    error: str | None = None
+
+
+class RegressionSummary(Model):
+    total: int
+    passed: int
+    failed: int
+    flaky: int = 0
+    skipped: int
+
+
+class RegressionResult(Model):
+    summary: RegressionSummary
+    tests: list[RegressionTestResult]
+
+
+def _pytest(pack: Path, args: list[str], root: Path, env: Mapping[str, str], log: Callable[[str], None] | None) -> tuple[int, dict]:
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp, "report.json")
+        command = [
+            sys.executable, "-m", "pytest", *args,
+            "--rootdir", str(pack), "--import-mode=importlib", "-p", "no:cacheprovider", "-p", "exploratest.pytest_plugin",
+            "--xt-report", str(report),
+        ]  # fmt: skip
+        # The system environment (PATH, SystemRoot…) with this run's settings on top: a child process needs both.
+        child_env = {**os.environ, **env, "EXPLORATEST_ROOT": str(root), "PYTHONIOENCODING": "utf-8", "NO_COLOR": "1"}
+        if log is None:
+            proc = subprocess.run(
+                command, cwd=root, env=child_env, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+            )
+            code, output = proc.returncode, proc.stdout + proc.stderr
+        else:
+            with subprocess.Popen(
+                command,
+                cwd=root,
+                env=child_env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            ) as child:
+                assert child.stdout is not None
+                for line in child.stdout:
+                    log(line.rstrip("\n"))
+                code, output = child.wait(), ""
+        if not report.exists():
+            raise ConfigError(f"The regression pack could not be run (pytest exit code {code}). {output.strip()[-1500:]}")
+        return code, json.loads(report.read_text(encoding="utf-8"))
+
+
+def list_regression_tests(root: Path | str = ".", env: Mapping[str, str] | None = None) -> list[RegressionTest]:
+    root = Path(root).resolve()
+    env = dict(os.environ if env is None else env)
+    pack = regression_pack_dir(root, env)
+    if not pack.is_dir():
+        return []
+    code, report = _pytest(pack, [str(pack), "--collect-only", "-q"], root, env, None)
+    if report["errors"]:
+        raise ConfigError("The regression pack has errors: " + report["errors"][0].splitlines()[-1])
+    if code not in (0, 5):  # 5: no tests collected
+        raise ConfigError(f"Listing the regression pack failed (pytest exit code {code})")
+    return [RegressionTest.model_validate(t) for t in report["tests"]]
+
+
+def run_regression(
+    *,
+    ids: list[str],
+    out_dir: Path | str,
+    run_id: str | None = None,
+    root: Path | str = ".",
+    env: Mapping[str, str] | None = None,
+    log: Callable[[str], None] = print,
+) -> RegressionResult:
+    """Runs the chosen tests and writes regression.json (and Allure results) to out_dir."""
+    root = Path(root).resolve()
+    env = dict(os.environ if env is None else env)
+    bad = [i for i in ids if not TEST_ID.match(i)]
+    if bad or not ids:
+        raise ConfigError(f"Invalid test id(s): {', '.join(bad) or '(none)'}")
+    pack = regression_pack_dir(root, env)
+    out = Path(out_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    started_at = now()
+    log(f"Running {len(ids)} regression test(s)")
+    targets = [f"{pack / i.split('::')[0]}::{i.split('::')[1]}" for i in ids]
+    _, report = _pytest(pack, [*targets, "-v", "--alluredir", str(out / "allure-results")], root, env, log)
+    for e in report["errors"]:
+        log(f"Error: {e}")
+
+    tests = [
+        RegressionTestResult(
+            id=t["id"], title=t["title"], file=t["file"], fingerprint=t.get("fingerprint"),
+            outcome=t.get("outcome", "skipped"), duration_ms=t.get("durationMs", 0), error=t.get("error"),
+        )
+        for t in report["tests"]
+    ]  # fmt: skip
+    if not tests and report["errors"]:
+        raise ConfigError("The regression pack could not run. See the log for details.")
+    summary = RegressionSummary(
+        total=len(tests),
+        passed=sum(1 for t in tests if t.outcome == "passed"),
+        failed=sum(1 for t in tests if t.outcome == "failed"),
+        skipped=sum(1 for t in tests if t.outcome == "skipped"),
+    )
+    result = RegressionResult(summary=summary, tests=tests)
+    (out / "regression.json").write_text(result.model_dump_json(by_alias=True, indent=2, exclude_none=True), encoding="utf-8")
+    Store(db_path(root, env)).record_regression(run_id or out.name, result, started_at)
+    log(
+        f"\n{summary.passed} of {summary.total} passed"
+        + (f", {summary.failed} failed" if summary.failed else "")
+        + (f", {summary.skipped} skipped" if summary.skipped else "")
+    )
+    return result

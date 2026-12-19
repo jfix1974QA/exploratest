@@ -1,0 +1,234 @@
+"""Target profiles (targets/<name>/profile.yaml) and the charter catalogue (catalog/*.yaml)."""
+
+from __future__ import annotations
+
+import os
+import re
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+Mode = Literal["short", "medium", "full"]
+MODES: tuple[Mode, ...] = ("short", "medium", "full")
+Env = Mapping[str, str]
+
+
+class ConfigError(Exception):
+    """A problem the user can fix in their configuration or environment."""
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Budget(_Model):
+    charters: int = Field(gt=0)
+    steps_per_charter: int = Field(gt=0)
+
+
+class Budgets(_Model):
+    short: Budget
+    medium: Budget
+    full: Budget
+
+    def for_mode(self, mode: Mode) -> Budget:
+        return getattr(self, mode)
+
+
+class NoAuth(_Model):
+    type: Literal["none"]
+
+
+class StorefrontPasswordAuth(_Model):
+    type: Literal["storefront_password"]
+    password_env: str = Field(min_length=1)
+    path: str = "/password"
+
+    @field_validator("path")
+    @classmethod
+    def _path(cls, v: str) -> str:
+        if not v.startswith("/"):
+            raise ValueError("path must start with /")
+        return v
+
+
+class Profile(_Model):
+    name: str = Field(min_length=1)
+    base_url: str
+    allowed_hosts: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
+    start_path: str = "/"
+    auth: Annotated[NoAuth | StorefrontPasswordAuth, Field(discriminator="type")] = NoAuth(type="none")
+    areas: list[str] = Field(min_length=1)
+    security_tests: Literal["none", "passive_only", "active"]
+    load_tests: bool
+    captcha_policy: Literal["stop_and_flag"]
+    payments: Literal["none", "test_mode_only"]
+    personas: list[str] = []
+    oracles: list[str] = Field(min_length=1)
+    test_data: dict[str, list[str]] = {}
+    budgets: Budgets
+
+    @field_validator("base_url")
+    @classmethod
+    def _url(cls, v: str) -> str:
+        parts = urlsplit(v)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ValueError("base_url must be a valid http(s) URL")
+        return v
+
+    @field_validator("start_path")
+    @classmethod
+    def _start(cls, v: str) -> str:
+        if not v.startswith("/"):
+            raise ValueError("start_path must start with /")
+        return v
+
+    @model_validator(mode="after")
+    def _host_allowed(self) -> Profile:
+        host = urlsplit(self.base_url).hostname
+        if host not in self.allowed_hosts:
+            raise ValueError(f'base_url host "{host}" must be listed in allowed_hosts')
+        return self
+
+
+class Mission(_Model):
+    explore: str
+    with_: str = Field(alias="with")
+    discover: str
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+class Charter(_Model):
+    id: str = Field(pattern=r"^[a-z0-9-]+$")
+    title: str = Field(min_length=1)
+    area: str = Field(min_length=1)
+    technique: str = Field(min_length=1)
+    mission: Mission
+    start_paths: list[str] = ["/"]
+    inputs: list[str] = []
+    oracles: list[str] = Field(min_length=1)
+    priority: int = Field(ge=1, le=5)
+
+    @field_validator("start_paths")
+    @classmethod
+    def _paths(cls, v: list[str]) -> list[str]:
+        if not v or any(not p.startswith("/") for p in v):
+            raise ValueError("start_paths must be paths starting with /")
+        return v
+
+
+class Catalog(_Model):
+    charters: list[Charter] = Field(min_length=1)
+
+
+InputSets = dict[str, list[str]]
+
+_ENV_REF = re.compile(r"\$\{([A-Z0-9_]+)(?::-([^}]*))?\}")
+_TARGET = re.compile(r"^[a-z0-9-]+$")
+
+
+def interpolate_env(text: str, env: Env | None = None) -> str:
+    """Replaces ${VAR} and ${VAR:-default} with environment values. Unset without a default is an error."""
+    env = os.environ if env is None else env
+
+    def sub(m: re.Match[str]) -> str:
+        value = env.get(m.group(1))
+        if value:
+            return value
+        if m.group(2) is not None:
+            return m.group(2)
+        raise ConfigError(f"Environment variable {m.group(1)} is not set")
+
+    return _ENV_REF.sub(sub, text)
+
+
+def _issues(err: ValidationError) -> str:
+    return "\n".join(f"  - {'.'.join(str(p) for p in e['loc']) or '(root)'}: {e['msg']}" for e in err.errors())
+
+
+def load_profile(target: str, root: Path | str = ".", env: Env | None = None) -> Profile:
+    if not _TARGET.match(target):
+        raise ConfigError(f'Invalid target name "{target}"')
+    file = Path(root) / "targets" / target / "profile.yaml"
+    try:
+        text = file.read_text(encoding="utf-8")
+    except OSError:
+        raise ConfigError(f"Target profile not found: {file}") from None
+    try:
+        return Profile.model_validate(yaml.safe_load(interpolate_env(text, env)))
+    except ValidationError as err:
+        raise ConfigError(f"Invalid {file}:\n{_issues(err)}") from None
+
+
+def list_targets(root: Path | str = ".") -> list[str]:
+    base = Path(root) / "targets"
+    return sorted(p.name for p in base.iterdir() if (p / "profile.yaml").is_file() and _TARGET.match(p.name))
+
+
+def load_catalog(root: Path | str = ".") -> tuple[list[Charter], InputSets]:
+    charters_file = Path(root) / "catalog" / "charters.yaml"
+    inputs_file = Path(root) / "catalog" / "inputs.yaml"
+    try:
+        catalog = Catalog.model_validate(yaml.safe_load(charters_file.read_text(encoding="utf-8")))
+    except ValidationError as err:
+        raise ConfigError(f"Invalid {charters_file}:\n{_issues(err)}") from None
+    raw_inputs = yaml.safe_load(inputs_file.read_text(encoding="utf-8"))
+    if not isinstance(raw_inputs, dict) or not all(
+        isinstance(k, str) and isinstance(v, list) and v and all(isinstance(x, str) for x in v) for k, v in raw_inputs.items()
+    ):
+        raise ConfigError(f"Invalid {inputs_file}: each input set must be a non-empty list of strings")
+    inputs: InputSets = raw_inputs
+
+    seen: set[str] = set()
+    for c in catalog.charters:
+        if c.id in seen:
+            raise ConfigError(f'Duplicate charter id "{c.id}" in {charters_file}')
+        seen.add(c.id)
+        for name in c.inputs:
+            if not name.startswith("test_data.") and name not in inputs:
+                raise ConfigError(f'Charter "{c.id}" uses unknown input set "{name}"')
+    return catalog.charters, inputs
+
+
+class InputGroup(BaseModel):
+    set: str
+    values: list[str]
+
+
+def resolve_inputs(charter: Charter, inputs: InputSets, profile: Profile) -> list[InputGroup]:
+    """A charter's input sets with their names, including profile test data referenced as "test_data.<key>"."""
+    groups = []
+    for name in charter.inputs:
+        values = profile.test_data.get(name.removeprefix("test_data."), []) if name.startswith("test_data.") else inputs.get(name, [])
+        if values:
+            groups.append(InputGroup(set=name, values=values))
+    return groups
+
+
+class PlannedCharter(Charter):
+    max_steps: int
+
+
+def plan_charters(charters: list[Charter], profile: Profile, mode: Mode, only: list[str] | None = None) -> list[PlannedCharter]:
+    """
+    v0.1 planner: charters whose area the target supports and whose oracles it enables, highest priority first,
+    up to the mode's budget. Charters picked by name all run; the budget then limits only the steps per charter.
+    """
+    budget = profile.budgets.for_mode(mode)
+    enabled = set(profile.oracles)
+    picked = []
+    for c in charters:
+        if c.area not in profile.areas or (only and c.id not in only):
+            continue
+        oracles = [o for o in c.oracles if o in enabled]
+        if oracles:
+            picked.append(c.model_copy(update={"oracles": oracles}))
+    picked.sort(key=lambda c: (-c.priority, c.id))
+    if not only:
+        picked = picked[: budget.charters]
+    return [PlannedCharter(**c.model_dump(by_alias=True), max_steps=budget.steps_per_charter) for c in picked]

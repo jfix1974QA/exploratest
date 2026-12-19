@@ -1,0 +1,261 @@
+"""
+What the agent sees and does in the browser: observing the page, executing actions, and the safety guard
+that keeps it on the target's allowed hosts.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable, Mapping
+from urllib.parse import urljoin, urlsplit
+
+from playwright.sync_api import BrowserContext, Page, Route
+from playwright.sync_api import Error as PlaywrightError
+
+from .config import Profile, StorefrontPasswordAuth
+from .models import Action, Back, Click, Done, Fill, Goto, Observation, PageElement, Step
+
+CAPTCHA_TEXT = re.compile(r"verify (that )?you are (a )?human|complete the captcha", re.I)
+ACTION_TIMEOUT = 5_000
+LOAD_TIMEOUT = 15_000
+
+# Runs in the page. Lists visible interactive elements with roles, accessible names and form membership,
+# and tags each with data-xt-ref so actions can target it.
+_OBSERVE_JS = r"""
+() => {
+  const forms = Array.from(document.forms);
+  const nodes = Array.from(document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea'));
+  const out = [];
+  const text = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
+  const cssEscape = (s) => (window.CSS && CSS.escape ? CSS.escape(s) : s.replace(/[^\w-]/g, '\\$&'));
+  for (const el of nodes) {
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    if (rect.width === 0 || rect.height === 0 || style.visibility === 'hidden' || style.display === 'none') continue;
+    if (el.disabled) continue;
+    const tag = el.tagName.toLowerCase();
+    const type = tag === 'input' ? (el.type || 'text').toLowerCase() : null;
+    let role;
+    if (tag === 'a') role = 'link';
+    else if (tag === 'button' || type === 'submit' || type === 'button' || type === 'reset' || type === 'image') role = 'button';
+    else if (tag === 'select') role = 'combobox';
+    else if (type === 'checkbox') role = 'checkbox';
+    else if (type === 'radio') role = 'radio';
+    else if (type === 'number') role = 'spinbutton';
+    else role = 'textbox';
+    const labels = el.labels;
+    const labelled = el.getAttribute('aria-labelledby');
+    const name =
+      text(el.getAttribute('aria-label')) ||
+      (labelled ? text(labelled.split(/\s+/).map((id) => document.getElementById(id)?.textContent).join(' ')) : '') ||
+      (labels && labels.length ? text(Array.from(labels).map((l) => l.textContent).join(' ')) : '') ||
+      (role === 'link' || role === 'button' ? text(el.textContent) || text(el.value) : '') ||
+      text(el.getAttribute('title')) ||
+      text(el.getAttribute('placeholder'));
+    const ref = out.length + 1;
+    el.setAttribute('data-xt-ref', String(ref));
+    const nav = el.closest('nav[aria-label]');
+    const region = el.closest('main, [role=main], header, footer, aside');
+    const regionTag = region ? region.tagName.toLowerCase() : null;
+    const landmark = nav
+      ? { role: 'navigation', name: text(nav.getAttribute('aria-label')) }
+      : region && (region.getAttribute('role') === 'main' || regionTag === 'main')
+        ? { role: 'main' }
+        : regionTag === 'header' ? { role: 'banner' }
+        : regionTag === 'footer' ? { role: 'contentinfo' }
+        : regionTag === 'aside' ? { role: 'complementary' }
+        : null;
+    const formEl = el.form ?? el.closest('form');
+    const id = el.getAttribute('id');
+    const nameAttr = el.getAttribute('name');
+    const formIndex = formEl ? forms.indexOf(formEl) : -1;
+    const css = id
+      ? `#${cssEscape(id)}`
+      : nameAttr && formIndex >= 0
+        ? `form >> nth=${formIndex} >> ${tag}[name="${nameAttr.replace(/"/g, '\\"')}"]`
+        : `${tag} >> nth=${Array.from(document.querySelectorAll(tag)).indexOf(el)}`;
+    const num = (a) => (type === 'number' && el.getAttribute(a) !== null && el.getAttribute(a) !== '' ? Number(el.getAttribute(a)) : null);
+    out.push({
+      ref,
+      role,
+      name,
+      form: formIndex,
+      inputType: type,
+      value: tag === 'input' || tag === 'textarea' || tag === 'select' ? el.value : null,
+      min: num('min'),
+      max: num('max'),
+      href: tag === 'a' ? el.href : null,
+      submits: role === 'button' && formIndex >= 0 && (tag === 'button' ? (el.type || 'submit') === 'submit' : type === 'submit' || type === 'image'),
+      css,
+      landmark,
+    });
+  }
+  return out;
+}
+"""
+
+_VISIBLE_CHALLENGES_JS = (
+    "frames => frames.filter(f => { const r = f.getBoundingClientRect(); return r.width > 30 && r.height > 30; }).length"
+)
+
+
+def _lit(value: str) -> str:
+    """A Python string literal for value (JSON strings are valid Python literals)."""
+    return json.dumps(value)
+
+
+def _by_role(role: str, name: str | None = None) -> str:
+    return f"get_by_role({_lit(role)}, name={_lit(name)}, exact=True)" if name else f"get_by_role({_lit(role)})"
+
+
+def observe(page: Page) -> Observation:
+    """
+    The page's interactive elements, each with a replayable locator: get_by_role(role, name=…, exact=True) inside its
+    page region (main content, header, footer or a named navigation) when unique there, else on the page, otherwise
+    a CSS fallback. Scoping keeps a replayed step on the same element when other parts of the page change.
+    """
+    raw = page.evaluate(_OBSERVE_JS)
+    elements: list[PageElement] = []
+    for r in raw:
+        css, landmark = r.pop("css"), r.pop("landmark")
+        locator = f"page.locator({_lit(css)})"
+        if r["name"]:
+            role, name = r["role"], r["name"]
+            scope = None
+            if landmark:
+                scope = (
+                    page.get_by_role(landmark["role"], name=landmark["name"], exact=True)
+                    if landmark.get("name")
+                    else page.get_by_role(landmark["role"])
+                )
+            if scope is not None and scope.count() == 1 and scope.get_by_role(role, name=name, exact=True).count() == 1:
+                locator = f"page.{_by_role(landmark['role'], landmark.get('name'))}.{_by_role(role, name)}"
+            elif page.get_by_role(role, name=name, exact=True).count() == 1:
+                locator = f"page.{_by_role(role, name)}"
+        elements.append(PageElement.model_validate({**r, "locator": locator}))
+
+    body_text = page.evaluate("() => document.body ? document.body.innerText : ''")
+    # Only a *visible* challenge counts: many storefronts load CAPTCHA scripts on every page without showing one.
+    challenges = page.locator('iframe[src*="captcha" i], iframe[src*="challenges.cloudflare.com"]').evaluate_all(_VISIBLE_CHALLENGES_JS)
+    blocked = challenges > 0 or bool(CAPTCHA_TEXT.search(body_text))
+    return Observation(
+        url=page.url,
+        title=page.title(),
+        status="blocked-captcha" if blocked else "ok",
+        elements=elements,
+        text=re.sub(r"\s+", " ", body_text)[:1500],
+    )
+
+
+def _element(obs: Observation, ref: int) -> PageElement | None:
+    return next((e for e in obs.elements if e.ref == ref), None)
+
+
+def code_for(action: Action, obs: Observation) -> str:
+    """The Playwright (Python) statement that replays an action, for evidence and generated tests."""
+    match action:
+        case Click(ref=ref):
+            el = _element(obs, ref)
+            return f"{el.locator}.click()" if el else f"# click on unknown element {ref}"
+        case Fill(ref=ref, value=value):
+            el = _element(obs, ref)
+            return f"{el.locator}.fill({_lit(value)})" if el else f"# fill on unknown element {ref}"
+        case Goto(path=path):
+            return f"page.goto({_lit(path)})"
+        case Back():
+            return "page.go_back()"
+        case Done(reason=reason):
+            return f"# done: {reason.replace(chr(10), ' ')}"
+    raise ValueError(f"unknown action {action!r}")
+
+
+def execute(page: Page, action: Action, obs: Observation, index: int) -> Step:
+    url_before = page.url
+    step = Step(index=index, action=action, code=code_for(action, obs), url_before=url_before, url_after=url_before)
+    try:
+        match action:
+            case Click(ref=ref) | Fill(ref=ref):
+                if not _element(obs, ref):
+                    raise ValueError(f"No element with ref {ref} on the page")
+                target = page.locator(f'[data-xt-ref="{ref}"]')
+                if isinstance(action, Click):
+                    target.click(timeout=ACTION_TIMEOUT)
+                else:
+                    target.fill(action.value, timeout=ACTION_TIMEOUT)
+            case Goto(path=path):
+                if not path.startswith("/") or path.startswith("//"):
+                    raise ValueError(f'goto only accepts same-site paths, got "{path}"')
+                page.goto(urljoin(page.url, path), timeout=LOAD_TIMEOUT)
+            case Back():
+                page.go_back(timeout=LOAD_TIMEOUT)
+            case Done():
+                pass
+        try:
+            page.wait_for_load_state("load", timeout=LOAD_TIMEOUT)
+        except PlaywrightError:
+            pass
+    except (PlaywrightError, ValueError) as err:
+        step.ok = False
+        step.error = str(err).split("\n")[0]
+    step.url_after = page.url
+    return step
+
+
+def host_checker(allowed_hosts: list[str]) -> Callable[[str], bool]:
+    allowed = {h.lower() for h in allowed_hosts}
+
+    def is_allowed(url: str) -> bool:
+        try:
+            return (urlsplit(url).hostname or "").lower() in allowed
+        except ValueError:
+            return False
+
+    return is_allowed
+
+
+def install_host_guard(context: BrowserContext, is_allowed: Callable[[str], bool], blocked: list[str]) -> None:
+    """
+    Safety net: the browser may load assets from anywhere (CDNs), but may only navigate to or send data to
+    (non-GET) allowed hosts. Blocked requests are recorded.
+    """
+
+    def handle(route: Route) -> None:
+        req = route.request
+        url = req.url
+        if url.startswith(("data:", "blob:")) or is_allowed(url):
+            route.continue_()
+        elif req.is_navigation_request() or req.method != "GET":
+            blocked.append(f"{req.method} {url}")
+            route.abort("blockedbyclient")
+        else:
+            route.continue_()
+
+    context.route("**/*", handle)
+
+
+class AuthError(Exception):
+    pass
+
+
+def authenticate(page: Page, profile: Profile, env: Mapping[str, str]) -> None:
+    """Gets past a storefront password page. The password is read from the environment, never from config."""
+    auth = profile.auth
+    if not isinstance(auth, StorefrontPasswordAuth):
+        return
+    password = env.get(auth.password_env)
+    if not password:
+        raise AuthError(f"Set {auth.password_env} to the storefront password for {profile.name}")
+    page.goto(urljoin(profile.base_url, auth.path))
+    field = page.locator('input[type="password"]').first
+    if field.count() == 0:
+        return  # store is not password protected right now
+    field.fill(password)
+    try:
+        with page.expect_navigation(timeout=LOAD_TIMEOUT):
+            field.press("Enter")
+    except PlaywrightError:
+        pass  # no navigation: the check below decides
+    page.wait_for_load_state("load")
+    if urlsplit(page.url).path.startswith(auth.path) and page.locator('input[type="password"]').count() > 0:
+        raise AuthError(f"Storefront password was not accepted for {profile.name}")

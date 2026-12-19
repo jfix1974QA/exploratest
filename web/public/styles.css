@@ -118,7 +118,8 @@ th { background: var(--surface); }
 .finding { border: 1px solid var(--border); border-radius: 4px; padding: 0 1rem; margin: 0 0 0.75rem; }
 .finding summary { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .finding img { max-width: 100%; height: auto; border: 1px solid var(--border); }
-.steps code { display: block; }
+.steps code { display: block; overflow-wrap: anywhere; }
+dd code { overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

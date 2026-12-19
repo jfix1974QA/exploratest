@@ -1,0 +1,225 @@
+"""An exploration run: plan charters, run a session for each, merge findings, turn each bug into a regression test."""
+
+from __future__ import annotations
+
+import os
+import secrets
+import shutil
+from collections.abc import Callable, Mapping
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Literal
+
+from playwright.sync_api import sync_playwright
+
+from .allure_results import write_session_result
+from .browser import launch_browser
+from .config import ConfigError, Mode, load_catalog, load_profile, plan_charters, resolve_inputs
+from .deciders import Decider, HeuristicDecider, LlmDecider, hash_seed
+from .harvest import HarvestedTest, harvest_findings
+from .models import SEVERITY_ORDER, Finding, Model, Step
+from .session import SessionResult, run_session
+from .store import Store, db_path, now
+
+DeciderChoice = Literal["auto", "heuristic", "llm"]
+Log = Callable[[str], None]
+
+
+class RunSummary(Model):
+    charters: int
+    findings: int
+    confirmed: int
+    tests_generated: int
+
+
+class SessionSummary(Model):
+    charter_id: str
+    decider: str
+    status: str
+    error: str | None = None
+    steps: list[Step] = []
+    blocked_requests: list[str] = []
+    duration_ms: int
+    trace: str
+    har: str
+
+
+class RunResult(Model):
+    id: str
+    target: str
+    mode: Mode
+    decider: str
+    seed: int
+    started_at: str
+    finished_at: str
+    summary: RunSummary
+    findings: list[Finding]
+    regression_tests: list[HarvestedTest]
+    """The regression test for each bug: newly generated, or already in the pack."""
+    sessions: list[SessionSummary]
+
+
+def new_run_id(at: datetime | None = None) -> str:
+    return (at or datetime.now()).strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
+
+
+def prepare_out_dir(out_dir: Path) -> None:
+    """Refuses to wipe a folder that is not an earlier Exploratest output."""
+    if out_dir.exists():
+        entries = [p.name for p in out_dir.iterdir()]
+        if entries and "run.json" not in entries:
+            raise ConfigError(f"Output folder {out_dir} is not empty and is not an Exploratest output folder; refusing to overwrite it")
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+
+
+def make_decider(choice: DeciderChoice, seed: int, env: Mapping[str, str], log: Log, client: Any = None) -> Decider:
+    heuristic = HeuristicDecider(seed)
+    use_llm = choice == "llm" or (choice == "auto" and bool(env.get("OPENAI_API_KEY")))
+    if not use_llm:
+        return heuristic
+    if client is None:
+        if not env.get("OPENAI_API_KEY"):
+            raise ConfigError("--decider llm needs OPENAI_API_KEY")
+        from openai import OpenAI
+
+        client = OpenAI(api_key=env["OPENAI_API_KEY"])
+    model = env.get("EXPLORATEST_MODEL")
+    if not model:
+        raise ConfigError("Set EXPLORATEST_MODEL to the OpenAI model to use for exploration")
+    return LlmDecider(client, model, heuristic, lambda r: log(f"  ↪ LLM reply unusable ({r}); heuristic step used"))
+
+
+def run_exploration(
+    *,
+    target: str,
+    mode: Mode = "short",
+    charters: list[str] | None = None,
+    decider: DeciderChoice = "auto",
+    seed: int = 1,
+    out_dir: Path | str = "exploratest-out",
+    run_id: str | None = None,
+    headed: bool = False,
+    root: Path | str = ".",
+    env: Mapping[str, str] | None = None,
+    log: Log = print,
+    harvest: bool = True,
+    client: Any = None,
+) -> RunResult:
+    root = Path(root).resolve()
+    env = dict(os.environ if env is None else env)
+    out = (root / out_dir).resolve()
+
+    # The built-in practice target starts itself unless EXPLORATEST_BASE_URL points somewhere else.
+    shop = None
+    if target == "demo-shop" and not env.get("EXPLORATEST_BASE_URL"):
+        from .demo_shop import start_demo_shop
+
+        shop = start_demo_shop(bugs=env.get("DEMO_SHOP_BUGS") != "off")
+        env["EXPLORATEST_BASE_URL"] = shop.url
+        log(f"Started the local Demo Shop at {shop.url}")
+    try:
+        return _explore(target, mode, charters, decider, seed, out, run_id or new_run_id(), headed, root, env, log, harvest, client)
+    finally:
+        if shop:
+            shop.shutdown()
+            shop.server_close()
+
+
+def _explore(
+    target: str,
+    mode: Mode,
+    only: list[str] | None,
+    decider_choice: DeciderChoice,
+    seed: int,
+    out: Path,
+    run_id: str,
+    headed: bool,
+    root: Path,
+    env: dict[str, str],
+    log: Log,
+    harvest: bool,
+    client: Any,
+) -> RunResult:
+    profile = load_profile(target, root, env)
+    catalog, inputs = load_catalog(root)
+    plan = plan_charters(catalog, profile, mode, only)
+    if only:
+        unknown = [c for c in only if not any(p.id == c for p in plan)]
+        if unknown:
+            raise ConfigError(f"Charter(s) not available for target {target}: {', '.join(unknown)}")
+    prepare_out_dir(out)
+    started_at = now()
+    log(f"Exploratest: {len(plan)} charter(s) against {profile.name} ({profile.base_url}), mode {mode}")
+
+    sessions: list[SessionResult] = []
+    decider_name = "heuristic"
+    with sync_playwright() as pw:
+        browser = launch_browser(pw, headless=not headed)
+        try:
+            for charter in plan:
+                decider = make_decider(decider_choice, hash_seed(seed, charter.id), env, log, client)
+                decider_name = decider.name
+                persona = profile.personas[hash_seed(seed, charter.id, "persona") % len(profile.personas)] if profile.personas else None
+                m = charter.mission
+                log(
+                    f"\n🧭 {charter.id}: Explore {m.explore} with {m.with_} to discover {m.discover} [{decider.name}{f', {persona}' if persona else ''}]"
+                )
+                session = run_session(
+                    browser=browser,
+                    profile=profile,
+                    charter=charter,
+                    decider=decider,
+                    inputs=resolve_inputs(charter, inputs, profile),
+                    out_dir=out,
+                    env=env,
+                    persona=persona,
+                    log=log,
+                )
+                (out / "sessions" / charter.id / "session.json").write_text(
+                    session.model_dump_json(by_alias=True, indent=2), encoding="utf-8"
+                )
+                write_session_result(out / "allure-results", out, target, charter, session, persona)
+                log(f"  → {session.status}, {len(session.steps)} steps, {len(session.findings)} finding(s)")
+                sessions.append(session)
+        finally:
+            browser.close()
+
+    # Merge findings across sessions by fingerprint.
+    by_fp: dict[str, Finding] = {}
+    for f in (f for s in sessions for f in s.findings):
+        if f.fingerprint in by_fp:
+            by_fp[f.fingerprint].occurrences += 1
+        else:
+            by_fp[f.fingerprint] = f.model_copy(deep=True)
+    findings = sorted(by_fp.values(), key=lambda f: (SEVERITY_ORDER[f.severity], f.title))
+    harvested = harvest_findings(findings=findings, target=target, root=root, env=env, run=run_id, log=log) if harvest else None
+    result = RunResult(
+        id=run_id,
+        target=target,
+        mode=mode,
+        decider=decider_name,
+        seed=seed,
+        started_at=started_at,
+        finished_at=now(),
+        summary=RunSummary(
+            charters=len(sessions),
+            findings=len(findings),
+            confirmed=sum(1 for f in findings if f.deterministic),
+            tests_generated=harvested.created if harvested else 0,
+        ),
+        findings=findings,
+        regression_tests=harvested.tests if harvested else [],
+        sessions=[SessionSummary.model_validate(s.model_dump(exclude={"findings"})) for s in sessions],
+    )
+    (out / "findings.json").write_text(_json([f.to_json() for f in findings]), encoding="utf-8")
+    (out / "summary.json").write_text(_json(result.summary.to_json()), encoding="utf-8")
+    (out / "run.json").write_text(result.model_dump_json(by_alias=True, indent=2, exclude_none=True), encoding="utf-8")
+    Store(db_path(root, env)).record_exploration(run_id, result, out)
+    return result
+
+
+def _json(data: Any) -> str:
+    import json
+
+    return json.dumps(data, indent=2, ensure_ascii=False)

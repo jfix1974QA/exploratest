@@ -1,0 +1,438 @@
+"""
+Exploratest web app: start exploration and regression runs, watch them live and review findings in the browser.
+Binds to 127.0.0.1 only. Secrets (API keys, storefront passwords) stay in the server's environment and are
+never sent to or accepted from the browser.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Annotated, Any, Literal
+from urllib.parse import parse_qs, unquote, urlsplit
+
+from pydantic import AfterValidator, BaseModel, Field, TypeAdapter, ValidationError
+
+from ..config import ConfigError, list_targets, load_catalog, load_profile, plan_charters
+from ..models import Model
+from ..regression import TEST_ID, list_regression_tests, run_regression
+from ..run import new_run_id, run_exploration
+from ..store import Store, db_path, now
+
+STATIC_FILES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+}
+EVIDENCE_TYPES = {".png": "image/png", ".zip": "application/zip", ".har": "application/json", ".json": "application/json"}
+SECURITY_HEADERS = {
+    "content-security-policy": "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY",
+}
+RUN_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
+SLUG = r"^[a-z0-9-]+$"
+MAX_LOG_LINES = 5000
+MAX_BODY = 50_000
+
+
+class ExploreRun(BaseModel):
+    kind: Literal["explore"] = "explore"
+    target: str = Field(pattern=SLUG)
+    mode: Literal["short", "medium", "full"]
+    charters: list[Annotated[str, Field(pattern=SLUG)]] | None = Field(default=None, max_length=50)
+    decider: Literal["auto", "heuristic", "llm"] = "auto"
+    seed: int = Field(default=1, ge=0, le=2**31)
+
+
+def _test_id(value: str) -> str:
+    if not TEST_ID.match(value):
+        raise ValueError("not a regression test id")
+    return value
+
+
+class RegressionRun(BaseModel):
+    kind: Literal["regression"]
+    tests: list[Annotated[str, AfterValidator(_test_id)]] = Field(min_length=1, max_length=500)
+
+
+StartRun = Annotated[ExploreRun | RegressionRun, Field(discriminator="kind")]
+_START = TypeAdapter(StartRun)
+
+
+def parse_start(body: Any) -> ExploreRun | RegressionRun:
+    """A request without a kind is an exploration run (the original API)."""
+    if isinstance(body, dict) and "kind" not in body:
+        body = {**body, "kind": "explore"}
+    return _START.validate_python(body)
+
+
+def safe_join(base: Path, relative: str) -> Path | None:
+    """The path inside base, or None if it would escape it."""
+    root = base.resolve()
+    full = (root / relative).resolve()
+    return full if full != root and full.is_relative_to(root) else None
+
+
+@dataclass
+class ActiveRun:
+    meta: dict[str, Any]
+    log: list[str] = field(default_factory=list)
+    listeners: list[Any] = field(default_factory=list)
+    cond: threading.Condition = field(default_factory=threading.Condition)
+    done: bool = False
+
+
+class WebApp:
+    def __init__(self, root: Path, runs_dir: Path, public_dir: Path, env: Mapping[str, str]) -> None:
+        self.root, self.runs_dir, self.public_dir, self.env = root, runs_dir, public_dir, dict(env)
+        self.runs_dir.mkdir(parents=True, exist_ok=True)
+        self.active: ActiveRun | None = None
+        self.lock = threading.Lock()
+        self.store = Store(db_path(root, self.env))
+        self.origin = ""
+
+    # ---------- runs ----------
+
+    def read_meta(self, run_id: str) -> dict[str, Any] | None:
+        active = self.active
+        if active and active.meta["id"] == run_id:
+            return active.meta
+        file = self.runs_dir / run_id / "meta.json"
+        return json.loads(file.read_text(encoding="utf-8")) if file.is_file() else None
+
+    def list_runs(self) -> list[dict[str, Any]]:
+        ids = [d.name for d in self.runs_dir.iterdir() if RUN_ID.match(d.name)]
+        metas = [m for m in map(self.read_meta, ids) if m]
+        active = self.active
+        if active and not any(m["id"] == active.meta["id"] for m in metas):
+            metas.append(active.meta)
+        return sorted(metas, key=lambda m: m["id"], reverse=True)
+
+    def list_targets(self) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for target in list_targets(self.root):
+            try:
+                p = load_profile(target, self.root, self.env)
+                needs = p.auth.password_env if p.auth.type == "storefront_password" and not self.env.get(p.auth.password_env) else None
+                out.append(
+                    {
+                        "id": target,
+                        "name": p.name,
+                        "baseUrl": p.base_url,
+                        "areas": p.areas,
+                        "budgets": p.budgets.model_dump(),
+                        "needsSecret": needs,
+                    }
+                )
+            except ConfigError as err:
+                out.append({"id": target, "name": target, "error": str(err)})
+        return out
+
+    def regression_tests(self) -> list[dict[str, Any]]:
+        bugs = {b["fingerprint"]: b for b in self.store.bugs()}
+        out = []
+        for t in list_regression_tests(self.root, self.env):
+            item = t.to_json()
+            b = bugs.get(t.fingerprint or "")
+            if b:
+                item["history"] = {
+                    k: b[k] for k in ("times_seen", "first_seen_at", "last_seen_at", "last_regression_outcome", "last_regression_at")
+                }
+            out.append(item)
+        return out
+
+    def emit(self, run: ActiveRun, line: str) -> None:
+        with run.cond:
+            run.log.append(line)
+            if len(run.log) > MAX_LOG_LINES:
+                del run.log[: len(run.log) - MAX_LOG_LINES]
+            run.cond.notify_all()
+
+    def finish(self, run: ActiveRun, **patch: Any) -> None:
+        run.meta.update(patch, finishedAt=now())
+        out = self.runs_dir / run.meta["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "meta.json").write_text(json.dumps(run.meta, indent=2), encoding="utf-8")
+        (out / "log.txt").write_text("\n".join(run.log), encoding="utf-8")
+        with run.cond:
+            run.done = True
+            run.cond.notify_all()
+        with self.lock:
+            self.active = None
+
+    def start_run(self, request: ExploreRun | RegressionRun) -> dict[str, Any]:
+        run_id = new_run_id()
+        run = ActiveRun(meta={"id": run_id, "status": "running", "options": request.model_dump(exclude_none=True), "startedAt": now()})
+        self.active = run
+        out = self.runs_dir / run_id
+
+        def work() -> None:
+            log = lambda m: self.emit(run, m)  # noqa: E731
+            try:
+                summary: Model
+                if isinstance(request, RegressionRun):
+                    summary = run_regression(ids=request.tests, out_dir=out, run_id=run_id, root=self.root, env=self.env, log=log).summary
+                else:
+                    summary = run_exploration(
+                        target=request.target, mode=request.mode, charters=request.charters, decider=request.decider, seed=request.seed,
+                        out_dir=out, run_id=run_id, root=self.root, env=self.env, log=log,
+                    ).summary  # fmt: skip
+                self.finish(run, status="completed", summary=summary.to_json())
+            except Exception as err:  # noqa: BLE001 - the run failed: show why in the app
+                message = str(err) if isinstance(err, ConfigError) else f"{type(err).__name__}: {err}"
+                self.emit(run, f"Run failed: {message}")
+                self.finish(run, status="failed", error=message)
+
+        threading.Thread(target=work, name=f"run-{run_id}", daemon=True).start()
+        return run.meta
+
+
+class Handler(BaseHTTPRequestHandler):
+    server: WebServer
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        pass
+
+    @property
+    def app(self) -> WebApp:
+        return self.server.app
+
+    def _send(self, status: int, body: bytes, content_type: str, extra: dict[str, str] | None = None) -> None:
+        self.send_response(status)
+        self.send_header("content-type", content_type)
+        self.send_header("content-length", str(len(body)))
+        for k, v in {**SECURITY_HEADERS, **(extra or {})}.items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def json(self, status: int, data: Any) -> None:
+        self._send(status, json.dumps(data).encode("utf-8"), "application/json; charset=utf-8", {"cache-control": "no-store"})
+
+    def fail(self, status: int, message: str) -> None:
+        self.json(status, {"error": message})
+
+    def do_GET(self) -> None:
+        self._safely(self._get)
+
+    def do_POST(self) -> None:
+        self._safely(self._post)
+
+    def _safely(self, handler: Any) -> None:
+        try:
+            handler()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
+        except Exception:  # noqa: BLE001
+            self.close_connection = True
+            try:
+                self.fail(500, "Internal error")
+            except OSError:
+                pass
+
+    def _get(self) -> None:
+        url = urlsplit(self.path)
+        path = url.path
+        if path in STATIC_FILES:
+            name, content_type = STATIC_FILES[path]
+            return self._send(200, (self.app.public_dir / name).read_bytes(), content_type, {"cache-control": "no-cache"})
+        if path == "/api/targets":
+            return self.json(200, self.app.list_targets())
+        if path == "/api/regression":
+            try:
+                return self.json(200, self.app.regression_tests())
+            except ConfigError as err:
+                return self.fail(500, str(err))
+        if path == "/api/bugs":
+            return self.json(200, self.app.store.bugs())
+        if path == "/api/charters":
+            target = (parse_qs(url.query).get("target") or [""])[0]
+            try:
+                profile = load_profile(target, self.app.root, self.app.env)
+                catalog, _ = load_catalog(self.app.root)
+                plan = plan_charters(catalog, profile, "full", [c.id for c in catalog])  # every charter the target supports
+            except ConfigError as err:
+                return self.fail(400, str(err))
+            return self.json(
+                200,
+                [
+                    {
+                        "id": c.id,
+                        "title": c.title,
+                        "area": c.area,
+                        "technique": c.technique,
+                        "mission": c.mission.model_dump(by_alias=True),
+                        "priority": c.priority,
+                    }
+                    for c in plan
+                ],
+            )
+        if path == "/api/runs":
+            return self.json(200, self.app.list_runs())
+
+        m = re.fullmatch(r"/api/runs/([^/]+)(/events|/files/(.+))?", path)
+        if not m:
+            return self.fail(404, "Not found")
+        run_id = m.group(1)
+        meta = self.app.read_meta(run_id) if RUN_ID.match(run_id) else None
+        if not meta:
+            return self.fail(404, "Run not found")
+        run_dir = self.app.runs_dir / run_id
+        if m.group(2) == "/events":
+            return self._events(run_id, meta, run_dir)
+        if m.group(3):
+            file = safe_join(run_dir, unquote(m.group(3)))
+            evidence_type = EVIDENCE_TYPES.get(file.suffix.lower()) if file else None
+            if file is None or evidence_type is None or not file.is_file():
+                return self.fail(404, "File not found")
+            extra = {"cache-control": "no-store", **({"content-disposition": "attachment"} if evidence_type == "application/zip" else {})}
+            return self._send(200, file.read_bytes(), evidence_type, extra)
+
+        def read(name: str) -> Any:
+            f = run_dir / name
+            return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None
+
+        return self.json(200, {"meta": meta, "result": read("run.json"), "regression": read("regression.json")})
+
+    def _events(self, run_id: str, meta: dict[str, Any], run_dir: Path) -> None:
+        """Server-sent events: the run's log so far, then each new line live, then "end"."""
+        self.send_response(200)
+        for k, v in {"content-type": "text/event-stream", "cache-control": "no-store", **SECURITY_HEADERS}.items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.close_connection = True
+
+        def write(chunk: str) -> None:
+            self.wfile.write(chunk.encode("utf-8"))
+            self.wfile.flush()
+
+        active = self.app.active
+        if active and active.meta["id"] == run_id:
+            sent = 0
+            while True:
+                with active.cond:
+                    while sent >= len(active.log) and not active.done:
+                        active.cond.wait(timeout=15)
+                        if sent >= len(active.log) and not active.done:
+                            break  # keep-alive comment below
+                    lines, done = active.log[sent:], active.done
+                    sent += len(lines)
+                for line in lines:
+                    write(f"data: {json.dumps(line)}\n\n")
+                if done:
+                    write(f"event: end\ndata: {json.dumps(active.meta['status'])}\n\n")
+                    return
+                if not lines:
+                    write(": keep-alive\n\n")
+        else:
+            log = run_dir / "log.txt"
+            for line in log.read_text(encoding="utf-8").split("\n") if log.is_file() else []:
+                write(f"data: {json.dumps(line)}\n\n")
+            write(f"event: end\ndata: {json.dumps(meta['status'])}\n\n")
+
+    def _same_origin_json(self) -> str | None:
+        """State-changing requests must be JSON from this app's own origin (blocks cross-site form posts)."""
+        if not (self.headers.get("content-type") or "").startswith("application/json"):
+            return "Content-Type must be application/json"
+        origin = self.headers.get("origin")
+        if origin and origin not in (self.app.origin, self.app.origin.replace("127.0.0.1", "localhost")):
+            return "Cross-origin requests are not allowed"
+        return None
+
+    def _post(self) -> None:
+        length = int(self.headers.get("content-length") or 0)
+        if length > MAX_BODY:
+            self.close_connection = True
+            return self.fail(413, "Request body too large")
+        raw = self.rfile.read(length) if length else b""
+        if urlsplit(self.path).path != "/api/runs":
+            return self.fail(404, "Not found")
+        bad = self._same_origin_json()
+        if bad:
+            return self.fail(403, bad)
+        try:
+            request = parse_start(json.loads(raw or b"{}"))
+        except json.JSONDecodeError:
+            return self.fail(400, "Request body is not valid JSON")
+        except ValidationError as err:
+            return self.fail(400, "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in err.errors()))
+        try:
+            if isinstance(request, ExploreRun):
+                load_profile(request.target, self.app.root, self.app.env)  # validate before starting
+            else:
+                known = {t["id"] for t in self.app.regression_tests()}
+                unknown = [t for t in request.tests if t not in known]
+                if unknown:
+                    return self.fail(400, f"Not in the regression pack: {', '.join(unknown)}")
+        except ConfigError as err:
+            return self.fail(400, str(err))
+        with self.app.lock:
+            if self.app.active:
+                return self.fail(409, "A run is already in progress. Wait for it to finish.")
+            meta = self.app.start_run(request)
+        return self.json(202, meta)
+
+
+class WebServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, port: int, app: WebApp) -> None:
+        super().__init__(("127.0.0.1", port), Handler)
+        self.app = app
+        app.origin = self.url
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.server_address[1]}"
+
+
+@dataclass
+class RunningApp:
+    server: WebServer
+    thread: threading.Thread
+
+    @property
+    def url(self) -> str:
+        return self.server.url
+
+    def is_idle(self) -> bool:
+        return self.server.app.active is None
+
+    def wait(self) -> None:
+        try:
+            while self.thread.is_alive():
+                self.thread.join(timeout=0.5)
+        except KeyboardInterrupt:
+            self.close()
+
+    def close(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+
+
+def start_web_app(
+    port: int = 4500,
+    root: Path | str = ".",
+    runs_dir: Path | str = "exploratest-runs",
+    public_dir: Path | str | None = None,
+    env: Mapping[str, str] | None = None,
+) -> RunningApp:
+    root = Path(root).resolve()
+    app = WebApp(
+        root, (root / runs_dir).resolve(), Path(public_dir) if public_dir else root / "web" / "public", os.environ if env is None else env
+    )
+    server = WebServer(port, app)
+    thread = threading.Thread(target=server.serve_forever, name="web-app", daemon=True)
+    thread.start()
+    return RunningApp(server, thread)

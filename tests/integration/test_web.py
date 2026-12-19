@@ -1,0 +1,295 @@
+"""The web app: API safety, WCAG 2.2 AA accessibility, keyboard use, and the regression pack in the browser."""
+
+import json
+import re
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Iterator
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from playwright.sync_api import Browser, Page, expect, sync_playwright
+
+from exploratest.oracles import run_axe
+from exploratest.web.server import RunningApp, start_web_app
+
+ROOT = Path(__file__).resolve().parents[2]
+SCREENSHOTS = ROOT / "docs" / "screenshots"
+RUN_URL = re.compile(r"#/runs/\d{8}-\d{6}-[0-9a-f]{4}$")
+
+pytestmark = pytest.mark.slow
+
+
+@pytest.fixture(scope="module")
+def app(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningApp]:
+    base = tmp_path_factory.mktemp("web")
+    # Bugs found during these tests become regression tests in a scratch pack and history, never in the repository.
+    env = {"DEMO_SHOP_BUGS": "on", "EXPLORATEST_REGRESSION_DIR": str(base / "pack"), "EXPLORATEST_DB": str(base / "history.db")}
+    running = start_web_app(port=0, root=ROOT, runs_dir=base / "runs", env=env)
+    yield running
+    running.close()
+
+
+@pytest.fixture(scope="module")
+def browser() -> Iterator[Browser]:
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        yield b
+        b.close()
+
+
+@pytest.fixture(scope="module")
+def state() -> SimpleNamespace:
+    return SimpleNamespace(finished_run_id="")
+
+
+def wait_for_idle(app: RunningApp, seconds: int = 180) -> None:
+    deadline = time.time() + seconds
+    while not app.is_idle() and time.time() < deadline:
+        time.sleep(0.2)
+    assert app.is_idle()
+
+
+def request(app: RunningApp, path: str, body: Any = None, headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], Any]:
+    data = json.dumps(body).encode() if body is not None else None
+    hdrs = {"content-type": "application/json"} if headers is None else headers
+    req = urllib.request.Request(app.url + path, data=data, headers=hdrs if data else {}, method="POST" if data else "GET")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as res:  # noqa: S310 - local test server
+            raw, status, h = res.read(), res.status, dict(res.headers)
+    except urllib.error.HTTPError as err:
+        raw, status, h = err.read(), err.code, dict(err.headers)
+    try:
+        return status, {k.lower(): v for k, v in h.items()}, json.loads(raw)
+    except ValueError:
+        return status, {k.lower(): v for k, v in h.items()}, raw
+
+
+def expect_accessible(page: Page, label: str) -> None:
+    """Every WCAG 2.2 AA violation found by axe fails the test, with a readable list."""
+    violations = run_axe(page)
+    assert [f"{label}: {v['id']} ({v['impact']}) {', '.join(' '.join(n['target']) for n in v['nodes'])}" for v in violations] == []
+
+
+# ---------- API ----------
+
+
+def test_serves_the_app_with_strict_security_headers(app: RunningApp) -> None:
+    status, headers, _ = request(app, "/")
+    assert status == 200
+    assert "script-src 'self'" in headers["content-security-policy"] and "frame-ancestors 'none'" in headers["content-security-policy"]
+    assert headers["x-content-type-options"] == "nosniff"
+
+
+def test_lists_targets_and_flags_missing_secrets_without_revealing_any(app: RunningApp) -> None:
+    _, _, targets = request(app, "/api/targets")
+    assert {"demo-shop", "shopify-store"} <= {t["id"] for t in targets}
+    assert next(t for t in targets if t["id"] == "shopify-store")["needsSecret"] == "SHOPIFY_STOREFRONT_PASSWORD"
+
+
+def test_rejects_cross_site_and_non_json_requests_to_start_runs(app: RunningApp) -> None:
+    body = {"target": "demo-shop", "mode": "short"}
+    assert request(app, "/api/runs", body, {"content-type": "text/plain"})[0] == 403
+    assert request(app, "/api/runs", body, {"content-type": "application/json", "origin": "https://evil.test"})[0] == 403
+
+
+def test_validates_the_request_body_and_the_target(app: RunningApp) -> None:
+    assert request(app, "/api/runs", {"target": "demo-shop", "mode": "huge"})[0] == 400
+    assert request(app, "/api/runs", {"target": "../etc", "mode": "short"})[0] == 400
+    assert request(app, "/api/runs", {"target": "nope", "mode": "short"})[0] == 400
+
+
+def test_regression_pack_starts_empty_and_only_runs_tests_in_it(app: RunningApp) -> None:
+    # before any exploration the pack is empty: it only ever holds tests for bugs that were found
+    assert request(app, "/api/regression")[2] == []
+    assert request(app, "/api/runs", {"kind": "regression", "tests": []})[0] == 400
+    assert request(app, "/api/runs", {"kind": "regression", "tests": ["../../evil.py::test_x"]})[0] == 400
+    assert request(app, "/api/runs", {"kind": "regression", "tests": ["--alluredir=/tmp"]})[0] == 400
+    status, _, body = request(app, "/api/runs", {"kind": "regression", "tests": ["found/demo-shop/test_fp_00000000.py::test_fp_00000000"]})
+    assert status == 400 and "Not in the regression pack" in body["error"]
+
+
+def test_runs_one_exploration_at_a_time_and_serves_its_evidence_safely(app: RunningApp, state: SimpleNamespace) -> None:
+    status, _, meta = request(
+        app, "/api/runs", {"target": "demo-shop", "mode": "short", "charters": ["landmark-navigation"], "decider": "heuristic", "seed": 3}
+    )
+    assert status == 202
+    assert request(app, "/api/runs", {"target": "demo-shop", "mode": "short"})[0] == 409
+    wait_for_idle(app)
+
+    _, _, run = request(app, f"/api/runs/{meta['id']}")
+    assert run["meta"]["status"] == "completed", run["meta"]
+    broken = next(f for f in run["result"]["findings"] if f["oracle"] == "broken-links")
+    status, headers, _ = request(app, f"/api/runs/{meta['id']}/files/{broken['screenshot']}")
+    assert status == 200 and headers["content-type"] == "image/png"
+    for bad in ["..%2F..%2Fpyproject.toml", "..%5C..%5Cpyproject.toml", "meta.json%00.png", "log.txt"]:
+        assert request(app, f"/api/runs/{meta['id']}/files/{bad}")[0] == 404, bad
+    assert request(app, "/api/runs/..%2F..%2Fetc")[0] == 404
+    state.finished_run_id = meta["id"]
+
+
+# ---------- accessibility and keyboard ----------
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_has_no_axe_violations_on_any_view(app: RunningApp, browser: Browser, state: SimpleNamespace, scheme: str) -> None:
+    assert state.finished_run_id
+    context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
+    page = context.new_page()
+    shots = scheme == "light"
+    SCREENSHOTS.mkdir(parents=True, exist_ok=True)
+
+    page.goto(f"{app.url}/#/new")
+    page.get_by_role("checkbox", name=re.compile("Landmark tour")).wait_for()
+    expect_accessible(page, "new run")
+    page.get_by_text("Advanced options").click()
+    expect_accessible(page, "new run (advanced open)")
+    if shots:
+        page.screenshot(path=SCREENSHOTS / "web-new-run.png", full_page=True)
+
+    page.goto(f"{app.url}/#/regression")
+    page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests$")).wait_for()
+    expect_accessible(page, "regression pack")
+    if shots:
+        page.screenshot(path=SCREENSHOTS / "web-regression.png", full_page=True)
+
+    page.goto(f"{app.url}/#/runs")
+    page.get_by_role("table").wait_for()
+    expect_accessible(page, "runs list")
+
+    page.goto(f"{app.url}/#/runs/{state.finished_run_id}")
+    page.get_by_role("heading", name=re.compile(r"^Findings \(\d+\)$")).wait_for()
+    expect_accessible(page, "run detail")
+    page.locator("details.finding summary").first.click()
+    expect_accessible(page, "run detail (finding open)")
+    if shots:
+        page.screenshot(path=SCREENSHOTS / "web-run.png", full_page=True)
+
+    # reflow at 320 CSS px (WCAG 1.4.10): no horizontal scrolling of the page itself
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
+    context.close()
+
+
+def test_can_be_used_with_the_keyboard_alone(app: RunningApp, browser: Browser) -> None:
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/new")
+    charter = page.get_by_role("checkbox", name=re.compile("Landmark tour"))
+    charter.wait_for()
+    assert page.evaluate("() => document.activeElement.tagName") == "BODY"  # first load must not steal focus
+
+    page.keyboard.press("Tab")
+    assert page.evaluate("() => document.activeElement.textContent") == "Skip to main content"
+    page.keyboard.press("Enter")
+    assert page.evaluate("() => document.activeElement.id") == "main"
+
+    for _ in range(40):
+        if charter.evaluate("el => el === document.activeElement"):
+            break
+        page.keyboard.press("Tab")
+    page.keyboard.press("Space")
+    assert charter.is_checked()
+    page.get_by_text("Advanced options").focus()
+    page.keyboard.press("Enter")
+    page.get_by_label("Decision maker").select_option("heuristic")
+    page.get_by_role("button", name="Start run").focus()
+    page.keyboard.press("Enter")
+
+    page.wait_for_url(RUN_URL)
+    expect(page.locator("h1")).to_be_focused()  # in-app navigation moves focus to the new heading
+    page.locator("#run-status").get_by_text("Completed").wait_for(timeout=120_000)  # live update when the run ends
+    assert page.get_by_role("table", name=re.compile("Problems found")).is_visible()
+    assert page.get_by_role("row", name=re.compile("Broken link")).count() > 0
+    wait_for_idle(app)
+    page.close()
+
+
+def test_error_summary_leads_to_the_invalid_field(app: RunningApp, browser: Browser) -> None:
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/new")
+    page.get_by_role("checkbox", name=re.compile("Landmark tour")).wait_for()
+    page.get_by_text("Advanced options").click()
+    page.get_by_label("Seed").fill("-1")
+    page.get_by_role("button", name="Start run").click()
+    summary = page.get_by_role("alert")
+    expect(summary).to_be_focused()
+    assert page.get_by_label("Seed").get_attribute("aria-invalid") == "true"
+    summary.get_by_role("link", name=re.compile("Seed must be a whole number")).click()
+    assert page.evaluate("() => document.activeElement.id") == "seed"
+    page.close()
+
+
+def test_selects_all_approaches_and_shows_a_mixed_state(app: RunningApp, browser: Browser) -> None:
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/new")
+    all_box = page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ approaches$"))
+    all_box.wait_for()
+    charters = page.locator('input[name="charter"]')
+    n = charters.count()
+    assert n == 6
+    expect(page.locator("#charters-count")).to_contain_text("None ticked")
+    all_box.check()
+    assert all(charters.nth(i).is_checked() for i in range(n))
+    assert page.locator("#charters-count").text_content() == f"{n} of {n} ticked. All {n} run, up to 20 steps each."
+    assert page.get_by_role("checkbox", name=re.compile(r"^1\. ")).count() == 1  # approaches are numbered
+    charters.first.uncheck()
+    assert all_box.evaluate("el => el.indeterminate") and not all_box.is_checked()
+    all_box.check()  # a mixed box ticks everything
+    assert charters.first.is_checked()
+    all_box.uncheck()
+    assert not any(charters.nth(i).is_checked() for i in range(n))
+    page.close()
+
+
+# ---------- regression pack ----------
+
+
+def test_each_bug_found_has_a_test_linked_from_its_run(app: RunningApp, browser: Browser, state: SimpleNamespace) -> None:
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/runs/{state.finished_run_id}")
+    page.get_by_role("heading", name=re.compile(r"^Findings \(\d+\)$")).wait_for()
+    assert int(page.locator("#tests-added").text_content() or "0") > 0
+    broken = page.locator("details.finding", has_text="Broken link").first
+    broken.locator("summary").click()
+    expect(broken.get_by_text(re.compile("added to the pack by this run|already in the pack"))).to_have_count(1)
+    expect(broken.locator("code", has_text=re.compile(r"^found/demo-shop/test_fp_[0-9a-f]{8}\.py$"))).to_have_count(1)
+    page.close()
+
+
+def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app: RunningApp, browser: Browser) -> None:
+    wait_for_idle(app)
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(f"{app.url}/#/regression")
+    all_box = page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests$"))
+    all_box.wait_for()
+    assert all_box.is_checked()  # every test is ticked by default
+    broken = page.get_by_role("checkbox", name=re.compile(r"Broken link: \/shipping returns 404"))
+    expect(broken).to_have_count(1)
+    expect(page.locator(".history").first).to_contain_text("Found by")  # history from SQLite
+
+    all_box.uncheck()
+    page.get_by_role("button", name="Run selected tests").click()
+    summary = page.get_by_role("alert")
+    expect(summary).to_be_focused()
+    assert "Select at least one test" in (summary.text_content() or "")
+
+    broken.check()
+    assert re.fullmatch(r"1 of \d+ tests selected\.", page.locator("#tests-count").text_content() or "")
+    page.get_by_role("button", name="Run selected tests").click()
+    page.wait_for_url(RUN_URL)
+    page.locator("#run-status").get_by_text("Completed").wait_for(timeout=120_000)
+    rows = page.get_by_role("table", name=re.compile("Result of each selected test")).locator("tbody tr")
+    expect(rows).to_have_count(1)
+    expect(rows.locator(".badge", has_text="Failed")).to_have_count(1)  # this web app runs the Demo Shop with its bugs on
+    page.locator("details.finding summary").first.click()
+    expect(page.get_by_text(re.compile(r"Bug fp-[0-9a-f]{8} is still present: Broken link")).first).to_be_visible()
+    expect_accessible(page, "regression run")
+
+    page.goto(f"{app.url}/#/runs")
+    page.get_by_role("row", name=re.compile(r"Regression pack .*0 of 1 passed, 1 failed")).wait_for()
+    wait_for_idle(app)
+    context.close()

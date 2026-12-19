@@ -79,6 +79,15 @@ const OUTCOME = {
 };
 const outcomeBadge = (o) => h('span', { class: `badge ${OUTCOME[o]?.cls ?? ''}` }, h('span', { 'aria-hidden': 'true' }, `${OUTCOME[o]?.icon ?? ''} `), OUTCOME[o]?.label ?? o);
 const isRegression = (meta) => meta.options.kind === 'regression';
+/** A bug's history from the SQLite store, in words. */
+const historyText = (b) =>
+  [
+    `Found by ${b.times_seen} run${b.times_seen === 1 ? '' : 's'}, last on ${formatDate(b.last_seen_at)}`,
+    b.last_regression_outcome === 'failed' ? `Still present at the last regression run (${formatDate(b.last_regression_at)})` : null,
+    b.last_regression_outcome === 'passed' ? `Fixed: passed at the last regression run (${formatDate(b.last_regression_at)})` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 const bugId = (title) => /^\[(fp-[0-9a-f]{8})\]/.exec(title)?.[1];
 const bugTitle = (title) => title.replace(/^\[fp-[0-9a-f]{8}\]\s*/, '');
 const severityOf = (tags) => tags.map((t) => `${t}`.replace(/^@/, '')).find((t) => SEVERITY[t]);
@@ -287,7 +296,7 @@ async function regressionView() {
   const intro = h(
     'p',
     {},
-    'Every bug an exploration run finds becomes a Playwright test here. Each test replays the steps that revealed its bug and fails while the bug is still there, so once a bug is fixed it stays fixed. Demo Shop tests run against its fixed version.',
+    'Every bug an exploration run finds becomes a pytest regression test here. Each test replays the steps that revealed its bug and fails while the bug is still there, so once a bug is fixed it stays fixed. Demo Shop tests run against its fixed version.',
   );
   if (!tests.length) {
     return render(
@@ -357,6 +366,7 @@ async function regressionView() {
                 severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null,
                 [bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite, t.file].filter(Boolean).join(' · '),
               ),
+              t.history ? h('span', { class: 'meta history' }, historyText(t.history)) : null,
               t.tags.length ? h('span', { class: 'tags' }, t.tags.filter((tag) => !tag.startsWith('sev-')).map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
             ),
           ),
@@ -447,7 +457,7 @@ function findingDetails(runId, f, regressionTest) {
     h('h3', {}, `Steps to reproduce (${f.steps.length})`),
     f.steps.length ? h('ol', { class: 'steps' }, f.steps.map((s) => h('li', {}, h('code', {}, s.code)))) : h('p', {}, 'Found on the first page, before any step.'),
     f.screenshot ? [h('h3', {}, 'Screenshot'), h('a', { href: file(f.screenshot) }, h('img', { src: file(f.screenshot), alt: `Full page screenshot taken when this problem was found: ${f.title}`, loading: 'lazy', width: '1280' }))] : null,
-    f.trace ? h('p', {}, h('a', { href: file(f.trace), download: `${f.fingerprint}-trace.zip` }, 'Download the Playwright trace'), ' (open with npx playwright show-trace)') : null,
+    f.trace ? h('p', {}, h('a', { href: file(f.trace), download: `${f.fingerprint}-trace.zip` }, 'Download the Playwright trace'), ' (open with: uv run playwright show-trace)') : null,
   );
 }
 
