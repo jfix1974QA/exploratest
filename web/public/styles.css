@@ -132,6 +132,8 @@ dd code { overflow-wrap: anywhere; }
 /* Schedules */
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .actions .button { padding: 0.375rem 0.75rem; font-weight: 600; display: inline-flex; align-items: center; }
+/* Run now, Pause, Edit, Delete on one line where there is room; they wrap on narrow screens rather than scroll. */
+@media (min-width: 50rem) { .actions { flex-wrap: nowrap; } .actions .button { white-space: nowrap; } }
 .button.danger { background: transparent; color: var(--error); border-color: var(--error); }
 .form-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 
