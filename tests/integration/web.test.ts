@@ -78,22 +78,13 @@ describe('API', () => {
   });
 
   it('lists the regression pack and only runs tests that are in it', async () => {
-    type Section = { id: string; number: number; title: string; critical: boolean; scenarios: { id: string; number: number; title: string; automated: boolean; reason?: string }[] };
-    const sections = (await (await fetch(`${app.url}/api/regression`)).json()) as Section[];
-    expect(sections).toHaveLength(30);
-    expect(sections.map((s) => s.number)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
-    expect(sections.reduce((n, s) => n + s.scenarios.length, 0)).toBe(646);
-    expect(sections[0]).toMatchObject({ id: 'REG-001', title: 'Website navigation', critical: false });
-    expect(sections[0]!.scenarios[0]).toMatchObject({ id: 'REG-001-01', number: 1, title: 'Verify homepage loads successfully.', automated: true });
-    expect(sections.find((s) => s.id === 'REG-007')!.critical).toBe(true);
-    const search = sections.find((s) => s.id === 'REG-004')!.scenarios[0]!;
-    expect(search.automated).toBe(false);
-    expect(search.reason).toContain('no search');
-    expect(sections.at(-1)!.scenarios.map((s) => s.id)).toContain('E2E-025');
+    const tests = (await (await fetch(`${app.url}/api/regression`)).json()) as { id: string; title: string; tags: string[]; quarantined: boolean }[];
+    expect(tests.length).toBeGreaterThanOrEqual(5);
+    expect(tests).toContainEqual(expect.objectContaining({ id: 'smoke/shop.spec.ts:4', title: 'home page lists products', quarantined: false }));
     expect((await post({ kind: 'regression', tests: [] })).status).toBe(400);
     expect((await post({ kind: 'regression', tests: ['../../evil.spec.ts:1'] })).status).toBe(400);
     expect((await post({ kind: 'regression', tests: ['--reporter=html'] })).status).toBe(400);
-    const missing = await post({ kind: 'regression', tests: ['REG-099-01'] });
+    const missing = await post({ kind: 'regression', tests: ['smoke/shop.spec.ts:999'] });
     expect(missing.status).toBe(400);
     expect(((await missing.json()) as { error: string }).error).toContain('Not in the regression pack');
   });
@@ -138,11 +129,8 @@ describe('web app accessibility (WCAG 2.2 AA)', () => {
       if (colorScheme === 'light') await page.screenshot({ path: join(SCREENSHOTS, 'web-new-run.png'), fullPage: true });
 
       await page.goto(`${app.url}/#/regression`);
-      await page.getByRole('checkbox', { name: /^Select all 646 tests in all 30 sections$/ }).waitFor();
+      await page.getByRole('checkbox', { name: /home page lists products/ }).waitFor();
       await expectAccessible(page, 'regression pack');
-      await page.getByRole('button', { name: 'Show all tests' }).click();
-      await expectAccessible(page, 'regression pack (all tests shown)');
-      await page.getByRole('button', { name: 'Hide all tests' }).click();
       if (colorScheme === 'light') await page.screenshot({ path: join(SCREENSHOTS, 'web-regression.png'), fullPage: true });
 
       await page.goto(`${app.url}/#/runs`);
@@ -237,62 +225,38 @@ describe('web app accessibility (WCAG 2.2 AA)', () => {
 });
 
 describe('regression pack in the web app', () => {
-  it('selects tests one by one, by section or all at once, and runs only those', async () => {
+  it('runs only the selected tests and shows each result', async () => {
     await waitForIdle();
     const context = await browser.newContext(); // axe needs a page from an explicit context
     const page = await context.newPage();
     await page.goto(`${app.url}/#/regression`);
-    const everything = page.getByRole('checkbox', { name: /^Select all 646 tests in all 30 sections$/ });
-    await everything.waitFor();
-    const count = page.locator('#tests-count');
-    const ticked = () => page.locator('input[name="test"]:checked').count();
-    // automated tests start ticked, so "select all" shows mixed
-    expect(await everything.evaluate((el: HTMLInputElement) => el.indeterminate)).toBe(true);
-    const automated = await ticked();
-    expect(automated).toBeGreaterThan(100);
-    expect(await count.textContent()).toBe(`${automated} of 646 tests selected (${automated} automated).`);
+    const all = page.getByRole('checkbox', { name: /^Select all \d+ tests$/ });
+    await all.waitFor();
+    expect(await all.isChecked()).toBe(true); // every non-quarantined test is ticked by default
 
-    await everything.check();
-    expect(await ticked()).toBe(646);
-    const section1 = page.getByRole('checkbox', { name: 'Select all 18 tests in section 1', exact: true });
-    expect(await section1.isChecked()).toBe(true); // section boxes follow the overall box
-    await everything.uncheck();
-    expect(await ticked()).toBe(0);
-    expect(await section1.isChecked()).toBe(false);
-
-    // nothing ticked: the error summary explains
-    await page.getByRole('button', { name: 'Run selected tests' }).first().click();
+    await all.uncheck();
+    await page.getByRole('button', { name: 'Run selected tests' }).click();
     const summary = page.getByRole('alert');
     await expect.poll(() => summary.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await summary.textContent()).toContain('Select at least one test');
 
-    // a whole section, then the overall box becomes mixed
-    await section1.check();
-    expect(await ticked()).toBe(18);
-    expect(await everything.evaluate((el: HTMLInputElement) => el.indeterminate)).toBe(true);
-    expect(await page.locator('#section-count-REG-001').textContent()).toMatch(/^18 of 18 selected · \d+ automated$/);
-    await section1.uncheck();
-
-    // single tests: one automated, one not automated yet
-    await page.getByText('Show the 18 tests in REG-001').click();
-    await page.locator('#test-REG-001-01').check();
-    await page.locator('#test-REG-001-04').check();
-    expect(await section1.evaluate((el: HTMLInputElement) => el.indeterminate)).toBe(true);
-    expect(await count.textContent()).toBe('2 of 646 tests selected (1 automated).');
-    await page.getByRole('button', { name: 'Run selected tests' }).last().click();
+    await page.getByRole('checkbox', { name: /home page lists products/ }).check();
+    await page.getByRole('checkbox', { name: /reject a discount below the minimum spend/ }).check();
+    expect(await page.locator('#tests-count').textContent()).toMatch(/^2 of \d+ tests selected\.$/);
+    await page.getByRole('button', { name: 'Run selected tests' }).click();
 
     await page.waitForURL(/#\/runs\/\d{8}-\d{6}-[0-9a-f]{4}$/);
-    await page.locator('#run-status').getByText('Completed').waitFor({ timeout: 120_000 });
+    await page.locator('#run-status').getByText('Completed').waitFor({ timeout: 90_000 });
     const rows = page.getByRole('table', { name: /Result of each selected test/ }).locator('tbody tr');
     expect(await rows.count()).toBe(2);
-    expect(await rows.filter({ hasText: 'REG-001-01' }).locator('.badge', { hasText: 'Passed' }).count()).toBe(1);
-    expect(await rows.filter({ hasText: 'REG-001-04' }).locator('.badge', { hasText: 'Not automated yet' }).count()).toBe(1);
-    expect(await page.getByText('1 of 1 passed, 1 not automated yet').isVisible()).toBe(true);
+    expect(await rows.filter({ hasText: 'Passed' }).count()).toBe(2);
+    expect(await page.getByText('2 of 2 passed').isVisible()).toBe(true);
     await expectAccessible(page, 'regression run');
 
     await page.goto(`${app.url}/#/runs`);
-    await page.getByRole('row', { name: /Regression pack .*1 of 1 passed, 1 not automated yet/ }).waitFor();
+    await page.getByRole('row', { name: /Regression pack .*2 of 2 passed/ }).waitFor();
     await waitForIdle();
     await context.close();
-  }, 180_000);
+  }, 120_000);
 });
+

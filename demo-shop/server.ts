@@ -61,7 +61,7 @@ function layout(title: string, body: string, bugs: boolean, extraHead = ''): str
     : `<label for="nl-email">Email</label> <input id="nl-email" type="email" name="email" placeholder="you@example.com">`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Demo Shop</title>${extraHead}
-<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}td,th{padding:.4rem;border-bottom:1px solid #ddd;text-align:left}.error{color:#b00020}a,button{display:inline-block;min-height:24px;min-width:24px;line-height:24px;padding:2px 4px;margin:2px}input{min-height:24px}td input[type=number]{width:4rem}</style>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}td,th{padding:.4rem;border-bottom:1px solid #ddd;text-align:left}.error{color:#b00020}a,button{display:inline-block;min-height:24px;min-width:24px;line-height:24px;padding:2px 4px;margin:2px}input{min-height:24px}</style>
 </head><body>
 <header><nav aria-label="Main"><a href="/">Home</a><a href="/cart">Cart</a><a href="/about">About</a></nav></header>
 <main><h1>${esc(title)}</h1>${body}</main>

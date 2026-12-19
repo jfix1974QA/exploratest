@@ -23,8 +23,6 @@ export default defineConfig({
   webServer: useDemoShop
     ? {
         command: 'node demo-shop/server.ts',
-        // The pack checks the fixed shop by default. DEMO_SHOP_BUGS=on shows it catching the planted bugs.
-        env: { DEMO_SHOP_BUGS: process.env.DEMO_SHOP_BUGS ?? 'off' },
         url: `${baseURL}/cart.js`,
         reuseExistingServer: !process.env.CI,
         timeout: 30_000,
