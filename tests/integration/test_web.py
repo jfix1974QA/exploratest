@@ -468,3 +468,21 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
         assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), key
         page.set_viewport_size({"width": 1280, "height": 900})
     context.close()
+
+
+def test_a_page_left_while_loading_never_draws_over_the_next_page(app: RunningApp, browser: Browser) -> None:
+    page = browser.new_page()
+    # Hold back the regression pack's response, so the user leaves the page while it is still loading.
+    held: list[Any] = []
+    page.route("**/api/regression", lambda route: held.append(route))
+    page.goto(f"{app.url}/#/regression")
+    expect(page.get_by_role("heading", level=1, name="Regression pack")).to_be_visible()
+    page.get_by_role("navigation", name="Primary").get_by_role("link", name="New run").click()
+    expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
+    page.wait_for_function("n => n > 0", arg=1)
+    assert held, "the regression pack request was made"
+    held[0].continue_()
+    page.wait_for_timeout(1500)  # the late response arrives
+    expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
+    expect(page.get_by_role("heading", level=1, name="Regression pack")).to_have_count(0)
+    page.close()

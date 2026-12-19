@@ -53,9 +53,15 @@ function announce(message) {
   setTimeout(() => (announcer.textContent = message), 50);
 }
 
+// Counts page changes. A page that is still loading when the user moves on must never draw over the new page.
+let navigation = 0;
+const STALE = new Promise(() => {}); // never settles: the old page's code stops where it awaited
+
 async function api(path, options = {}) {
+  const startedOn = navigation;
   const res = await fetch(path, { ...options, headers: { accept: 'application/json', ...(options.body ? { 'content-type': 'application/json' } : {}) } });
   const body = await res.json().catch(() => ({}));
+  if (startedOn !== navigation) return STALE;
   if (!res.ok) throw Object.assign(new Error(body.error || `Request failed (${res.status})`), { status: res.status });
   return body;
 }
@@ -1163,8 +1169,10 @@ function route() {
       el.scrollIntoView({ block: 'start' });
       return;
     }
+    navigation += 1;
     return runView(findingMatch[1]).then(() => route());
   }
+  navigation += 1; // a new page: drop the results of anything the previous page was still loading
   if (runMatch) return runView(decodeURIComponent(runMatch[1]));
   if (hash === '#/runs') return runsView();
   if (hash === '#/regression') return regressionView();
