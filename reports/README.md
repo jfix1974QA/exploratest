@@ -1,6 +1,6 @@
 # Exploratest QA reports
 
-*Generated on 19 Dec 2026 13:54 UTC. Regenerate with `uv run exploratest report`; CI regenerates them on every build of `main`. The web app shows the same reports on its Reports page.*
+*Generated on 19 Dec 2026 16:34 UTC. Regenerate with `uv run exploratest report`; CI regenerates them on every build of `main`. The web app shows the same reports on its Reports page.*
 
 > **QA verdict:** Ready: Every defect found has been fixed and verified by its regression test.
 

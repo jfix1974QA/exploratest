@@ -3,44 +3,44 @@
 <desc id="d">The ten longest tests of the latest regression run.</desc>
 <rect width="720" height="366" rx="8" fill="#ffffff"/>
 <text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Slowest 10 tests (seconds, latest run)</text>
-<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">Cart maths: Cart is empty but total…</text>
 <line x1="250" x2="250" y1="52" y2="72" stroke="#c2c2c2" stroke-width="1"/>
 <path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#257de0"/>
-<text x="658.0" y="66" font-size="12" fill="#191919">7.9</text>
-<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">Cart maths: Cart is empty but total…</text>
+<text x="658.0" y="66" font-size="12" fill="#191919">9.3</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
 <line x1="250" x2="250" y1="82" y2="102" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,83.0 H635.9 Q639.9,83.0 639.9,87.0 V97.0 Q639.9,101.0 635.9,101.0 H250.0 Z" fill="#257de0"/>
-<text x="647.9" y="96" font-size="12" fill="#191919">7.7</text>
-<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">Uncaught TypeError: Cannot read pro…</text>
+<path d="M250.0,83.0 H624.5 Q628.5,83.0 628.5,87.0 V97.0 Q628.5,101.0 624.5,101.0 H250.0 Z" fill="#257de0"/>
+<text x="636.5" y="96" font-size="12" fill="#191919">8.8</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
 <line x1="250" x2="250" y1="112" y2="132" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,113.0 H630.8 Q634.8,113.0 634.8,117.0 V127.0 Q634.8,131.0 630.8,131.0 H250.0 Z" fill="#257de0"/>
-<text x="642.8" y="126" font-size="12" fill="#191919">7.6</text>
-<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
+<path d="M250.0,113.0 H577.2 Q581.2,113.0 581.2,117.0 V127.0 Q581.2,131.0 577.2,131.0 H250.0 Z" fill="#257de0"/>
+<text x="589.2" y="126" font-size="12" fill="#191919">7.7</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="142" y2="162" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,143.0 H544.7 Q548.7,143.0 548.7,147.0 V157.0 Q548.7,161.0 544.7,161.0 H250.0 Z" fill="#257de0"/>
-<text x="556.7" y="156" font-size="12" fill="#191919">5.9</text>
+<path d="M250.0,143.0 H577.2 Q581.2,143.0 581.2,147.0 V157.0 Q581.2,161.0 577.2,161.0 H250.0 Z" fill="#257de0"/>
+<text x="589.2" y="156" font-size="12" fill="#191919">7.7</text>
 <text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
 <line x1="250" x2="250" y1="172" y2="192" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,173.0 H539.7 Q543.7,173.0 543.7,177.0 V187.0 Q543.7,191.0 539.7,191.0 H250.0 Z" fill="#257de0"/>
-<text x="551.7" y="186" font-size="12" fill="#191919">5.8</text>
-<text x="240" y="216" font-size="12" text-anchor="end" fill="#191919">Cart maths: Cart is empty but total…</text>
+<path d="M250.0,173.0 H529.9 Q533.9,173.0 533.9,177.0 V187.0 Q533.9,191.0 529.9,191.0 H250.0 Z" fill="#257de0"/>
+<text x="541.9" y="186" font-size="12" fill="#191919">6.6</text>
+<text x="240" y="216" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
 <line x1="250" x2="250" y1="202" y2="222" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,203.0 H529.5 Q533.5,203.0 533.5,207.0 V217.0 Q533.5,221.0 529.5,221.0 H250.0 Z" fill="#257de0"/>
-<text x="541.5" y="216" font-size="12" fill="#191919">5.6</text>
-<text x="240" y="246" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
+<path d="M250.0,203.0 H521.3 Q525.3,203.0 525.3,207.0 V217.0 Q525.3,221.0 521.3,221.0 H250.0 Z" fill="#257de0"/>
+<text x="533.3" y="216" font-size="12" fill="#191919">6.4</text>
+<text x="240" y="246" font-size="12" text-anchor="end" fill="#191919">Cart maths: Cart is empty but total…</text>
 <line x1="250" x2="250" y1="232" y2="252" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,233.0 H529.5 Q533.5,233.0 533.5,237.0 V247.0 Q533.5,251.0 529.5,251.0 H250.0 Z" fill="#257de0"/>
-<text x="541.5" y="246" font-size="12" fill="#191919">5.6</text>
-<text x="240" y="276" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
+<path d="M250.0,233.0 H499.8 Q503.8,233.0 503.8,237.0 V247.0 Q503.8,251.0 499.8,251.0 H250.0 Z" fill="#257de0"/>
+<text x="511.8" y="246" font-size="12" fill="#191919">5.9</text>
+<text x="240" y="276" font-size="12" text-anchor="end" fill="#191919">Cart maths: Cart is empty but total…</text>
 <line x1="250" x2="250" y1="262" y2="282" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,263.0 H524.5 Q528.5,263.0 528.5,267.0 V277.0 Q528.5,281.0 524.5,281.0 H250.0 Z" fill="#257de0"/>
-<text x="536.5" y="276" font-size="12" fill="#191919">5.5</text>
-<text x="240" y="306" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
+<path d="M250.0,263.0 H499.8 Q503.8,263.0 503.8,267.0 V277.0 Q503.8,281.0 499.8,281.0 H250.0 Z" fill="#257de0"/>
+<text x="511.8" y="276" font-size="12" fill="#191919">5.9</text>
+<text x="240" y="306" font-size="12" text-anchor="end" fill="#191919">Cart maths: Cart is empty but total…</text>
 <line x1="250" x2="250" y1="292" y2="312" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,293.0 H509.3 Q513.3,293.0 513.3,297.0 V307.0 Q513.3,311.0 509.3,311.0 H250.0 Z" fill="#257de0"/>
-<text x="521.3" y="306" font-size="12" fill="#191919">5.2</text>
-<text x="240" y="336" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
+<path d="M250.0,293.0 H491.2 Q495.2,293.0 495.2,297.0 V307.0 Q495.2,311.0 491.2,311.0 H250.0 Z" fill="#257de0"/>
+<text x="503.2" y="306" font-size="12" fill="#191919">5.7</text>
+<text x="240" y="336" font-size="12" text-anchor="end" fill="#191919">Cart maths: Cart is empty but total…</text>
 <line x1="250" x2="250" y1="322" y2="342" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,323.0 H509.3 Q513.3,323.0 513.3,327.0 V337.0 Q513.3,341.0 509.3,341.0 H250.0 Z" fill="#257de0"/>
-<text x="521.3" y="336" font-size="12" fill="#191919">5.2</text>
+<path d="M250.0,323.0 H486.9 Q490.9,323.0 490.9,327.0 V337.0 Q490.9,341.0 486.9,341.0 H250.0 Z" fill="#257de0"/>
+<text x="498.9" y="336" font-size="12" fill="#191919">5.6</text>
 </svg>

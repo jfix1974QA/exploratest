@@ -19,7 +19,7 @@ BUG = Bug(
     start='/',
     charter='accessibility-sweep',
     run='demo-explore-3',
-    found_at='2026-12-19T13:48:33+00:00',
+    found_at='2026-12-19T16:27:06+00:00',
 )
 
 
@@ -32,5 +32,5 @@ def test_fp_59cf6203_around_refresh_and_back() -> None:
 
 @pytest.mark.bug(fingerprint="fp-59cf6203", severity="sev-high", oracle="accessibility", target="demo-shop", around="The same steps with every check watching")
 def test_fp_59cf6203_around_every_check() -> None:
-    with around_replay(BUG, "The same steps with every check watching", watch="all") as page:
+    with around_replay(BUG, "The same steps with every check watching", watch="all"):
         pass  # the page as it loads
