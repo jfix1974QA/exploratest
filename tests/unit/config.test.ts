@@ -92,4 +92,12 @@ describe('planner', () => {
   it('can restrict to named charters', () => {
     expect(planCharters(charters, demo, 'full', ['accessibility-sweep']).map((c) => c.id)).toEqual(['accessibility-sweep']);
   });
+
+  it('runs every charter picked by name, whatever the depth, within its step budget', () => {
+    const all = charters.filter((c) => demo.areas.includes(c.area)).map((c) => c.id);
+    const plan = planCharters(charters, demo, 'short', all);
+    expect(plan.length).toBe(all.length);
+    expect(plan.length).toBeGreaterThan(demo.budgets.short.charters);
+    expect(plan.every((c) => c.maxSteps === demo.budgets.short.steps_per_charter)).toBe(true);
+  });
 });

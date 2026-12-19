@@ -27,6 +27,26 @@ function setChildren(el, ...children) {
   el.replaceChildren(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
 }
 
+/**
+ * A "Select all" checkbox for a group of checkboxes. It ticks or clears every box, and shows as
+ * mixed (aria-checked="mixed") when only some are ticked. onCount runs with the number ticked.
+ */
+function selectAll(id, label, boxes, onCount) {
+  const all = h('input', { type: 'checkbox', id });
+  const sync = () => {
+    const ticked = boxes.filter((b) => b.checked).length;
+    all.checked = ticked > 0 && ticked === boxes.length;
+    all.indeterminate = ticked > 0 && ticked < boxes.length;
+    onCount?.(ticked);
+  };
+  all.addEventListener('change', () => {
+    for (const b of boxes) b.checked = all.checked;
+    sync();
+  });
+  for (const b of boxes) b.addEventListener('change', sync);
+  return { element: h('div', { class: 'choice select-all' }, all, h('label', { for: id }, h('span', { class: 'title' }, label))), sync };
+}
+
 function announce(message) {
   announcer.textContent = '';
   // a short delay makes screen readers announce repeated identical messages too
@@ -51,6 +71,15 @@ const STATUS = {
   completed: { label: 'Completed', icon: '✓' },
   failed: { label: 'Failed', icon: '✗' },
 };
+const OUTCOME = {
+  passed: { label: 'Passed', icon: '✓', cls: 'status-completed' },
+  failed: { label: 'Failed', icon: '✗', cls: 'status-failed' },
+  flaky: { label: 'Flaky', icon: '◆', cls: 'sev-medium' },
+  skipped: { label: 'Skipped', icon: '–', cls: 'outcome-skipped' },
+};
+const outcomeBadge = (o) => h('span', { class: `badge ${OUTCOME[o]?.cls ?? ''}` }, h('span', { 'aria-hidden': 'true' }, `${OUTCOME[o]?.icon ?? ''} `), OUTCOME[o]?.label ?? o);
+const isRegression = (meta) => meta.options.kind === 'regression';
+const regressionResultText = (s) => `${s.passed} of ${s.total} passed${s.failed ? `, ${s.failed} failed` : ''}${s.flaky ? `, ${s.flaky} flaky` : ''}`;
 const severityBadge = (s) => h('span', { class: `badge ${s}` }, h('span', { 'aria-hidden': 'true' }, `${SEVERITY[s]?.icon ?? ''} `), SEVERITY[s]?.label ?? s);
 const statusBadge = (s) => h('span', { class: `badge status-${s}` }, h('span', { 'aria-hidden': 'true' }, `${STATUS[s]?.icon ?? ''} `), STATUS[s]?.label ?? s);
 const formatDate = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
@@ -71,7 +100,7 @@ function render(title, ...content) {
   }
   document.title = `${title} · Exploratest`;
   setChildren(main, content);
-  const route = location.hash.startsWith('#/runs') ? 'runs' : 'new';
+  const route = location.hash.startsWith('#/runs') ? 'runs' : location.hash.startsWith('#/regression') ? 'regression' : 'new';
   for (const a of document.querySelectorAll('[data-route]')) {
     if (a.dataset.route === route) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -125,33 +154,48 @@ async function newRunView() {
     submit.disabled = !!t.needsSecret;
     setChildren(modeFieldset, 
       h('legend', {}, 'Depth'),
-      h('p', { class: 'hint', id: 'mode-hint' }, 'How many charters to run and how many steps each one may take.'),
+      h('p', { class: 'hint', id: 'mode-hint' }, 'How many approaches the planner picks when none are ticked, and how many steps each may take.'),
       ['short', 'medium', 'full'].map((m, i) =>
         h(
           'div',
           { class: 'choice' },
           h('input', { type: 'radio', name: 'mode', id: `mode-${m}`, value: m, checked: i === 0 }),
-          h('label', { for: `mode-${m}` }, h('span', { class: 'title' }, m[0].toUpperCase() + m.slice(1)), `Up to ${t.budgets[m].charters} charters, ${t.budgets[m].steps_per_charter} steps each`),
+          h('label', { for: `mode-${m}` }, h('span', { class: 'title' }, m[0].toUpperCase() + m.slice(1)), `Up to ${t.budgets[m].charters} approaches, ${t.budgets[m].steps_per_charter} steps each`),
         ),
       ),
     );
-    setChildren(chartersFieldset, h('legend', {}, 'Charters (optional)'), h('p', { class: 'hint', id: 'charters-hint' }, 'Loading charters…'));
+    const legend = () => h('legend', {}, 'Exploratory testing approaches');
+    setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 'charters-hint' }, 'Loading approaches…'));
     try {
       const charters = await api(`/api/charters?target=${encodeURIComponent(t.id)}`);
-      setChildren(chartersFieldset, 
-        h('legend', {}, 'Charters (optional)'),
-        h('p', { class: 'hint', id: 'charters-hint' }, 'Leave all unticked to let the planner choose by priority.'),
-        charters.map((c) =>
+      const boxes = charters.map((c) => h('input', { type: 'checkbox', name: 'charter', id: `charter-${c.id}`, value: c.id }));
+      const count = h('p', { class: 'hint count', id: 'charters-count', 'aria-live': 'polite' });
+      const budget = () => t.budgets[document.querySelector('input[name="mode"]:checked')?.value ?? 'short'];
+      const showCount = (n) => {
+        count.textContent = n
+          ? `${n} of ${boxes.length} ticked. ${n === 1 ? 'It runs' : `All ${n} run`}, up to ${budget().steps_per_charter} steps each.`
+          : `None ticked: the planner picks up to ${budget().charters} by priority.`;
+      };
+      const all = selectAll('charters-all', `Select all ${boxes.length} approaches`, boxes, showCount);
+      modeFieldset.onchange = () => all.sync();
+      setChildren(
+        chartersFieldset,
+        legend(),
+        h('p', { class: 'hint', id: 'charters-hint' }, 'Tick the approaches to run. Every ticked approach runs, whatever the depth. Leave them all unticked to let the planner choose by priority.'),
+        all.element,
+        charters.map((c, i) =>
           h(
             'div',
             { class: 'choice' },
-            h('input', { type: 'checkbox', name: 'charter', id: `charter-${c.id}`, value: c.id }),
-            h('label', { for: `charter-${c.id}` }, h('span', { class: 'title' }, c.title), `Explore ${c.mission.explore} with ${c.mission.with} to discover ${c.mission.discover}.`),
+            boxes[i],
+            h('label', { for: `charter-${c.id}` }, h('span', { class: 'title' }, `${i + 1}. ${c.title}`), `Explore ${c.mission.explore} with ${c.mission.with} to discover ${c.mission.discover}.`),
           ),
         ),
+        count,
       );
+      all.sync();
     } catch (err) {
-      setChildren(chartersFieldset, h('legend', {}, 'Charters (optional)'), h('p', { class: 'hint', id: 'charters-hint' }, `Could not load charters: ${err.message}`));
+      setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 'charters-hint' }, `Could not load approaches: ${err.message}`));
     }
   }
 
@@ -179,6 +223,7 @@ async function newRunView() {
       return showErrors(errors);
     }
     const body = {
+      kind: 'explore',
       target: targetSelect.value,
       mode: document.querySelector('input[name="mode"]:checked')?.value ?? 'short',
       charters: [...document.querySelectorAll('input[name="charter"]:checked')].map((c) => c.value),
@@ -225,6 +270,90 @@ async function newRunView() {
   await updateForTarget();
 }
 
+// ---------- Regression pack ----------
+
+async function regressionView() {
+  const title = 'Regression pack';
+  render(title, h('h1', {}, title), h('p', { role: 'status' }, 'Loading the regression pack…'));
+  let tests;
+  try {
+    tests = await api('/api/regression');
+  } catch (err) {
+    return render(title, h('h1', {}, title), h('p', { class: 'notice warning', role: 'alert' }, `Could not load the regression pack: ${err.message}`));
+  }
+  const intro = h(
+    'p',
+    {},
+    'Playwright tests that grow with every exploration run: each confirmed bug becomes a test that keeps it fixed. They run against the local Demo Shop, or the site in EXPLORATEST_BASE_URL when the server has it set.',
+  );
+  if (!tests.length) return render(title, h('h1', {}, title), intro, h('p', {}, 'The pack has no tests yet.'));
+
+  const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
+  const showError = (content) => {
+    errorSummary.hidden = false;
+    setChildren(errorSummary, h('h2', {}, 'There is a problem'), h('ul', {}, h('li', {}, content)));
+    errorSummary.focus();
+  };
+  const boxes = tests.map((t) => h('input', { type: 'checkbox', name: 'test', id: `test-${t.id.replace(/[^\w-]/g, '-')}`, value: t.id, checked: !t.quarantined }));
+  const count = h('p', { class: 'hint count', id: 'tests-count', 'aria-live': 'polite' });
+  const all = selectAll('tests-all', `Select all ${tests.length} tests`, boxes, (n) => (count.textContent = `${n} of ${tests.length} tests selected.`));
+  const submit = h('button', { class: 'button', type: 'submit' }, 'Run selected tests');
+
+  async function onSubmit(event) {
+    event.preventDefault();
+    const chosen = boxes.filter((b) => b.checked).map((b) => b.value);
+    if (!chosen.length) {
+      return showError(h('a', { href: '#tests-all', onclick: (ev) => (ev.preventDefault(), document.getElementById('tests-all').focus()) }, 'Select at least one test to run'));
+    }
+    submit.disabled = true;
+    submit.textContent = 'Starting…';
+    try {
+      const run = await api('/api/runs', { method: 'POST', body: JSON.stringify({ kind: 'regression', tests: chosen }) });
+      location.hash = `#/runs/${run.id}`;
+    } catch (err) {
+      submit.disabled = false;
+      submit.textContent = 'Run selected tests';
+      showError(err.message);
+    }
+  }
+
+  const quarantined = tests.filter((t) => t.quarantined).length;
+  render(
+    title,
+    h('h1', {}, title),
+    intro,
+    errorSummary,
+    h(
+      'form',
+      { novalidate: true, onsubmit: onSubmit },
+      h(
+        'fieldset',
+        { 'aria-describedby': 'tests-hint' },
+        h('legend', {}, `Tests (${tests.length})`),
+        h('p', { class: 'hint', id: 'tests-hint' }, quarantined ? `Tick the tests to run. ${quarantined} quarantined (unstable) test${quarantined === 1 ? ' is' : 's are'} not ticked by default.` : 'Tick the tests to run.'),
+        all.element,
+        tests.map((t, i) =>
+          h(
+            'div',
+            { class: 'choice' },
+            boxes[i],
+            h(
+              'label',
+              { for: boxes[i].id },
+              h('span', { class: 'title' }, t.title, t.quarantined ? ' (quarantined)' : ''),
+              h('span', { class: 'meta' }, [t.suite, `${t.file}, line ${t.line}`].filter(Boolean).join(' · ')),
+              t.tags.length ? h('span', { class: 'tags' }, t.tags.map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
+            ),
+          ),
+        ),
+        count,
+      ),
+      submit,
+    ),
+  );
+  all.sync();
+}
+
 // ---------- Runs list ----------
 
 async function runsView() {
@@ -247,7 +376,7 @@ async function runsView() {
         'table',
         {},
         h('caption', {}, `${runs.length} run${runs.length === 1 ? '' : 's'}, newest first`),
-        h('thead', {}, h('tr', {}, ['Run', 'Target', 'Depth', 'Status', 'Findings', 'Started'].map((c) => h('th', { scope: 'col' }, c)))),
+        h('thead', {}, h('tr', {}, ['Run', 'Type', 'Target', 'Depth', 'Status', 'Result', 'Started'].map((c) => h('th', { scope: 'col' }, c)))),
         h(
           'tbody',
           {},
@@ -256,10 +385,11 @@ async function runsView() {
               'tr',
               {},
               h('th', { scope: 'row' }, h('a', { href: `#/runs/${r.id}` }, r.id)),
-              h('td', {}, r.options.target),
-              h('td', {}, r.options.mode),
+              h('td', {}, isRegression(r) ? 'Regression pack' : 'Exploration'),
+              h('td', {}, r.options.target ?? 'Demo Shop'),
+              h('td', {}, r.options.mode ?? '—'),
               h('td', {}, statusBadge(r.status)),
-              h('td', {}, r.summary ? String(r.summary.findings) : '—'),
+              h('td', {}, !r.summary ? '—' : isRegression(r) ? regressionResultText(r.summary) : `${r.summary.findings} finding${r.summary.findings === 1 ? '' : 's'}`),
               h('td', {}, formatDate(r.startedAt)),
             ),
           ),
@@ -308,11 +438,60 @@ async function runView(id) {
   } catch (err) {
     return render('Run not found', h('h1', {}, 'Run not found'), h('p', {}, err.message, ' ', h('a', { href: '#/runs' }, 'Back to all runs'), '.'));
   }
-  const { meta, result } = data;
+  const { meta, result, regression } = data;
   const log = h('pre', { class: 'log', role: 'log', 'aria-label': 'Run log', tabindex: '0' });
   const findings = result?.findings ?? [];
 
-  render(
+  if (isRegression(meta)) {
+    const failures = (regression?.tests ?? []).filter((r) => r.error);
+    render(
+      `Run ${id}`,
+      h('h1', {}, `Run ${id}`),
+      h(
+        'dl',
+        { class: 'summary' },
+        h('dt', {}, 'Type'),
+        h('dd', {}, 'Regression pack'),
+        h('dt', {}, 'Status'),
+        h('dd', { id: 'run-status' }, statusBadge(meta.status)),
+        h('dt', {}, 'Tests selected'),
+        h('dd', {}, String(meta.options.tests.length)),
+        h('dt', {}, 'Started'),
+        h('dd', {}, formatDate(meta.startedAt)),
+        h('dt', {}, 'Finished'),
+        h('dd', {}, formatDate(meta.finishedAt)),
+        meta.summary ? [h('dt', {}, 'Result'), h('dd', {}, regressionResultText(meta.summary))] : null,
+      ),
+      meta.error ? h('p', { class: 'notice warning', role: 'alert' }, `This run failed: ${meta.error}`) : null,
+      meta.status === 'running' ? h('p', { class: 'notice' }, 'The tests are running. The log updates live, and results appear here when they finish.') : null,
+      regression
+        ? [
+            h('h2', {}, `Results (${regression.tests.length})`),
+            tableWrap(
+              'Regression results table',
+              h(
+                'table',
+                {},
+                h('caption', {}, 'Result of each selected test'),
+                h('thead', {}, h('tr', {}, ['Test', 'Result', 'Duration'].map((c) => h('th', { scope: 'col' }, c)))),
+                h(
+                  'tbody',
+                  {},
+                  regression.tests.map((r) =>
+                    h('tr', {}, h('th', { scope: 'row' }, r.title, h('span', { class: 'meta' }, r.id)), h('td', {}, outcomeBadge(r.outcome)), h('td', {}, `${(r.durationMs / 1000).toFixed(1)} s`)),
+                  ),
+                ),
+              ),
+            ),
+            failures.length
+              ? [h('h2', {}, 'Failures'), failures.map((r) => h('details', { class: 'finding' }, h('summary', {}, outcomeBadge(r.outcome), h('span', {}, r.title)), h('pre', {}, r.error)))]
+              : null,
+          ]
+        : null,
+      h('h2', {}, 'Log'),
+      log,
+    );
+  } else render(
     `Run ${id}`,
     h('h1', {}, `Run ${id}`),
     h(
@@ -429,6 +608,7 @@ function route() {
   }
   if (runMatch) return runView(decodeURIComponent(runMatch[1]));
   if (hash === '#/runs') return runsView();
+  if (hash === '#/regression') return regressionView();
   return newRunView();
 }
 

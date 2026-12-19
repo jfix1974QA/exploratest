@@ -94,11 +94,17 @@ Scripted automation only checks what someone thought to write down. **Explorator
 
 ## 💻 Web app
 
-`npm run web` starts the Exploratest web app at **http://127.0.0.1:4500**. Choose a target, depth and charters, start a run, follow the live log, and review each finding with its reproduction steps, screenshot and Playwright trace.
+`npm run web` starts the Exploratest web app at **http://127.0.0.1:4500**. Choose a target and depth, tick the exploratory testing approaches to run (one at a time or **Select all**), follow the live log, and review each finding with its reproduction steps, screenshot and Playwright trace.
+
+The **Regression pack** page lists every Playwright test in `tests/regression` with its tags. Tick the tests you want (or **Select all**) and run them; each test's result, duration and failure message appear on the run page. Quarantined (unstable) tests are listed but not ticked by default.
 
 | Start a run | Review findings and evidence |
 |---|---|
-| ![Start a run form with target, depth and charter choices](docs/screenshots/web-new-run.png) | ![Run results with a findings table, evidence, steps to reproduce and a screenshot](docs/screenshots/web-run.png) |
+| ![Start a run form with target, depth and a checkbox for each exploratory testing approach, plus Select all](docs/screenshots/web-new-run.png) | ![Run results with a findings table, evidence, steps to reproduce and a screenshot](docs/screenshots/web-run.png) |
+
+| Choose regression tests to run |
+|---|
+| ![Regression pack page with a checkbox for each test, its tags, and Select all](docs/screenshots/web-regression.png) |
 
 **Accessibility (WCAG 2.2 AA), verified by automated tests on every build:**
 - axe-core scans of every view report **zero violations** in both **light and dark** colour schemes

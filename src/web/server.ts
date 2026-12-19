@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { ConfigError, loadCatalog, loadProfile } from '../config/load.ts';
 import { planCharters } from '../planner.ts';
+import { listRegressionTests, runRegression, TEST_ID, type RegressionResult, type RegressionSummary } from '../regression.ts';
 import { runExploration, type RunResult } from '../run.ts';
 
 const STATIC_FILES: Record<string, { file: string; type: string }> = {
@@ -28,13 +29,23 @@ const SECURITY_HEADERS = {
 const RUN_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/;
 const MAX_LOG_LINES = 5000;
 
-export const startRunSchema = z.object({
+const exploreRunSchema = z.object({
+  kind: z.literal('explore'),
   target: z.string().regex(/^[a-z0-9-]+$/),
   mode: z.enum(['short', 'medium', 'full']),
   charters: z.array(z.string().regex(/^[a-z0-9-]+$/)).max(50).optional(),
   decider: z.enum(['auto', 'heuristic', 'llm']).default('auto'),
   seed: z.number().int().min(0).max(2 ** 31).default(1),
 });
+const regressionRunSchema = z.object({
+  kind: z.literal('regression'),
+  tests: z.array(z.string().regex(TEST_ID)).min(1, 'Choose at least one test').max(500),
+});
+/** A request without a kind is an exploration run (the original API). */
+export const startRunSchema = z.preprocess(
+  (v) => (v && typeof v === 'object' && !('kind' in v) ? { ...v, kind: 'explore' } : v),
+  z.discriminatedUnion('kind', [exploreRunSchema, regressionRunSchema]),
+);
 export type StartRun = z.infer<typeof startRunSchema>;
 
 export type RunMeta = {
@@ -44,7 +55,7 @@ export type RunMeta = {
   startedAt: string;
   finishedAt?: string;
   error?: string;
-  summary?: RunResult['summary'];
+  summary?: RunResult['summary'] | RegressionSummary;
 };
 
 type ActiveRun = { meta: RunMeta; log: string[]; listeners: Set<ServerResponse> };
@@ -126,7 +137,13 @@ export function startWebApp(opts: WebAppOptions = {}) {
     const id = newRunId();
     const run: ActiveRun = { meta: { id, status: 'running', options: input, startedAt: new Date().toISOString() }, log: [], listeners: new Set() };
     active = run;
-    runExploration({ target: input.target, mode: input.mode, charters: input.charters, decider: input.decider, seed: input.seed, outDir: join(runsDir, id), root, env, log: (m) => emit(run, m) }).then(
+    const outDir = join(runsDir, id);
+    const log = (m: string) => emit(run, m);
+    const work: Promise<{ summary: NonNullable<RunMeta['summary']> }> =
+      input.kind === 'regression'
+        ? runRegression({ ids: input.tests, outDir, root, env, log })
+        : runExploration({ target: input.target, mode: input.mode, charters: input.charters, decider: input.decider, seed: input.seed, outDir, root, env, log });
+    work.then(
       (result) => finish(run, { status: 'completed', summary: result.summary }),
       (err: unknown) => {
         emit(run, `Run failed: ${(err as Error).message}`);
@@ -164,12 +181,20 @@ export function startWebApp(opts: WebAppOptions = {}) {
       return;
     }
     if (method === 'GET' && path === '/api/targets') return json(res, 200, listTargets());
+    if (method === 'GET' && path === '/api/regression') {
+      try {
+        return json(res, 200, await listRegressionTests(root, env));
+      } catch (err) {
+        return fail(res, 500, (err as Error).message);
+      }
+    }
 
     if (method === 'GET' && path === '/api/charters') {
       const target = url.searchParams.get('target') ?? '';
       try {
         const profile = loadProfile(target, root, env);
-        const plan = planCharters(loadCatalog(root).charters, profile, 'full');
+        const catalog = loadCatalog(root).charters;
+        const plan = planCharters(catalog, profile, 'full', catalog.map((c) => c.id)); // every charter the target supports
         return json(res, 200, plan.map((c) => ({ id: c.id, title: c.title, area: c.area, technique: c.technique, mission: c.mission, priority: c.priority })));
       } catch (err) {
         return fail(res, 400, (err as Error).message);
@@ -190,7 +215,13 @@ export function startWebApp(opts: WebAppOptions = {}) {
       const parsed = startRunSchema.safeParse(body);
       if (!parsed.success) return fail(res, 400, parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
       try {
-        loadProfile(parsed.data.target, root, env); // validate before starting
+        if (parsed.data.kind === 'explore') loadProfile(parsed.data.target, root, env); // validate before starting
+        else {
+          const known = new Set((await listRegressionTests(root, env)).map((t) => t.id));
+          const unknown = parsed.data.tests.filter((id) => !known.has(id));
+          if (unknown.length) return fail(res, 400, `Not in the regression pack: ${unknown.join(', ')}`);
+          if (active) return fail(res, 409, 'A run is already in progress. Wait for it to finish.'); // listing takes a moment
+        }
       } catch (err) {
         return fail(res, 400, (err as Error).message);
       }
@@ -229,7 +260,9 @@ export function startWebApp(opts: WebAppOptions = {}) {
 
       const resultFile = join(dir, 'run.json');
       const result = existsSync(resultFile) ? (JSON.parse(readFileSync(resultFile, 'utf8')) as RunResult) : undefined;
-      return json(res, 200, { meta, result });
+      const regressionFile = join(dir, 'regression.json');
+      const regression = existsSync(regressionFile) ? (JSON.parse(readFileSync(regressionFile, 'utf8')) as RegressionResult) : undefined;
+      return json(res, 200, { meta, result, regression });
     }
 
     return fail(res, 404, 'Not found');

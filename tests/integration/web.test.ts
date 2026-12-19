@@ -77,6 +77,18 @@ describe('API', () => {
     expect((await post({ target: 'nope', mode: 'short' })).status).toBe(400);
   });
 
+  it('lists the regression pack and only runs tests that are in it', async () => {
+    const tests = (await (await fetch(`${app.url}/api/regression`)).json()) as { id: string; title: string; tags: string[]; quarantined: boolean }[];
+    expect(tests.length).toBeGreaterThanOrEqual(5);
+    expect(tests).toContainEqual(expect.objectContaining({ id: 'smoke/shop.spec.ts:4', title: 'home page lists products', quarantined: false }));
+    expect((await post({ kind: 'regression', tests: [] })).status).toBe(400);
+    expect((await post({ kind: 'regression', tests: ['../../evil.spec.ts:1'] })).status).toBe(400);
+    expect((await post({ kind: 'regression', tests: ['--reporter=html'] })).status).toBe(400);
+    const missing = await post({ kind: 'regression', tests: ['smoke/shop.spec.ts:999'] });
+    expect(missing.status).toBe(400);
+    expect(((await missing.json()) as { error: string }).error).toContain('Not in the regression pack');
+  });
+
   it('runs one exploration at a time and serves its evidence safely', async () => {
     const res = await post({ target: 'demo-shop', mode: 'short', charters: ['landmark-navigation'], decider: 'heuristic', seed: 3 });
     expect(res.status).toBe(202);
@@ -115,6 +127,11 @@ describe('web app accessibility (WCAG 2.2 AA)', () => {
       await page.getByText('Advanced options').click();
       await expectAccessible(page, 'new run (advanced open)');
       if (colorScheme === 'light') await page.screenshot({ path: join(SCREENSHOTS, 'web-new-run.png'), fullPage: true });
+
+      await page.goto(`${app.url}/#/regression`);
+      await page.getByRole('checkbox', { name: /home page lists products/ }).waitFor();
+      await expectAccessible(page, 'regression pack');
+      if (colorScheme === 'light') await page.screenshot({ path: join(SCREENSHOTS, 'web-regression.png'), fullPage: true });
 
       await page.goto(`${app.url}/#/runs`);
       await page.getByRole('table').waitFor();
@@ -180,4 +197,66 @@ describe('web app accessibility (WCAG 2.2 AA)', () => {
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('seed');
     await page.close();
   });
+
+  it('selects all approaches at once and shows a mixed state when some are ticked', async () => {
+    const page = await browser.newPage();
+    await page.goto(`${app.url}/#/new`);
+    const all = page.getByRole('checkbox', { name: /^Select all \d+ approaches$/ });
+    await all.waitFor();
+    const charters = page.locator('input[name="charter"]');
+    const n = await charters.count();
+    expect(n).toBe(6);
+    await expect.poll(() => page.locator('#charters-count').textContent()).toContain('None ticked');
+
+    await all.check();
+    for (let i = 0; i < n; i++) expect(await charters.nth(i).isChecked()).toBe(true);
+    expect(await page.locator('#charters-count').textContent()).toBe(`${n} of ${n} ticked. All ${n} run, up to 20 steps each.`);
+    expect(await page.getByRole('checkbox', { name: /^1\. / }).count()).toBe(1); // approaches are numbered
+
+    await charters.first().uncheck();
+    expect(await all.evaluate((el: HTMLInputElement) => el.indeterminate)).toBe(true);
+    expect(await all.isChecked()).toBe(false);
+    await all.check(); // a mixed box ticks everything
+    expect(await charters.first().isChecked()).toBe(true);
+    await all.uncheck();
+    for (let i = 0; i < n; i++) expect(await charters.nth(i).isChecked()).toBe(false);
+    await page.close();
+  });
 });
+
+describe('regression pack in the web app', () => {
+  it('runs only the selected tests and shows each result', async () => {
+    await waitForIdle();
+    const context = await browser.newContext(); // axe needs a page from an explicit context
+    const page = await context.newPage();
+    await page.goto(`${app.url}/#/regression`);
+    const all = page.getByRole('checkbox', { name: /^Select all \d+ tests$/ });
+    await all.waitFor();
+    expect(await all.isChecked()).toBe(true); // every non-quarantined test is ticked by default
+
+    await all.uncheck();
+    await page.getByRole('button', { name: 'Run selected tests' }).click();
+    const summary = page.getByRole('alert');
+    await expect.poll(() => summary.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await summary.textContent()).toContain('Select at least one test');
+
+    await page.getByRole('checkbox', { name: /home page lists products/ }).check();
+    await page.getByRole('checkbox', { name: /reject a discount below the minimum spend/ }).check();
+    expect(await page.locator('#tests-count').textContent()).toMatch(/^2 of \d+ tests selected\.$/);
+    await page.getByRole('button', { name: 'Run selected tests' }).click();
+
+    await page.waitForURL(/#\/runs\/\d{8}-\d{6}-[0-9a-f]{4}$/);
+    await page.locator('#run-status').getByText('Completed').waitFor({ timeout: 90_000 });
+    const rows = page.getByRole('table', { name: /Result of each selected test/ }).locator('tbody tr');
+    expect(await rows.count()).toBe(2);
+    expect(await rows.filter({ hasText: 'Passed' }).count()).toBe(2);
+    expect(await page.getByText('2 of 2 passed').isVisible()).toBe(true);
+    await expectAccessible(page, 'regression run');
+
+    await page.goto(`${app.url}/#/runs`);
+    await page.getByRole('row', { name: /Regression pack .*2 of 2 passed/ }).waitFor();
+    await waitForIdle();
+    await context.close();
+  }, 120_000);
+});
+
