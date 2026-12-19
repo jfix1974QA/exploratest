@@ -132,9 +132,9 @@ function render(title, ...content) {
 
 // The five groups of exploratory testing approaches, in the order they are shown (CATEGORIES in config.py).
 const CATEGORY_ORDER = ['functional', 'boundary', 'navigation', 'resilience', 'security'];
-const byCategory = (charters) => [...charters].sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category)); // stable: priority order within a group
+const byCategory = (charters) => [...charters].sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || a.number - b.number);
 
-/** The approaches as one fieldset per category, numbered in the order shown. item(charter, index) draws one approach. */
+/** The approaches as one fieldset per category, numbered from 1 in the order shown. item(charter, index) draws one approach. */
 function categoryGroups(charters, item) {
   return CATEGORY_ORDER.filter((cat) => charters.some((c) => c.category === cat)).map((cat) => {
     const members = charters.map((c, i) => [c, i]).filter(([c]) => c.category === cat);

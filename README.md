@@ -475,7 +475,7 @@ def test_fp_3c91a2() -> None:
 
 ### Exploratory testing approaches
 
-The approaches fall into five categories. Each approach is a charter in [`catalog/charters.yaml`](catalog/charters.yaml), and its `category` says which group it belongs to. The web app lists them on the New run page, where you can tick the ones to run. An approach runs on a target only if the target's profile includes its area. Every session also gets the AI evaluator's expected-versus-actual judgement.
+The approaches fall into five categories. Each approach is a charter in [`catalog/charters.yaml`](catalog/charters.yaml), and its `category` says which group it belongs to. They are numbered from 1 in the order shown. The web app lists them the same way on the New run page, numbered from 1 for the chosen target, where you can tick the ones to run. An approach runs on a target only if the target's profile includes its area. Every session also gets the AI evaluator's expected-versus-actual judgement.
 
 #### Functional exploration
 

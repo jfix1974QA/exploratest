@@ -50,6 +50,9 @@ def test_catalogue_loads_whole_missions() -> None:
     assert len({c.id for c in charters}) == 20, "charter ids are unique"
     assert inputs["search_queries"], "search resilience has its own queries"
     assert {c.category for c in charters} == set(CATEGORIES), "every category has at least one approach"
+    # the catalogue is grouped by category, in the order the app shows the approaches
+    order = list(CATEGORIES)
+    assert [order.index(c.category) for c in charters] == sorted(order.index(c.category) for c in charters)
     checkout = next(c for c in charters if c.id == "checkout-form-inputs")
     # commas inside a mission must not cut it short (they did before the values were quoted)
     assert checkout.mission.discover == "crashes, injection or unclear errors"

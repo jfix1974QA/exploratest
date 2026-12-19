@@ -230,6 +230,10 @@ def test_selects_all_approaches_and_shows_a_mixed_state(app: RunningApp, browser
     charters = page.locator('input[name="charter"]')
     n = charters.count()
     assert n == 16  # every approach the Demo Shop supports
+    # grouped by category and numbered from 1 in the order shown
+    titles = page.locator("fieldset.category .choice .title")
+    expect(titles.first).to_have_text("1. Discount code lifecycle")
+    expect(titles.last).to_have_text(f"{n}. Duplicate order prevention")
     groups = page.locator("fieldset.category > legend")
     expect(groups).to_have_text(
         [

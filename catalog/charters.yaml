@@ -2,19 +2,13 @@
 # Each charter: "Explore <explore> with <with> to discover <discover>".
 # technique names the tour or heuristic; oracles name the checks that decide what counts as a bug.
 # category groups the approaches: functional, boundary, navigation, resilience or security (see CATEGORIES in config.py).
+# Charters are grouped by category in the order the web app shows them; an approach's number is its place in this file.
+# Where a question needs a capability the agent does not have yet (a second browser session or customer, network control,
+# a phone-sized viewport, a forced session expiry), the session explores with one desktop browser and the checks it has.
 # Profiles select charters by area.
 
 charters:
-  - id: cart-quantity-boundaries
-    title: Cart quantity boundaries
-    area: cart
-    category: boundary
-    technique: boundary values / obsessive-compulsive tour
-    mission: { explore: "cart line quantities", with: "boundary and invalid numbers", discover: "crashes or wrong totals" }
-    start_paths: ['/products/canvas-tote', '/cart']
-    inputs: [boundary_numbers]
-    oracles: [http-5xx, page-errors, console-errors, cart-math]
-    priority: 5
+  # Functional exploration
 
   - id: discount-lifecycle
     title: Discount code lifecycle
@@ -27,6 +21,52 @@ charters:
     oracles: [cart-math, http-5xx, page-errors]
     priority: 5
 
+  - id: newsletter-signup
+    title: Newsletter sign-up
+    area: forms
+    category: functional
+    technique: back-alley tour
+    mission: { explore: "the footer newsletter form", with: "invalid and edge-case emails", discover: "crashes or missing validation" }
+    start_paths: ['/']
+    inputs: [emails, naughty_strings]
+    oracles: [http-5xx, page-errors, console-errors]
+    priority: 2
+
+  - id: basket-persistence
+    title: Basket persistence
+    area: cart
+    category: functional
+    technique: state transitions / soap opera
+    mission: { explore: "the basket", with: "refreshes, revisits and navigation away and back", discover: "items, quantities or discounts that are lost or changed" }
+    start_paths: ['/', '/cart']
+    inputs: [boundary_numbers]
+    oracles: [cart-math, http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: product-variant-switching
+    title: Product variant switching
+    area: products
+    category: functional
+    technique: variability tour / SFDIPOT data
+    mission: { explore: "product pages", with: "every size, colour and option", discover: "price, stock, image or SKU that does not follow the variant" }
+    start_paths: ['/collections/all']
+    inputs: [boundary_numbers]
+    oracles: [page-errors, console-errors, http-5xx, cart-math]
+    priority: 3
+
+  # Boundary and negative testing
+
+  - id: cart-quantity-boundaries
+    title: Cart quantity boundaries
+    area: cart
+    category: boundary
+    technique: boundary values / obsessive-compulsive tour
+    mission: { explore: "cart line quantities", with: "boundary and invalid numbers", discover: "crashes or wrong totals" }
+    start_paths: ['/products/canvas-tote', '/cart']
+    inputs: [boundary_numbers]
+    oracles: [http-5xx, page-errors, console-errors, cart-math]
+    priority: 5
+
   - id: checkout-form-inputs
     title: Checkout form inputs
     area: checkout
@@ -37,6 +77,19 @@ charters:
     inputs: [names, emails, naughty_strings]
     oracles: [http-5xx, page-errors, console-errors]
     priority: 4
+
+  - id: search-resilience
+    title: Search resilience
+    area: search
+    category: boundary
+    technique: naughty strings / equivalence classes
+    mission: { explore: "search", with: "misspellings, unusual characters and very long queries", discover: "crashes, empty results without help, or injection" }
+    start_paths: ['/search']
+    inputs: [search_queries, naughty_strings]
+    oracles: [http-5xx, page-errors, console-errors]
+    priority: 3
+
+  # Navigation and usability
 
   - id: landmark-navigation
     title: Landmark tour of every page
@@ -60,32 +113,29 @@ charters:
     oracles: [accessibility]
     priority: 3
 
-  - id: newsletter-signup
-    title: Newsletter sign-up
-    area: forms
-    category: functional
-    technique: back-alley tour
-    mission: { explore: "the footer newsletter form", with: "invalid and edge-case emails", discover: "crashes or missing validation" }
-    start_paths: ['/']
-    inputs: [emails, naughty_strings]
-    oracles: [http-5xx, page-errors, console-errors]
+  - id: back-button-behaviour
+    title: Back-button behaviour
+    area: checkout
+    category: navigation
+    technique: back-button tour / state transitions
+    mission: { explore: "checkout and the basket", with: "the browser back button at every step", discover: "lost form data, stale pages or duplicate submissions" }
+    start_paths: ['/cart', '/checkout']
+    inputs: [names, emails]
+    oracles: [http-5xx, page-errors, console-errors, cart-math]
+    priority: 3
+
+  - id: mobile-usability
+    title: Mobile usability
+    area: mobile
+    category: navigation
+    technique: mobile tour / platform
+    mission: { explore: "menus, forms, product pages and checkout", with: "a small screen and touch", discover: "hidden controls, overflow and unusable forms" }
+    start_paths: ['/', '/cart']
+    inputs: []
+    oracles: [accessibility, page-errors, console-errors]
     priority: 2
 
-  # Approaches 7-20: basket state, checkout resilience, pricing and data integrity, and the wider storefront.
-  # Where a question needs a capability the agent does not have yet (a second browser session or customer,
-  # network control, a phone-sized viewport, a forced session expiry), the session explores with one desktop
-  # browser and the checks it has; see "Exploratory testing approaches" in the README.
-
-  - id: basket-persistence
-    title: Basket persistence
-    area: cart
-    category: functional
-    technique: state transitions / soap opera
-    mission: { explore: "the basket", with: "refreshes, revisits and navigation away and back", discover: "items, quantities or discounts that are lost or changed" }
-    start_paths: ['/', '/cart']
-    inputs: [boundary_numbers]
-    oracles: [cart-math, http-5xx, page-errors, console-errors]
-    priority: 3
+  # Resilience and integration
 
   - id: multiple-browser-sessions
     title: Multiple browser sessions
@@ -118,39 +168,6 @@ charters:
     start_paths: ['/cart', '/checkout']
     inputs: [names, emails]
     oracles: [http-5xx, page-errors, console-errors]
-    priority: 3
-
-  - id: back-button-behaviour
-    title: Back-button behaviour
-    area: checkout
-    category: navigation
-    technique: back-button tour / state transitions
-    mission: { explore: "checkout and the basket", with: "the browser back button at every step", discover: "lost form data, stale pages or duplicate submissions" }
-    start_paths: ['/cart', '/checkout']
-    inputs: [names, emails]
-    oracles: [http-5xx, page-errors, console-errors, cart-math]
-    priority: 3
-
-  - id: price-calculation-integrity
-    title: Price calculation integrity
-    area: cart
-    category: security
-    technique: money tour / consistency oracles
-    mission: { explore: "subtotals, tax, shipping and discounts", with: "changing quantities, products and codes", discover: "totals that do not add up" }
-    start_paths: ['/', '/cart']
-    inputs: [boundary_numbers, test_data.discount_codes, discount_codes_generic]
-    oracles: [cart-math, http-5xx, page-errors]
-    priority: 4
-
-  - id: product-variant-switching
-    title: Product variant switching
-    area: products
-    category: functional
-    technique: variability tour / SFDIPOT data
-    mission: { explore: "product pages", with: "every size, colour and option", discover: "price, stock, image or SKU that does not follow the variant" }
-    start_paths: ['/collections/all']
-    inputs: [boundary_numbers]
-    oracles: [page-errors, console-errors, http-5xx, cart-math]
     priority: 3
 
   - id: session-expiry
@@ -186,16 +203,18 @@ charters:
     oracles: [http-5xx, page-errors, console-errors, accessibility]
     priority: 3
 
-  - id: mobile-usability
-    title: Mobile usability
-    area: mobile
-    category: navigation
-    technique: mobile tour / platform
-    mission: { explore: "menus, forms, product pages and checkout", with: "a small screen and touch", discover: "hidden controls, overflow and unusable forms" }
+  # Security and data integrity
+
+  - id: price-calculation-integrity
+    title: Price calculation integrity
+    area: cart
+    category: security
+    technique: money tour / consistency oracles
+    mission: { explore: "subtotals, tax, shipping and discounts", with: "changing quantities, products and codes", discover: "totals that do not add up" }
     start_paths: ['/', '/cart']
-    inputs: []
-    oracles: [accessibility, page-errors, console-errors]
-    priority: 2
+    inputs: [boundary_numbers, test_data.discount_codes, discount_codes_generic]
+    oracles: [cart-math, http-5xx, page-errors]
+    priority: 4
 
   - id: privacy-and-consent
     title: Privacy and consent
@@ -206,17 +225,6 @@ charters:
     start_paths: ['/', '/policies/privacy-policy']
     inputs: [emails]
     oracles: [page-errors, console-errors, http-5xx, accessibility]
-    priority: 3
-
-  - id: search-resilience
-    title: Search resilience
-    area: search
-    category: boundary
-    technique: naughty strings / equivalence classes
-    mission: { explore: "search", with: "misspellings, unusual characters and very long queries", discover: "crashes, empty results without help, or injection" }
-    start_paths: ['/search']
-    inputs: [search_queries, naughty_strings]
-    oracles: [http-5xx, page-errors, console-errors]
     priority: 3
 
   - id: duplicate-order-prevention

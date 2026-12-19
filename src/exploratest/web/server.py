@@ -339,6 +339,7 @@ class Handler(BaseHTTPRequestHandler):
                 profile = load_profile(target, self.app.root, self.app.env)
                 catalog, _ = load_catalog(self.app.root)
                 plan = plan_charters(catalog, profile, "full", [c.id for c in catalog])  # every charter the target supports
+                number = {c.id: i for i, c in enumerate(catalog, 1)}  # an approach's number is its place in the catalogue
             except ConfigError as err:
                 return self.fail(400, str(err))
             return self.json(
@@ -346,6 +347,7 @@ class Handler(BaseHTTPRequestHandler):
                 [
                     {
                         "id": c.id,
+                        "number": number[c.id],
                         "title": c.title,
                         "area": c.area,
                         "category": c.category,
