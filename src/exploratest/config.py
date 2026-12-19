@@ -105,10 +105,22 @@ class Mission(_Model):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
 
+CATEGORIES = {
+    "functional": "Functional exploration",
+    "boundary": "Boundary and negative testing",
+    "navigation": "Navigation and usability",
+    "resilience": "Resilience and integration",
+    "security": "Security and data integrity",
+}
+"""The five groups of exploratory testing approaches, in the order they are shown."""
+Category = Literal["functional", "boundary", "navigation", "resilience", "security"]
+
+
 class Charter(_Model):
     id: str = Field(pattern=r"^[a-z0-9-]+$")
     title: str = Field(min_length=1)
     area: str = Field(min_length=1)
+    category: Category
     technique: str = Field(min_length=1)
     mission: Mission
     start_paths: list[str] = ["/"]

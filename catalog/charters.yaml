@@ -1,12 +1,14 @@
 # Exploratory charters, catalogue v1.
 # Each charter: "Explore <explore> with <with> to discover <discover>".
 # technique names the tour or heuristic; oracles name the checks that decide what counts as a bug.
+# category groups the approaches: functional, boundary, navigation, resilience or security (see CATEGORIES in config.py).
 # Profiles select charters by area.
 
 charters:
   - id: cart-quantity-boundaries
     title: Cart quantity boundaries
     area: cart
+    category: boundary
     technique: boundary values / obsessive-compulsive tour
     mission: { explore: "cart line quantities", with: "boundary and invalid numbers", discover: "crashes or wrong totals" }
     start_paths: ['/products/canvas-tote', '/cart']
@@ -17,6 +19,7 @@ charters:
   - id: discount-lifecycle
     title: Discount code lifecycle
     area: discounts
+    category: functional
     technique: antisocial tour / state transitions
     mission: { explore: "discount codes", with: "valid and invalid codes while changing and emptying the cart", discover: "incorrect totals or stale discounts" }
     start_paths: ['/products/linen-apron', '/cart']
@@ -27,6 +30,7 @@ charters:
   - id: checkout-form-inputs
     title: Checkout form inputs
     area: checkout
+    category: boundary
     technique: naughty strings / equivalence classes
     mission: { explore: "the checkout form", with: "unusual names and emails", discover: "crashes, injection or unclear errors" }
     start_paths: ['/products/enamel-mug', '/checkout']
@@ -37,6 +41,7 @@ charters:
   - id: landmark-navigation
     title: Landmark tour of every page
     area: navigation
+    category: navigation
     technique: landmark / garbage collector's tour
     mission: { explore: "every reachable page and link", with: "systematic navigation", discover: "broken links, script errors and server errors" }
     start_paths: ['/']
@@ -47,6 +52,7 @@ charters:
   - id: accessibility-sweep
     title: Accessibility sweep
     area: accessibility
+    category: navigation
     technique: supermodel tour / WCAG 2.2 AA
     mission: { explore: "each page and form", with: "automated accessibility scans", discover: "missing labels, contrast and ARIA problems" }
     start_paths: ['/', '/cart', '/products/canvas-tote']
@@ -57,6 +63,7 @@ charters:
   - id: newsletter-signup
     title: Newsletter sign-up
     area: forms
+    category: functional
     technique: back-alley tour
     mission: { explore: "the footer newsletter form", with: "invalid and edge-case emails", discover: "crashes or missing validation" }
     start_paths: ['/']
@@ -72,6 +79,7 @@ charters:
   - id: basket-persistence
     title: Basket persistence
     area: cart
+    category: functional
     technique: state transitions / soap opera
     mission: { explore: "the basket", with: "refreshes, revisits and navigation away and back", discover: "items, quantities or discounts that are lost or changed" }
     start_paths: ['/', '/cart']
@@ -82,6 +90,7 @@ charters:
   - id: multiple-browser-sessions
     title: Multiple browser sessions
     area: cart
+    category: resilience
     technique: concurrency / interference
     mission: { explore: "the basket", with: "changes made from more than one tab of the same customer", discover: "lost updates or totals that disagree between tabs" }
     start_paths: ['/cart']
@@ -92,6 +101,7 @@ charters:
   - id: stock-race-conditions
     title: Stock race conditions
     area: checkout
+    category: resilience
     technique: concurrency / saboteur tour
     mission: { explore: "the last item in stock", with: "two customers buying it at the same time", discover: "overselling or unclear stock errors" }
     start_paths: ['/', '/cart']
@@ -102,6 +112,7 @@ charters:
   - id: interrupted-checkout
     title: Interrupted checkout
     area: checkout
+    category: resilience
     technique: interruptions / saboteur tour
     mission: { explore: "checkout", with: "refreshes, abandoned steps and dropped connections", discover: "lost data, stuck orders or errors" }
     start_paths: ['/cart', '/checkout']
@@ -112,6 +123,7 @@ charters:
   - id: back-button-behaviour
     title: Back-button behaviour
     area: checkout
+    category: navigation
     technique: back-button tour / state transitions
     mission: { explore: "checkout and the basket", with: "the browser back button at every step", discover: "lost form data, stale pages or duplicate submissions" }
     start_paths: ['/cart', '/checkout']
@@ -122,6 +134,7 @@ charters:
   - id: price-calculation-integrity
     title: Price calculation integrity
     area: cart
+    category: security
     technique: money tour / consistency oracles
     mission: { explore: "subtotals, tax, shipping and discounts", with: "changing quantities, products and codes", discover: "totals that do not add up" }
     start_paths: ['/', '/cart']
@@ -132,6 +145,7 @@ charters:
   - id: product-variant-switching
     title: Product variant switching
     area: products
+    category: functional
     technique: variability tour / SFDIPOT data
     mission: { explore: "product pages", with: "every size, colour and option", discover: "price, stock, image or SKU that does not follow the variant" }
     start_paths: ['/collections/all']
@@ -142,6 +156,7 @@ charters:
   - id: session-expiry
     title: Session expiry
     area: checkout
+    category: resilience
     technique: time / interruptions
     mission: { explore: "checkout", with: "long pauses and an expired session part-way through", discover: "lost baskets, confusing errors or orders placed without a session" }
     start_paths: ['/cart', '/checkout']
@@ -152,6 +167,7 @@ charters:
   - id: api-ui-consistency
     title: API/UI consistency
     area: cart
+    category: resilience
     technique: consistency oracles / FEW HICCUPPS
     mission: { explore: "the basket page and its data", with: "comparing what the page shows with the stored basket (/cart.js)", discover: "items, quantities or totals that disagree" }
     start_paths: ['/cart', '/cart.js']
@@ -162,6 +178,7 @@ charters:
   - id: error-recovery
     title: Error recovery
     area: forms
+    category: resilience
     technique: saboteur tour / error handling
     mission: { explore: "forms and checkout", with: "failed payments, invalid entries and server errors", discover: "dead ends, lost data or unclear messages" }
     start_paths: ['/checkout', '/']
@@ -172,6 +189,7 @@ charters:
   - id: mobile-usability
     title: Mobile usability
     area: mobile
+    category: navigation
     technique: mobile tour / platform
     mission: { explore: "menus, forms, product pages and checkout", with: "a small screen and touch", discover: "hidden controls, overflow and unusable forms" }
     start_paths: ['/', '/cart']
@@ -182,6 +200,7 @@ charters:
   - id: privacy-and-consent
     title: Privacy and consent
     area: privacy
+    category: security
     technique: compliance tour / GDPR and PECR
     mission: { explore: "cookie banners, marketing opt-ins and account data", with: "accepting, rejecting and changing consent", discover: "tracking before consent or consent that is not respected" }
     start_paths: ['/', '/policies/privacy-policy']
@@ -192,6 +211,7 @@ charters:
   - id: search-resilience
     title: Search resilience
     area: search
+    category: boundary
     technique: naughty strings / equivalence classes
     mission: { explore: "search", with: "misspellings, unusual characters and very long queries", discover: "crashes, empty results without help, or injection" }
     start_paths: ['/search']
@@ -202,6 +222,7 @@ charters:
   - id: duplicate-order-prevention
     title: Duplicate order prevention
     area: checkout
+    category: security
     technique: saboteur tour / idempotency
     mission: { explore: "placing an order", with: "repeated clicks, refreshes and resubmitted forms", discover: "duplicate orders or charges" }
     start_paths: ['/cart', '/checkout']

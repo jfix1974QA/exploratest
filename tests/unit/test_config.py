@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from exploratest.config import ConfigError, interpolate_env, load_catalog, load_profile, plan_charters, resolve_inputs
+from exploratest.config import CATEGORIES, ConfigError, interpolate_env, load_catalog, load_profile, plan_charters, resolve_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -49,6 +49,7 @@ def test_catalogue_loads_whole_missions() -> None:
     assert len(charters) == 20
     assert len({c.id for c in charters}) == 20, "charter ids are unique"
     assert inputs["search_queries"], "search resilience has its own queries"
+    assert {c.category for c in charters} == set(CATEGORIES), "every category has at least one approach"
     checkout = next(c for c in charters if c.id == "checkout-form-inputs")
     # commas inside a mission must not cut it short (they did before the values were quoted)
     assert checkout.mission.discover == "crashes, injection or unclear errors"

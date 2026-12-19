@@ -230,6 +230,16 @@ def test_selects_all_approaches_and_shows_a_mixed_state(app: RunningApp, browser
     charters = page.locator('input[name="charter"]')
     n = charters.count()
     assert n == 16  # every approach the Demo Shop supports
+    groups = page.locator("fieldset.category > legend")
+    expect(groups).to_have_text(
+        [
+            "Functional exploration",
+            "Boundary and negative testing",
+            "Navigation and usability",
+            "Resilience and integration",
+            "Security and data integrity",
+        ]
+    )
     expect(page.locator("#charters-count")).to_contain_text("None ticked")
     all_box.check()
     assert all(charters.nth(i).is_checked() for i in range(n))

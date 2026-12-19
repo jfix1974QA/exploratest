@@ -151,3 +151,7 @@ dd code { overflow-wrap: anywhere; }
 .record { border-top: 1px solid var(--border); padding-top: 0.25rem; margin-bottom: 1.5rem; }
 .record dd { overflow-wrap: anywhere; }
 td code { overflow-wrap: anywhere; }
+
+/* Approaches grouped by category, inside the approaches fieldset */
+fieldset.category { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 0.5rem 0 0; margin: 0.75rem 0 0.5rem; }
+fieldset.category > legend { font-size: 1.0625rem; padding: 0 0.5rem 0 0; }

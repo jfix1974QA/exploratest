@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from pydantic import Field, TypeAdapter, ValidationError
 
-from ..config import ConfigError, list_targets, load_catalog, load_profile, plan_charters
+from ..config import CATEGORIES, ConfigError, list_targets, load_catalog, load_profile, plan_charters
 from ..models import Model
 from ..regression import list_regression_tests, run_regression
 from ..reports import build_reports, catalog_and_areas, chart_blocks, load_history, render_chart, to_json
@@ -348,6 +348,8 @@ class Handler(BaseHTTPRequestHandler):
                         "id": c.id,
                         "title": c.title,
                         "area": c.area,
+                        "category": c.category,
+                        "categoryName": CATEGORIES[c.category],
                         "technique": c.technique,
                         "mission": c.mission.model_dump(by_alias=True),
                         "priority": c.priority,

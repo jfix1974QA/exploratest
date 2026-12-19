@@ -130,6 +130,18 @@ function render(title, ...content) {
   }
 }
 
+// The five groups of exploratory testing approaches, in the order they are shown (CATEGORIES in config.py).
+const CATEGORY_ORDER = ['functional', 'boundary', 'navigation', 'resilience', 'security'];
+const byCategory = (charters) => [...charters].sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category)); // stable: priority order within a group
+
+/** The approaches as one fieldset per category, numbered in the order shown. item(charter, index) draws one approach. */
+function categoryGroups(charters, item) {
+  return CATEGORY_ORDER.filter((cat) => charters.some((c) => c.category === cat)).map((cat) => {
+    const members = charters.map((c, i) => [c, i]).filter(([c]) => c.category === cat);
+    return h('fieldset', { class: 'category' }, h('legend', {}, members[0][0].categoryName), members.map(([c, i]) => item(c, i)));
+  });
+}
+
 // ---------- New run ----------
 
 async function newRunView() {
@@ -185,7 +197,7 @@ async function newRunView() {
     const legend = () => h('legend', {}, 'Exploratory testing approaches');
     setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 'charters-hint' }, 'Loading approaches…'));
     try {
-      const charters = await api(`/api/charters?target=${encodeURIComponent(t.id)}`);
+      const charters = byCategory(await api(`/api/charters?target=${encodeURIComponent(t.id)}`));
       const boxes = charters.map((c) => h('input', { type: 'checkbox', name: 'charter', id: `charter-${c.id}`, value: c.id }));
       const count = h('p', { class: 'hint count', id: 'charters-count', 'aria-live': 'polite' });
       const budget = () => t.budgets[document.querySelector('input[name="mode"]:checked')?.value ?? 'short'];
@@ -201,7 +213,7 @@ async function newRunView() {
         legend(),
         h('p', { class: 'hint', id: 'charters-hint' }, 'Tick the approaches to run. Every ticked approach runs, whatever the depth. Leave them all unticked to let the planner choose by priority.'),
         all.element,
-        charters.map((c, i) =>
+        categoryGroups(charters, (c, i) =>
           h(
             'div',
             { class: 'choice' },
@@ -552,7 +564,7 @@ async function scheduleFormView(id) {
     const legend = () => h('legend', {}, 'Exploratory testing approaches');
     setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 's-charters-hint' }, 'Loading approaches…'));
     try {
-      const charters = await api(`/api/charters?target=${encodeURIComponent(t.id)}`);
+      const charters = byCategory(await api(`/api/charters?target=${encodeURIComponent(t.id)}`));
       const chosen = new Set(t.id === run.target ? (run.charters ?? []) : []);
       const boxes = charters.map((c) => h('input', { type: 'checkbox', name: 's-charter', id: `s-charter-${c.id}`, value: c.id, checked: chosen.has(c.id) }));
       const all = selectAll('s-charters-all', `Select all ${boxes.length} approaches`, boxes);
@@ -561,7 +573,7 @@ async function scheduleFormView(id) {
         legend(),
         h('p', { class: 'hint', id: 's-charters-hint' }, 'Tick the approaches to run, or leave them all unticked to let the planner choose by priority.'),
         all.element,
-        charters.map((c, i) => h('div', { class: 'choice' }, boxes[i], h('label', { for: boxes[i].id }, h('span', { class: 'title' }, `${i + 1}. ${c.title}`)))),
+        categoryGroups(charters, (c, i) => h('div', { class: 'choice' }, boxes[i], h('label', { for: boxes[i].id }, h('span', { class: 'title' }, `${i + 1}. ${c.title}`)))),
       );
       all.sync();
     } catch (err) {

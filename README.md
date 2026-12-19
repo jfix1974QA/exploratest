@@ -475,36 +475,70 @@ def test_fp_3c91a2() -> None:
 
 ### Exploratory testing approaches
 
-Each approach is a charter in [`catalog/charters.yaml`](catalog/charters.yaml). The web app lists them on the New run page, where you can tick the ones to run. An approach runs on a target only if the target's profile includes its area. Every session also gets the AI evaluator's expected-versus-actual judgement.
+The approaches fall into five categories. Each approach is a charter in [`catalog/charters.yaml`](catalog/charters.yaml), and its `category` says which group it belongs to. The web app lists them on the New run page, where you can tick the ones to run. An approach runs on a target only if the target's profile includes its area. Every session also gets the AI evaluator's expected-versus-actual judgement.
+
+#### Functional exploration
+
+*Cart, discounts, checkout, newsletter, product pages and customer accounts.*
 
 | # | Approach | Question it answers | Runs on | Checked today |
 |---|---|---|---|---|
-| 1 | **Cart quantity boundaries** | Do boundary and invalid quantities crash the cart or produce wrong totals? | Both | ✅ |
-| 2 | **Discount code lifecycle** | Do valid and invalid codes stay correct while the cart changes or empties? | Both | ✅ |
-| 3 | **Checkout form inputs** | Do unusual names and emails cause crashes, injection or unclear errors? | Demo Shop | ✅ |
-| 4 | **Landmark tour of every page** | Does every reachable page and link load without errors? | Both | ✅ |
-| 5 | **Accessibility sweep** | Do pages and forms meet WCAG 2.2 AA? | Both | ✅ |
-| 6 | **Newsletter sign-up** | Does the newsletter form validate invalid and edge-case emails? | Both | ✅ |
-| 7 | **Basket persistence** | Does the basket survive refreshes, browser restarts and login/logout? | Both | ◐ refreshes and revisits; browser restarts and login/logout planned |
-| 8 | **Multiple browser sessions** | What happens when the same customer changes their basket in two tabs? | Both | ◐ one tab today; a second tab is planned |
-| 9 | **Stock race conditions** | Can two customers purchase the final available item? | Demo Shop | ◐ one customer today; a second concurrent customer is planned |
-| 10 | **Interrupted checkout** | What happens if the browser closes, connection drops or checkout is refreshed? | Demo Shop | ◐ refreshes and abandoned steps; dropped connections planned (network chaos) |
-| 11 | **Back-button behaviour** | Can users return through checkout without losing data or creating duplicate orders? | Demo Shop | ◐ the agent uses the back button and errors and cart maths are checked; lost-data and duplicate-order checks planned |
-| 12 | **Price calculation integrity** | Do subtotals, tax, shipping and discounts remain mathematically consistent? | Both | ◐ the cart maths check verifies lines, subtotal, discounts and total; tax and shipping checks planned |
-| 13 | **Product variant switching** | Do price, stock, images and SKU update correctly when variants change? | Shopify | ◐ errors checked; variant-consistency check planned |
-| 14 | **Session expiry** | What happens when a customer session expires during checkout? | Demo Shop | ◐ forced session expiry planned |
-| 15 | **API/UI consistency** | Does the displayed basket match the underlying API or stored order data? | Both | ◐ the cart maths check verifies the stored basket (/cart.js) adds up; comparing it with the page is planned |
-| 16 | **Error recovery** | Can users recover from failed payments, validation errors and server errors? | Both | ◐ validation and server errors checked; failed payments need a test payment gateway (planned) |
-| 17 | **Mobile usability** | Do menus, forms, product pages and checkout work on smaller screens? | Shopify | ◐ desktop viewport today; mobile viewports planned |
-| 18 | **Privacy and consent** | Are cookies, marketing consent and customer data handled correctly? | Shopify | ◐ errors and accessibility checked; a consent and cookie check is planned |
-| 19 | **Search resilience** | How does search behave with misspellings, unusual characters and extremely long queries? | Shopify | ✅ with its own search queries |
+| 1 | **Discount code lifecycle** | Do valid and invalid codes stay correct while the cart changes or empties? | Both | ✅ |
+| 2 | **Newsletter sign-up** | Does the newsletter form validate invalid and edge-case emails? | Both | ✅ |
+| 3 | **Basket persistence** | Does the basket survive refreshes, browser restarts and login/logout? | Both | ◐ refreshes and revisits; browser restarts and login/logout planned |
+| 4 | **Product variant switching** | Do price, stock, images and SKU update correctly when variants change? | Shopify | ◐ errors checked; variant-consistency check planned |
+
+#### Boundary and negative testing
+
+*Invalid inputs, extreme quantities, unusual characters, missing data and unexpected combinations.*
+
+| # | Approach | Question it answers | Runs on | Checked today |
+|---|---|---|---|---|
+| 5 | **Cart quantity boundaries** | Do boundary and invalid quantities crash the cart or produce wrong totals? | Both | ✅ |
+| 6 | **Checkout form inputs** | Do unusual names and emails cause crashes, injection or unclear errors? | Demo Shop | ✅ |
+| 7 | **Search resilience** | How does search behave with misspellings, unusual characters and extremely long queries? | Shopify | ✅ with its own search queries |
+
+#### Navigation and usability
+
+*Page traversal, accessibility, mobile behaviour, browser compatibility and broken links.*
+
+| # | Approach | Question it answers | Runs on | Checked today |
+|---|---|---|---|---|
+| 8 | **Landmark tour of every page** | Does every reachable page and link load without errors? | Both | ✅ |
+| 9 | **Accessibility sweep** | Do pages and forms meet WCAG 2.2 AA? | Both | ✅ |
+| 10 | **Back-button behaviour** | Can users return through checkout without losing data or creating duplicate orders? | Demo Shop | ◐ the agent uses the back button and errors and cart maths are checked; lost-data and duplicate-order checks planned |
+| 11 | **Mobile usability** | Do menus, forms, product pages and checkout work on smaller screens? | Shopify | ◐ desktop viewport today; mobile viewports planned |
+
+#### Resilience and integration
+
+*API/UI consistency, interrupted transactions, session expiry, stock conflicts and error recovery.*
+
+| # | Approach | Question it answers | Runs on | Checked today |
+|---|---|---|---|---|
+| 12 | **Multiple browser sessions** | What happens when the same customer changes their basket in two tabs? | Both | ◐ one tab today; a second tab is planned |
+| 13 | **Stock race conditions** | Can two customers purchase the final available item? | Demo Shop | ◐ one customer today; a second concurrent customer is planned |
+| 14 | **Interrupted checkout** | What happens if the browser closes, connection drops or checkout is refreshed? | Demo Shop | ◐ refreshes and abandoned steps; dropped connections planned (network chaos) |
+| 15 | **Session expiry** | What happens when a customer session expires during checkout? | Demo Shop | ◐ forced session expiry planned |
+| 16 | **API/UI consistency** | Does the displayed basket match the underlying API or stored order data? | Both | ◐ the cart maths check verifies the stored basket (/cart.js) adds up; comparing it with the page is planned |
+| 17 | **Error recovery** | Can users recover from failed payments, validation errors and server errors? | Both | ◐ validation and server errors checked; failed payments need a test payment gateway (planned) |
+
+#### Security and data integrity
+
+*Injection probes, privacy, customer data, pricing accuracy and duplicate transactions.*
+
+| # | Approach | Question it answers | Runs on | Checked today |
+|---|---|---|---|---|
+| 18 | **Price calculation integrity** | Do subtotals, tax, shipping and discounts remain mathematically consistent? | Both | ◐ the cart maths check verifies lines, subtotal, discounts and total; tax and shipping checks planned |
+| 19 | **Privacy and consent** | Are cookies, marketing consent and customer data handled correctly? | Shopify | ◐ errors and accessibility checked; a consent and cookie check is planned |
 | 20 | **Duplicate order prevention** | Can repeated clicks or refreshes accidentally create duplicate orders? | Demo Shop | ◐ errors checked; a duplicate-order check is planned |
 
 ✅ the approach's question is covered by deterministic checks. ◐ the session explores the question with one desktop browser and the checks that exist today; the rest needs the capability named, on the [roadmap](#-roadmap).
 
+**Gaps in the categories:** customer accounts (functional) and browser compatibility (navigation) have no approach yet; the agent runs Chromium only today.
+
 **Where each approach runs:**
-- **Checkout approaches (3, 9, 10, 11, 14, 20)** run on the Demo Shop only. Shopify's checkout is hosted by Shopify itself, which is out of scope.
-- **Shopify-only approaches (13, 17, 18, 19)** need features the Demo Shop doesn't have: variants, search, a consent banner and a mobile layout.
+- **Checkout approaches (6, 10, 13, 14, 15, 20)** run on the Demo Shop only. Shopify's checkout is hosted by Shopify itself, which is out of scope.
+- **Shopify-only approaches (4, 7, 11, 19)** need features the Demo Shop doesn't have: variants, search, a consent banner and a mobile layout.
 
 ### Test types
 | Type | Tools | Gate? |
