@@ -211,7 +211,7 @@ flowchart TB
 | Layer | Technology |
 |---|---|
 | Language | **Python** 3.12+ (managed with uv, typed with pydantic and mypy) |
-| Browser automation | **Playwright** for Python (locators, tracing, HAR capture, route interception) |
+| Browser automation | **Playwright** for Python: gives the AI the ability to interact with the website (it reads each page, then clicks, types and navigates for the agent), plus tracing, HAR capture and route interception |
 | AI reasoning and decisions | **OpenAI API** (JSON-mode chat completions, validated with pydantic; offline heuristic fallback) |
 | Agent workflow | **LangGraph**: a `StateGraph` session loop of observe → decide → act → check |
 | Test execution | **pytest**: the regression pack, the unit and integration suites, and the plugin that runs them from the CLI and web app |
