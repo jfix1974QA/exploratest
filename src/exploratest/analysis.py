@@ -22,7 +22,8 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, ValidationError
 
-from .config import PlannedCharter
+from .config import BusinessRule, PlannedCharter
+from .investigation import Lead
 from .models import Action, Back, Click, Detection, Done, Evaluation, Fill, Finding, Goto, Observation, Severity, Step
 from .oracles import rule_of
 
@@ -47,6 +48,12 @@ class AnalyseInput:
     steps_left: int
     findings: list[Finding] = field(default_factory=list)
     persona: str | None = None
+    risks: list[str] = field(default_factory=list)
+    """Risky areas on the current page."""
+    unusual: list[str] = field(default_factory=list)
+    """Unusual behaviour seen in the last step."""
+    lead: Lead | None = None
+    """Unusual behaviour to investigate next, when there is one on this page."""
 
 
 class Analyser(Protocol):
@@ -65,6 +72,13 @@ class RuleAnalyser:
         here = _path(obs.url)
         if obs.status == "blocked-captcha":
             return "A CAPTCHA is shown: stop, as testing must never bypass bot protection."
+        if input.lead is not None:
+            how = (
+                f'vary "{input.lead.field}" with neighbouring and repeated values'
+                if input.lead.field
+                else "repeat the action and see if it happens again"
+            )
+            return f"Investigate unusual behaviour on {here} ({input.lead.reason}): {how}."
         filled_here = {s.action.ref for s in input.history if isinstance(s.action, Fill) and _path(s.url_before) == here}
         fields = [e for e in obs.elements if e.role in _FILLABLE and e.ref not in filled_here]
         if fields:
@@ -109,13 +123,27 @@ class LlmAnalyser:
                 findings=input.findings,
                 persona=input.persona,
             )
-        ).replace("Choose the next action.", "Identify the next testing opportunity.")
+        ).replace("Choose the next action.", investigation_notes(input) + "Identify the next testing opportunity.")
         try:
             reply = _ask(self.client, self.model, ANALYSE_PROMPT, prompt)
             return _Opportunity.model_validate(reply).opportunity
         except Exception as err:  # noqa: BLE001 - any failure (API, JSON, schema) means: use the rules for this step
             self.on_fallback(_why(err))
             return self.fallback.analyse(input)
+
+
+def investigation_notes(input: AnalyseInput) -> str:
+    """Risks, unusual behaviour, the lead and the application state, for the AI analyser."""
+    notes = []
+    if input.observation.state and input.observation.state.data:
+        notes.append("APPLICATION STATE: " + "; ".join(f"{k}: {v}" for k, v in input.observation.state.data.items()))
+    if input.risks:
+        notes.append("RISKS ON THIS PAGE: " + "; ".join(input.risks))
+    if input.unusual:
+        notes.append("UNUSUAL BEHAVIOUR IN THE LAST STEP: " + "; ".join(input.unusual))
+    if input.lead:
+        notes.append(f"LEAD TO INVESTIGATE: {input.lead.reason}" + (f' (vary "{input.lead.field}")' if input.lead.field else ""))
+    return "\n".join(notes) + ("\n\n" if notes else "")
 
 
 # ── expected behaviour ────────────────────────────────────────────────────────────────────────────────────────────
@@ -150,6 +178,11 @@ class EvaluateInput:
     after: Observation
     detections: list[Detection]
     """Problems the deterministic checks found after this step."""
+    signals: list[str] = field(default_factory=list)
+    """Unusual behaviour the browser reported during the step (failed or slow requests, console warnings)."""
+    changes: list[str] = field(default_factory=list)
+    """How the application state changed during the step."""
+    business_rules: list[BusinessRule] = field(default_factory=list)
 
 
 class Evaluator(Protocol):
@@ -176,9 +209,13 @@ def _rules(input: EvaluateInput) -> Evaluation:
 
     if input.detections:
         titles = "; ".join(d.title for d in input.detections)
-        return ev("unexpected", titles, "The deterministic checks reported a problem after this step.")
+        broken = list(dict.fromkeys(d.business_rule for d in input.detections if d.business_rule))
+        why = f"Breaks the business rule: {'; '.join(broken)}" if broken else "The deterministic checks reported a problem after this step."
+        return ev("unexpected", titles, why)
     if not step.ok:
         return ev("unclear", f"The action could not be done: {step.error}", "Nothing was learnt about the application.")
+    if input.signals:
+        return ev("unclear", "; ".join(input.signals), "Unusual behaviour that no check counts as a bug: worth investigating.")
     if isinstance(a, Click):
         el = next((e for e in input.before.elements if e.ref == a.ref), None)
         if el is not None and el.role == "link" and el.href:
@@ -200,15 +237,17 @@ Report a bug only for behaviour a user or the business would clearly consider wr
 input, misleading or missing message, broken flow). Cosmetic preferences are not bugs. Problems already reported by
 the deterministic checks are known: do not repeat them. If you cannot tell, say "unclear".
 Reply with ONE JSON object:
+Judge against the BUSINESS RULES too: breaking one is a bug, and the bug names its rule id.
 {"verdict": "as-expected" | "unexpected" | "unclear", "actual": "<what happened>", "reason": "<why this verdict>",
  "bug": null | {"title": "<short bug title>", "severity": "sev-critical" | "sev-high" | "sev-medium" | "sev-low",
-                "detail": "<expected vs actual, for a bug report>"}}"""
+                "detail": "<expected vs actual, for a bug report>", "business_rule": null | "<rule id>"}}"""
 
 
 class _Bug(BaseModel):
     title: str = Field(min_length=3, max_length=160)
     severity: Severity
     detail: str = Field(max_length=2000)
+    business_rule: str | None = None
 
 
 class _Judgement(BaseModel):
@@ -225,6 +264,7 @@ def _page(o: Observation, chars: int = 700) -> str:
 def build_evaluate_prompt(input: EvaluateInput) -> str:
     c, s = input.charter, input.step
     checks = "; ".join(d.title for d in input.detections) or "none"
+    rules = "\n".join(f"- {r.id}: {r.rule}" for r in input.business_rules) or "- (none given)"
     return f"""CHARTER: Explore {c.mission.explore} with {c.mission.with_} to discover {c.mission.discover}.
 TESTING OPPORTUNITY: {s.opportunity or "(none)"}
 ACTION: {s.code}{"" if s.ok else f"  (FAILED: {s.error})"}
@@ -235,6 +275,11 @@ BEFORE: {_page(input.before)}
 AFTER: {_page(input.after)}
 
 Problems reported by the deterministic checks after this step: {checks}
+Unusual behaviour reported by the browser: {"; ".join(input.signals) or "none"}
+Application state changes: {"; ".join(input.changes) or "none"}
+
+BUSINESS RULES:
+{rules}
 
 Evaluate the step."""
 
@@ -266,6 +311,7 @@ class LlmEvaluator:
             "Judged by AI: confirm before filing.",
             url=input.after.url,
             deterministic=False,
+            business_rule=next((r.rule for r in input.business_rules if r.id == j.bug.business_rule), None),
         )
 
 

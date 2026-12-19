@@ -808,7 +808,13 @@ function stepItem(s) {
     s.opportunity ? h('span', { class: 'meta' }, `Opportunity: ${s.opportunity}`) : null,
     s.action.expected ? h('span', { class: 'meta' }, `Expected: ${s.action.expected}`) : null,
     e ? h('span', { class: `meta verdict-${e.verdict}` }, `Actual (${VERDICT[e.verdict] ?? e.verdict}, judged by ${e.by === 'ai' ? 'AI' : 'rules'}): ${e.actual}`) : null,
+    s.signals?.length ? h('span', { class: 'meta' }, `Unusual: ${s.signals.join('; ')}`) : null,
   );
+}
+
+// Evidence lines (network, console) as a labelled block, or nothing.
+function evidenceBlock(title, lines) {
+  return lines?.length ? [h('h3', {}, title), h('pre', {}, lines.join('\n'))] : null;
 }
 
 function findingDetails(runId, f, regressionTest) {
@@ -830,6 +836,12 @@ function findingDetails(runId, f, regressionTest) {
       h('dd', {}, pathOf(f.url)),
       h('dt', {}, 'Seen'),
       h('dd', {}, `${f.occurrences} time${f.occurrences === 1 ? '' : 's'}`),
+      f.businessRule ? [h('dt', {}, 'Business rule broken'), h('dd', {}, f.businessRule)] : null,
+      f.expected ? [h('dt', {}, 'Expected'), h('dd', {}, f.expected)] : null,
+      f.actual ? [h('dt', {}, 'Actual'), h('dd', {}, f.actual)] : null,
+      f.state?.data && Object.keys(f.state.data).length
+        ? [h('dt', {}, 'Application state'), h('dd', {}, Object.entries(f.state.data).map(([k, v]) => `${k}: ${v}`).join('; '))]
+        : null,
       regressionTest
         ? [
             h('dt', {}, 'Regression test'),
@@ -842,7 +854,10 @@ function findingDetails(runId, f, regressionTest) {
     h('h3', {}, `Steps to reproduce (${f.steps.length})`),
     f.steps.length ? h('ol', { class: 'steps' }, f.steps.map(stepItem)) : h('p', {}, 'Found on the first page, before any step.'),
     f.screenshot ? [h('h3', {}, 'Screenshot'), h('a', { href: file(f.screenshot) }, h('img', { src: file(f.screenshot), alt: `Full page screenshot taken when this problem was found: ${f.title}`, loading: 'lazy', width: '1280' }))] : null,
+    evidenceBlock('Network during the step', f.network),
+    evidenceBlock('Console during the step', f.console),
     f.trace ? h('p', {}, h('a', { href: file(f.trace), download: `${f.fingerprint}-trace.zip` }, 'Download the Playwright trace'), ' (open with: uv run playwright show-trace)') : null,
+    f.candidate ? h('p', {}, h('a', { href: file(f.candidate), download: `${f.fingerprint}-defect.md` }, 'Download the defect candidate report'), ' (Markdown, ready to file)') : null,
   );
 }
 

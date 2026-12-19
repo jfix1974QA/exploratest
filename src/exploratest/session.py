@@ -1,11 +1,13 @@
 """
 One exploratory session: a LangGraph loop of five stages, repeated until a stopping condition is reached.
 
-    analyse   AI analyses the application and identifies the next testing opportunity
-    generate  AI selects an exploratory test action and states the behaviour it expects
-    execute   Playwright interacts with the application
-    evaluate  deterministic checks run, and AI compares the actual behaviour with the expected behaviour
-    record    findings are recorded: defects, screenshots, logs and reproduction steps
+    analyse   observe the page and the application state; identify risks, unusual behaviour and the next testing
+              opportunity, following up a lead (earlier unusual behaviour) when there is one
+    generate  choose an exploratory action and state the behaviour it expects
+    execute   Playwright interacts with the application; network and console activity is recorded
+    evaluate  deterministic checks run, and actual behaviour is compared with the expected behaviour and the
+              target's business rules; unusual behaviour becomes a lead to investigate next
+    record    each problem becomes a defect candidate with reproduction steps, screenshot, logs and network evidence
 
 Stopping conditions: the step budget or time budget is used, the agent decides it is done, a CAPTCHA appears, or
 too many actions in a row cannot be done.
@@ -27,7 +29,19 @@ from .analysis import AnalyseInput, Analyser, EvaluateInput, Evaluator, RuleAnal
 from .browser_agent import authenticate, execute, host_checker, install_host_guard, observe
 from .config import InputGroup, PlannedCharter, Profile
 from .deciders import DecideInput, Decider
-from .models import Action, Detection, Done, Finding, Model, Observation, Step, fingerprint_of
+from .investigation import (
+    EvidenceRecorder,
+    Lead,
+    add_lead,
+    lead_from,
+    page_risks,
+    read_state,
+    state_changes,
+    take_lead,
+    unusual_behaviour,
+    write_candidate,
+)
+from .models import Action, AppState, Detection, Done, Finding, Model, Observation, Step, fingerprint_of
 from .oracles import OracleContext, create_oracles
 
 SessionStatus = Literal["completed", "out-of-time", "stopped-by-agent", "stuck", "blocked-captcha", "error"]
@@ -56,6 +70,14 @@ class State(TypedDict):
     observation: Observation | None
     """The page as the next analyse stage sees it (the evaluate stage's 'after' view)."""
     opportunity: str | None
+    risks: list[str]
+    """Risky areas on the current page."""
+    lead: Lead | None
+    """The lead being followed in this step."""
+    leads: list[Lead]
+    """Unusual behaviour still to investigate."""
+    unusual: list[str]
+    """Unusual behaviour seen in the last step."""
     action: Action | None
     detections: list[Detection]
     """Problems found by the evaluate stage, for the record stage."""
@@ -108,7 +130,14 @@ def run_session(
     oracles = create_oracles(charter.oracles)
     for o in oracles:
         o.attach(ctx)
+    evidence = EvidenceRecorder(is_allowed)
+    evidence.attach(page)
     seen: set[str] = set()
+
+    def look() -> Observation:
+        """The page and the application state behind it."""
+        obs = observe(page)
+        return obs.model_copy(update={"state": read_state(page, profile.state)}) if obs.status == "ok" else obs
 
     def new_detections() -> list[Detection]:
         out = []
@@ -116,11 +145,15 @@ def run_session(
             for d in o.check(ctx):
                 if fingerprint_of(d) not in seen:
                     seen.add(fingerprint_of(d))
-                    out.append(d)
+                    rule = profile.rule_for(d.oracle, d.rule)
+                    out.append(d.model_copy(update={"business_rule": rule.rule}) if rule and not d.business_rule else d)
         return out
 
-    def record(detections: list[Detection], steps: list[Step]) -> list[Finding]:
+    def record(detections: list[Detection], steps: list[Step], state: AppState | None) -> list[Finding]:
         out = []
+        n = len(steps)
+        network, console = evidence.for_step(n)
+        last = steps[-1] if steps else None
         for d in detections:
             fp = fingerprint_of(d)
             seen.add(fp)
@@ -129,14 +162,31 @@ def run_session(
                 page.screenshot(path=str(shot), full_page=True)
             except PlaywrightError:
                 pass
-            out.append(
-                Finding(
-                    **d.model_dump(), fingerprint=fp, charter_id=charter.id, steps=list(steps), screenshot=rel(shot), trace=rel(trace_path)
-                )
+            finding = Finding(
+                **d.model_dump(),
+                fingerprint=fp,
+                charter_id=charter.id,
+                steps=list(steps),
+                screenshot=rel(shot),
+                trace=rel(trace_path),
+                expected=last.action.expected if last else "The page loads without problems.",
+                actual=(last.evaluation.actual if last and last.evaluation else d.title),
+                network=network,
+                console=console,
+                state=state,
             )
+            files = {
+                "Screenshot": rel(shot),
+                "Playwright trace": rel(trace_path),
+                "Network log (HAR)": rel(har_path),
+                "Session log": rel(log_path),
+            }
+            finding.candidate = write_candidate(finding, profile.name, session_dir, out_dir, files)
+            out.append(finding)
             kind = "" if d.deterministic else " (AI judgement: needs review)"
             log(f"  🐞 {d.severity} {d.title}{kind}")
-            note(len(steps), "record", f"defect {fp} {d.severity} {d.title}{kind}; screenshot {rel(shot)}")
+            rule = f"; breaks: {d.business_rule.rstrip('.')}" if d.business_rule else ""
+            note(n, "record", f"defect candidate {fp} {d.severity} {d.title}{kind}{rule}; {finding.candidate}")
         return out
 
     def stop(status: SessionStatus, reason: str, step: int) -> dict:
@@ -147,18 +197,32 @@ def run_session(
 
     def analyse_node(s: State) -> dict:
         n = len(s["steps"]) + 1
-        obs = s["observation"] or observe(page)
+        obs = s["observation"] or look()
         if obs.status == "blocked-captcha":
             return {"observation": obs, **stop("blocked-captcha", "A CAPTCHA appeared; testing never bypasses bot protection.", n)}
+        risks = page_risks(obs)
+        lead, leads = take_lead(s["leads"], obs)
         opportunity = analyser.analyse(
             AnalyseInput(
-                charter=charter, observation=obs, history=s["steps"], steps_left=s["steps_left"], findings=s["findings"], persona=persona
+                charter=charter,
+                observation=obs,
+                history=s["steps"],
+                steps_left=s["steps_left"],
+                findings=s["findings"],
+                persona=persona,
+                risks=risks,
+                unusual=s["unusual"],
+                lead=lead,
             )
         )
         if opportunity != s["opportunity"]:
             log(f"  🔎 {opportunity}")
+        if n == 1 and obs.state and obs.state.data:  # later changes are logged by the evaluate stage
+            note(n, "observe", "state: " + "; ".join(f"{k}: {v}" for k, v in obs.state.data.items()))
+        if risks and risks != s["risks"]:
+            note(n, "risks", "; ".join(risks))
         note(n, "analyse", f"{obs.url} — {opportunity}")
-        return {"observation": obs, "opportunity": opportunity}
+        return {"observation": obs, "opportunity": opportunity, "risks": risks, "lead": lead, "leads": leads}
 
     def generate_node(s: State) -> dict:
         assert s["observation"] is not None
@@ -173,6 +237,7 @@ def run_session(
                 findings=s["findings"],
                 persona=persona,
                 opportunity=s["opportunity"],
+                focus=s["lead"].field if s["lead"] else None,
             )
         )
         if isinstance(action, Done):
@@ -184,8 +249,9 @@ def run_session(
 
     def execute_node(s: State) -> dict:
         assert s["action"] is not None and s["observation"] is not None
-        step = execute(page, s["action"], s["observation"], len(s["steps"]) + 1)
-        step = step.model_copy(update={"opportunity": s["opportunity"]})
+        evidence.step = len(s["steps"]) + 1  # network and console activity from now on belongs to this step
+        step = execute(page, s["action"], s["observation"], evidence.step)
+        step = step.model_copy(update={"opportunity": s["opportunity"], "risks": s["risks"]})
         log(f"  {step.index}. {'✓' if step.ok else '✗'} {step.code}{'' if step.ok else f' ({step.error})'}")
         note(step.index, "execute", f"{'ok' if step.ok else 'FAILED'} {step.code}{'' if step.ok else f' ({step.error})'}")
         return {
@@ -198,21 +264,40 @@ def run_session(
         assert s["observation"] is not None
         before, step = s["observation"], s["steps"][-1]
         detections = new_detections()  # the checks wait for the page to settle, so observe after them
-        after = observe(page)
+        after = look()
+        signals = evidence.signals(step.index)
+        changes = state_changes(before.state, after.state)
         evaluation, ai_bug = evaluator.evaluate(
-            EvaluateInput(charter=charter, step=step, before=before, after=after, detections=detections)
+            EvaluateInput(
+                charter=charter,
+                step=step,
+                before=before,
+                after=after,
+                detections=detections,
+                signals=signals,
+                changes=changes,
+                business_rules=profile.business_rules,
+            )
         )
         if ai_bug is not None and fingerprint_of(ai_bug) not in seen:
             detections.append(ai_bug)
-        step = step.model_copy(update={"evaluation": evaluation})
+        unusual = unusual_behaviour(step, evaluation, signals, changes, reported=bool(detections))
+        step = step.model_copy(update={"evaluation": evaluation, "signals": unusual})
+        steps = [*s["steps"][:-1], step]
+        leads = add_lead(s["leads"], lead_from(step, steps, unusual))
         if evaluation.verdict != "as-expected":
             log(f"     ↳ {evaluation.verdict}: {evaluation.actual}")
         note(step.index, "evaluate", f"{evaluation.verdict} ({evaluation.by}): {evaluation.actual} — {evaluation.reason}")
-        return {"steps": [*s["steps"][:-1], step], "observation": after, "detections": detections}
+        if changes:
+            note(step.index, "state", "; ".join(changes))
+        if unusual:
+            note(step.index, "unusual", "; ".join(unusual) + (f" → lead: investigate {leads[-1].field or leads[-1].path}" if leads else ""))
+        return {"steps": steps, "observation": after, "detections": detections, "unusual": unusual, "leads": leads}
 
     def record_node(s: State) -> dict:
         n = len(s["steps"])
-        update: dict = {"findings": [*s["findings"], *record(s["detections"], s["steps"])], "detections": []}
+        state = s["observation"].state if s["observation"] else None
+        update: dict = {"findings": [*s["findings"], *record(s["detections"], s["steps"], state)], "detections": []}
         if s["steps_left"] <= 0:
             update |= stop("completed", f"Step budget used ({charter.max_steps} steps).", n)
         elif clock() >= deadline:
@@ -244,13 +329,18 @@ def run_session(
         authenticate(page, profile, env)
         page.goto(urljoin(profile.base_url, charter.start_paths[0] if charter.start_paths else profile.start_path))
         note(0, "start", f"{charter.id} on {page.url}; budget {charter.max_steps} steps, {charter.max_minutes:g} min")
+        start = look()
         initial: State = {
-            "observation": None,
+            "observation": start,
             "opportunity": None,
+            "risks": [],
+            "lead": None,
+            "leads": [],
+            "unusual": [],
             "action": None,
             "detections": [],
             "steps": [],
-            "findings": record(new_detections(), []),  # problems on the start page, before any step
+            "findings": record(new_detections(), [], start.state),  # problems on the start page, before any step
             "steps_left": charter.max_steps,
             "failed_in_a_row": 0,
             "status": "running",

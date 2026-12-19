@@ -22,3 +22,17 @@ budgets:
   short: { charters: 2, steps_per_charter: 15, minutes_per_charter: 5 }
   medium: { charters: 4, steps_per_charter: 25, minutes_per_charter: 10 }
   full: { charters: 99, steps_per_charter: 50, minutes_per_charter: 20 }
+state:
+  cart: /cart.js
+business_rules:
+  - { id: lines-add-up, rule: "The basket subtotal equals the sum of its lines.", checked_by: ["cart-math:subtotal-equals-lines"] }
+  - { id: total-after-discounts, rule: "The total equals the subtotal minus discounts.", checked_by: ["cart-math:total-equals-subtotal-minus-discounts"] }
+  - { id: total-never-negative, rule: "A basket total is never negative.", checked_by: ["cart-math:total-not-negative"] }
+  - { id: empty-basket-zero, rule: "An empty basket totals zero.", checked_by: ["cart-math:empty-cart-total-zero"] }
+  - { id: no-server-errors, rule: "Customers never meet a server error: invalid input gets a clear message instead.", checked_by: [http-5xx] }
+  - { id: links-work, rule: "Every link leads to a page that exists.", checked_by: [broken-links] }
+  - { id: pages-work, rule: "Pages work without script errors.", checked_by: [page-errors, console-errors] }
+  - { id: accessible, rule: "Every page and form meets WCAG 2.2 AA.", checked_by: [accessibility] }
+  - { id: clear-errors, rule: "Invalid input is rejected with a clear message, and what the customer typed is kept." }
+  - { id: basket-kept, rule: "The basket keeps its items, quantities and discounts across refreshes and navigation." }
+  - { id: one-order, rule: "Repeated clicks, refreshes or going back never create a duplicate order or charge." }

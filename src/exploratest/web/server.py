@@ -40,6 +40,7 @@ EVIDENCE_TYPES = {
     ".har": "application/json",
     ".json": "application/json",
     ".log": "text/plain; charset=utf-8",
+    ".md": "text/markdown; charset=utf-8",
 }
 SECURITY_HEADERS = {
     "content-security-policy": "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; "

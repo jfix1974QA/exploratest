@@ -33,6 +33,8 @@ class DecideInput:
     persona: str | None = None
     opportunity: str | None = None
     """The testing opportunity the analyse stage identified, for the decider to pursue."""
+    focus: str | None = None
+    """A field to investigate (by accessible name), when the analyse stage is following up unusual behaviour."""
 
 
 class Decider(Protocol):
@@ -202,6 +204,30 @@ class HeuristicDecider:
         usable = [(i, els) for i, els in forms.items() if any(e.submits for e in els)]
         relevant = [(i, els) for i, els in usable if relevance(" ".join(e.name for e in els)) > 0]
         p_form = 0.7 if inputs else 0.25
+
+        # Following up unusual behaviour: go back to the field behind it and try a value not yet tried there.
+        lead = next(
+            ((els, f) for _, els in usable for f in els if input.focus and f.role in _FILLABLE and f.name == input.focus),
+            None,
+        )
+        if lead is not None:
+            els, focus = lead
+            tried = {s.action.value for s in input.history if isinstance(s.action, Fill) and f'name="{focus.name}"' in s.code}
+            untried = [
+                v for v in [*boundary_values(focus), *(v for g in groups_for_field(focus, inputs) for v in g.values)] if v not in tried
+            ]
+            value = untried[0] if untried else valid_value(focus, inputs)
+            follow_up: list[Action] = [
+                Fill(ref=f.ref, value=value, reason=f'follow up unusual behaviour: try "{value}" in "{f.name}"')
+                if f.ref == focus.ref
+                else Fill(ref=f.ref, value=valid_value(f, inputs), reason="valid value so the flow can continue")
+                for f in els
+                if f.role in _FILLABLE
+            ]
+            submit = next(e for e in els if e.submits)
+            follow_up.append(Click(ref=submit.ref, reason=f'submit "{submit.name or "form"}" to see if the behaviour repeats'))
+            self.queue = [(obs.url, a) for a in follow_up[1:]]
+            return follow_up[0]
 
         # On a page with nothing relevant to the charter, head back to where the charter's work is.
         if inputs and not relevant and self.random() < 0.25:

@@ -125,6 +125,9 @@ def test_runs_one_exploration_at_a_time_and_serves_its_evidence_safely(app: Runn
     broken = next(f for f in run["result"]["findings"] if f["oracle"] == "broken-links")
     status, headers, _ = request(app, f"/api/runs/{meta['id']}/files/{broken['screenshot']}")
     assert status == 200 and headers["content-type"] == "image/png"
+    status, headers, body = request(app, f"/api/runs/{meta['id']}/files/{broken['candidate']}")
+    assert status == 200 and headers["content-type"].startswith("text/markdown")
+    assert "## Steps to reproduce" in body.decode() and "Every link leads to a page that exists." in body.decode()
     for bad in ["..%2F..%2Fpyproject.toml", "..%5C..%5Cpyproject.toml", "meta.json%00.png", "log.txt"]:
         assert request(app, f"/api/runs/{meta['id']}/files/{bad}")[0] == 404, bad
     assert request(app, "/api/runs/..%2F..%2Fetc")[0] == 404

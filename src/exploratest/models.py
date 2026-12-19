@@ -38,6 +38,17 @@ class PageElement(Model):
     """Replayable Playwright (Python) locator expression, e.g. page.get_by_role("button", name="Apply", exact=True)."""
 
 
+class AppState(Model):
+    """Application state behind the page: what a tester checks in the browser's developer tools."""
+
+    cookies: list[str] = []
+    """Cookie names (never values: they can hold session tokens)."""
+    storage: list[str] = []
+    """localStorage keys."""
+    data: dict[str, str] = {}
+    """Named application data read from the target's state endpoints, summarised (e.g. cart: "2 items, total 25.00")."""
+
+
 class Observation(Model):
     url: str
     title: str
@@ -45,6 +56,7 @@ class Observation(Model):
     elements: list[PageElement]
     text: str
     """First part of the visible text, for the LLM decider."""
+    state: AppState | None = None
 
 
 class Click(Model):
@@ -112,7 +124,11 @@ class Step(Model):
     error: str | None = None
     opportunity: str | None = None
     """The testing opportunity the analyse stage chose for this step."""
+    risks: list[str] = []
+    """Risks and unusual behaviour the analyse stage saw before this step."""
     evaluation: Evaluation | None = None
+    signals: list[str] = []
+    """Unusual behaviour seen during this step (failed or slow requests, console warnings, state changes)."""
 
 
 class Detection(Model):
@@ -128,6 +144,8 @@ class Detection(Model):
     deterministic: bool = True
     location_key: str | None = None
     """Overrides the page path in the fingerprint, for problems that are not page-specific."""
+    business_rule: str | None = None
+    """The business rule this problem breaks, from the target's profile."""
 
 
 class Finding(Detection):
@@ -138,6 +156,17 @@ class Finding(Detection):
     screenshot: str | None = None
     trace: str | None = None
     occurrences: int = 1
+    expected: str | None = None
+    """Expected behaviour of the step that revealed the problem."""
+    actual: str | None = None
+    console: list[str] = []
+    """Console messages and page errors around the step that revealed the problem."""
+    network: list[str] = []
+    """Network requests around the step that revealed the problem (method, URL, status, time)."""
+    state: AppState | None = None
+    """Application state when the problem was found."""
+    candidate: str | None = None
+    """The defect candidate report (Markdown), relative to the run folder."""
 
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f-]{27,}", re.I)

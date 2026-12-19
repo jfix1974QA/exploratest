@@ -166,6 +166,9 @@ def run_axe(page: Page) -> list[dict]:
     return list(result["violations"])
 
 
+_XT_REF = re.compile(r'\s+data-xt-ref="[^"]*"')
+
+
 class AccessibilityOracle(Oracle):
     """WCAG 2.2 AA scan with axe, once per distinct page path. Only serious and critical issues are reported."""
 
@@ -202,7 +205,8 @@ class AccessibilityOracle(Oracle):
                     url=url,
                     # The same element on every page (header, footer) is one problem, not one per page.
                     # axe's CSS selectors vary between pages, so key on the elements' own HTML instead.
-                    location_key=",".join(sorted(re.sub(r"\s+", " ", n["html"]).strip() for n in nodes)),
+                    # The agent's own element tags (data-xt-ref) are left out: they depend on when the page was observed.
+                    location_key=",".join(sorted(re.sub(r"\s+", " ", _XT_REF.sub("", n["html"])).strip() for n in nodes)),
                 )
             )
         return out

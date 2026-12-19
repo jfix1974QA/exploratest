@@ -45,6 +45,7 @@ _No builds yet. Stats appear here after the first CI run on `main`._
 - [Scheduled and manual runs](#-scheduled-and-manual-runs)
 - [QA reports](#-qa-reports)
 - [The exploratory testing loop](#-the-exploratory-testing-loop)
+  - [What the agent can do](#what-the-agent-can-do)
 - [Architecture](#-architecture)
 - [Tech stack](#-tech-stack)
 - [The AI element](#-the-ai-element)
@@ -236,11 +237,11 @@ Playwright gives the AI the ability to interact with the website; the AI decides
 
 ```mermaid
 flowchart TB
-    A["<b>1. AI analyses application</b><br/>Identifies the next testing opportunity"]
+    A["<b>1. AI analyses application</b><br/>Observes the page and application state, notes risks,<br/>follows up unusual behaviour, identifies the next testing opportunity"]
     G["<b>2. Generate test action</b><br/>Selects an exploratory test action and states the expected behaviour"]
     E["<b>3. Playwright executes</b><br/>Interacts with the application"]
-    V["<b>4. AI evaluates results</b><br/>Compares actual behaviour with expected behaviour"]
-    R["<b>5. Record findings</b><br/>Defects, screenshots, logs and reproduction steps"]
+    V["<b>4. AI evaluates results</b><br/>Compares actual behaviour with expected behaviour and business rules"]
+    R["<b>5. Record findings</b><br/>Defect candidates: reproduction steps, screenshots, logs, network"]
     S{{"Stopping condition reached?"}}
     A --> G --> E --> V --> R --> S
     S -- no --> A
@@ -249,11 +250,36 @@ flowchart TB
 
 | Stage | What happens | With an OpenAI key | Without a key (offline, reproducible) | Code |
 |---|---|---|---|---|
-| **1. Analyse** | Reads the page (interactive elements by role and name, visible text) and identifies the most valuable next thing to test for the charter | The model names the opportunity: an untested feature, input, state change or risky area | Rules: untested inputs on this page first, then pages not yet visited, then state changes (back, repeat, change amounts) | `analysis.py`: `LlmAnalyser`, `RuleAnalyser` |
+| **1. Analyse** | Reads the page (interactive elements by role and name, visible text) and the application state behind it, notes the page's risky areas, and identifies the most valuable next thing to test for the charter. A lead (earlier unusual behaviour) on this page comes first | The model names the opportunity: an untested feature, input, state change or risky area | Rules: untested inputs on this page first, then pages not yet visited, then state changes (back, repeat, change amounts) | `analysis.py`: `LlmAnalyser`, `RuleAnalyser` |
 | **2. Generate test action** | Chooses one action (click, fill, go to a page, go back, or stop) that pursues the opportunity, and states the behaviour a correct application would show | The model returns the action and its `expected` behaviour as JSON | The seeded heuristic decider (boundary values, invalid input, charter-matched input sets) chooses by its own strategy; the expected behaviour comes from rules, e.g. *"Opens /about without errors."* | `deciders.py`, `analysis.expected_for` |
 | **3. Playwright executes** | Carries the action out in a real browser, with locators scoped to page regions, and records it as replayable Python Playwright code | Same | Same | `browser_agent.py` |
-| **4. Evaluate results** | The deterministic checks run (console errors, page errors, HTTP 5xx, broken links, axe, cart maths), then the actual behaviour is compared with the expected behaviour: **as expected**, **unexpected** or **unclear** | The model compares the page before and after with the expectation, and may report a bug the checks cannot see (wrong data, lost input, misleading message) | Rules compare facts the browser reports: what the checks found, where a link led, what a field holds | `oracles.py`, `analysis.py`: `LlmEvaluator`, `RuleEvaluator` |
-| **5. Record findings** | Each new problem becomes a finding with a fingerprint, a full-page screenshot, the steps that reproduce it, the Playwright trace and the network log (HAR). Every stage is written to the session log | Same | Same | `session.py` |
+| **4. Evaluate results** | The deterministic checks run (console errors, page errors, HTTP 5xx, broken links, axe, cart maths), then the actual behaviour is compared with the expected behaviour and the target's business rules: **as expected**, **unexpected** or **unclear**. Unusual behaviour no check reports becomes a lead | The model compares the page and state before and after with the expectation and the business rules, and may report a bug the checks cannot see (wrong data, lost input, misleading message), naming the rule it breaks | Rules compare facts the browser reports: what the checks found (and which business rule that breaks), failed or slow requests, where a link led, what a field holds | `oracles.py`, `analysis.py`: `LlmEvaluator`, `RuleEvaluator` |
+| **5. Record findings** | Each new problem becomes a **defect candidate**: a fingerprint, the business rule broken, expected and actual, a full-page screenshot, the steps that reproduce it, the network requests and console messages of the step, the application state, the Playwright trace and the network log (HAR), written as a Markdown report ready to file. Every stage is written to the session log | Same | Same | `session.py` |
+
+### What the agent can do
+
+| # | Ability | How | Where to see it | Code |
+|---|---|---|---|---|
+| 1 | **Observe the page and the application state** | Every turn reads the page's interactive elements (role, name, value, limits, links) and visible text, and the state behind it: cookie names (never values), `localStorage` keys, and the target's state endpoints (`state:` in the profile, e.g. the basket from `/cart.js`) | Session log `observe` and `state` lines; *Application state* on each finding | `investigation.read_state`, `browser_agent.observe` |
+| 2 | **Identify risks and unusual behaviour** | Risks: quantity and amount inputs, discounts, payment and order controls, destructive actions, prices next to editable inputs. Unusual behaviour: an unexpected or unclear verdict, failed requests, 4xx answers, requests slower than 3 s, console warnings, a basket that changes on navigation alone | Session log `risks` and `unusual` lines; *Unusual* on each step | `investigation.page_risks`, `unusual_behaviour`, `EvidenceRecorder` |
+| 3 | **Choose an exploratory action** | The analyse stage names the opportunity; the decider picks a click, fill, go to or back, with boundary values and charter input sets, and states the expected behaviour | *Opportunity* and *Expected* on each step | `analysis.py`, `deciders.py` |
+| 4 | **Execute it with Playwright** | A real Chromium browser; locators scoped to page regions; every step recorded as replayable Python Playwright code; other hosts blocked | The Playwright code of each step; the trace | `browser_agent.execute` |
+| 5 | **Compare with the business rules** | Each target profile lists its business rules in plain words, and which checks verify each one. A deterministic finding names the rule it breaks; the OpenAI evaluator judges every step against all the rules, including those no check covers (clear error messages, a basket kept across refreshes, one order only) | *Business rule broken* on each finding | `config.BusinessRule`, `analysis.py` |
+| 6 | **Capture screenshots, logs and network evidence** | Every step's network requests (method, path, status, time) and console messages are kept; each finding gets a full-page screenshot, the step's network and console lines, the application state, the Playwright trace, the HAR and the session log | The finding page in the web app; the defect candidate | `investigation.EvidenceRecorder`, `session.py` |
+| 7 | **Decide what to investigate next** | Unusual behaviour no check reports becomes a **lead**: the page it happened on and the field behind it. When the agent is back on that page, the analyse stage follows the lead first, and the decider tries values not yet tried in that field (2 tries a lead, 3 leads at most). A problem already reported is not a lead: it is a defect candidate | Session log `unusual … → lead` and `Investigate unusual behaviour …` lines | `investigation.Lead`, `take_lead`, `deciders.HeuristicDecider` |
+| 8 | **Produce a defect candidate with reproduction steps** | `sessions/<charter>/defects/<fingerprint>.md`: ID, severity, status (confirmed by a check, or AI judgement needing review), page, business rule broken, expected and actual, a table of steps to reproduce (plain words, Playwright code, expected, actual), details, and links to all the evidence. Deterministic candidates also become pytest regression tests | *Download the defect candidate report* on each finding in the web app | `investigation.defect_candidate` |
+
+The business rules for the Demo Shop and the Shopify store are in their `profile.yaml`:
+
+```yaml
+state:
+  cart: /cart.js
+business_rules:
+  - { id: total-never-negative, rule: "A basket total is never negative.", checked_by: ["cart-math:total-not-negative"] }
+  - { id: no-server-errors, rule: "Customers never meet a server error: invalid input gets a clear message instead.", checked_by: [http-5xx] }
+  - { id: basket-kept, rule: "The basket keeps its items, quantities and discounts across refreshes and navigation." }
+  # … 11 rules in all; a rule without checked_by is judged by the OpenAI evaluator only
+```
 
 **Stopping conditions.** A session ends when the first of these happens. The reason is shown in the web app, the run log and the Allure report.
 
@@ -274,20 +300,24 @@ flowchart TB
 
 **Where to see each turn of the loop**
 
-- **Web app:** each reproduction step shows its *Opportunity*, *Expected* and *Actual* (with the verdict, and whether AI or rules judged it). The Sessions table shows why each session stopped and links to its session log.
+- **Web app:** each reproduction step shows its *Opportunity*, *Expected*, *Actual* (with the verdict, and whether AI or rules judged it) and any *Unusual* behaviour. Each finding shows the business rule broken, expected and actual, the application state, the network and console lines of the step, and a download of the defect candidate report. The Sessions table shows why each session stopped and links to its session log.
 - **Allure report:** every step is one turn of the loop, with *Analyse*, *Generate test action*, *Playwright executes*, *Evaluate results* and *Record findings* as sub-steps, and expected, actual and verdict as parameters. The session log is attached.
 - **Session log:** `sessions/<charter>/session.log` in the run folder, one line per stage:
 
 ```text
+[    0.5s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    0.5s] step   1 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
 [    0.5s] step   1 analyse  http://127.0.0.1:4400/ — Untested input on / ("unnamed field"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
 [    0.5s] step   1 generate click: visit unexplored link "About" — expected: Opens /about without errors.
 [    0.5s] step   1 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
 [    0.7s] step   1 evaluate unexpected (rules): Uncaught TypeError: Cannot read properties of undefined (reading 'render') — The deterministic checks reported a problem after this step.
-[    0.8s] step   1 record   defect fp-09d9869d sev-medium Uncaught TypeError: Cannot read properties of undefined (reading 'render'); screenshot sessions/landmark-navigation/screenshots/fp-09d9869d.png
+[    0.8s] step   1 record   defect candidate fp-09d9869d sev-medium Uncaught TypeError: Cannot read properties of undefined (reading 'render'); breaks: Pages work without script errors; sessions/landmark-navigation/defects/fp-09d9869d.md
+[    3.5s] step  11 unusual  unclear: GET /shipping answered 404 → lead: investigate /newsletter
+[    4.1s] step  14 state    cart changed: 1 item(s) in 1 line(s), subtotal 35.00, total 35.00 → 1 item(s) in 1 line(s), subtotal 35.00, total 25.00
 [   13.8s] step  60 stop     Step budget used (60 steps).
 ```
 
-This excerpt is from an offline run, where the rules' analysis is advice only: the seeded decider keeps its own strategy so benchmark runs stay reproducible, and here it chose a link rather than the input the analysis pointed at. With an OpenAI key, the decider is given the opportunity and pursues it.
+This excerpt is shortened, with lines from more than one session of an offline run (the `unusual` and `state` lines come from other charters). In offline runs the rules' analysis is mostly advice: the seeded decider keeps its own strategy so benchmark runs stay reproducible (here it chose a link rather than the input the analysis pointed at), but it does follow a lead to the field behind unusual behaviour. With an OpenAI key, the decider is given the opportunity and pursues it.
 
 ---
 
@@ -709,6 +739,7 @@ exploratest/
 │   ├── config.py                 # pydantic models and loaders for catalogue and profiles
 │   ├── session.py                # LangGraph testing loop: analyse → generate → execute → evaluate → record
 │   ├── analysis.py               # analyse and evaluate stages (OpenAI, with offline rules), expected behaviour
+│   ├── investigation.py          # application state, risks, unusual behaviour, leads, evidence, defect candidates
 │   ├── browser_agent.py          # observation, replayable locators, actions, host guard, sign-in
 │   ├── deciders.py               # generate stage: heuristic (offline, seeded) and OpenAI deciders
 │   ├── oracles.py                # console, page errors, HTTP 5xx, broken links, axe, cart maths
@@ -811,7 +842,7 @@ allowed_hosts: [james-qa-shop.myshopify.com]
 auth:
   type: storefront_password
   password_env: SHOPIFY_STOREFRONT_PASSWORD   # read at runtime, never stored
-areas: [cart, discounts, navigation, accessibility, forms]
+areas: [cart, discounts, navigation, accessibility, forms, products, search, privacy, mobile]
 security_tests: passive_only     # never scan or fuzz Shopify itself
 load_tests: false
 captcha_policy: stop_and_flag    # never bypass
@@ -821,6 +852,10 @@ budgets:                         # stopping conditions for each session of the t
   short: { charters: 2, steps_per_charter: 15, minutes_per_charter: 5 }
   medium: { charters: 4, steps_per_charter: 25, minutes_per_charter: 10 }
   full: { charters: 99, steps_per_charter: 50, minutes_per_charter: 20 }
+state:                           # application state the agent observes after every step
+  cart: /cart.js
+business_rules:                  # what the agent judges behaviour against (11 rules; see the testing loop)
+  - { id: total-never-negative, rule: "A basket total is never negative.", checked_by: ["cart-math:total-not-negative"] }
 ```
 
 Profiles are validated on load: the base URL's host must be in `allowed_hosts`, and `captcha_policy` can only be `stop_and_flag`.

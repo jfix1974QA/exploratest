@@ -58,6 +58,18 @@ class StorefrontPasswordAuth(_Model):
         return v
 
 
+class BusinessRule(_Model):
+    """A rule the application must keep, in plain words, and the checks (oracle or oracle:rule) that verify it."""
+
+    id: str = Field(pattern=r"^[a-z0-9-]+$")
+    rule: str = Field(min_length=3)
+    checked_by: list[str] = []
+    """Deterministic checks for this rule; empty means only the AI evaluator judges it."""
+
+    def covers(self, oracle: str, rule: str) -> bool:
+        return any(c == oracle or c == f"{oracle}:{rule}" for c in self.checked_by)
+
+
 class Profile(_Model):
     name: str = Field(min_length=1)
     base_url: str
@@ -73,6 +85,21 @@ class Profile(_Model):
     oracles: list[str] = Field(min_length=1)
     test_data: dict[str, list[str]] = {}
     budgets: Budgets
+    state: dict[str, str] = {}
+    """Application state to observe after every step: a name and a same-site path that returns JSON (cart: /cart.js)."""
+    business_rules: list[BusinessRule] = []
+    """The business rules the agent judges behaviour against."""
+
+    @field_validator("state")
+    @classmethod
+    def _state_paths(cls, v: dict[str, str]) -> dict[str, str]:
+        if any(not p.startswith("/") or p.startswith("//") for p in v.values()):
+            raise ValueError("state paths must start with a single /")
+        return v
+
+    def rule_for(self, oracle: str, rule: str) -> BusinessRule | None:
+        """The business rule a deterministic check's finding breaks, if the profile names one."""
+        return next((r for r in self.business_rules if r.covers(oracle, rule)), None)
 
     @field_validator("base_url")
     @classmethod
