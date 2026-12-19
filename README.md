@@ -126,7 +126,7 @@ npm run desktop-shortcut -- -StartMenu   # desktop and Start menu
 npm run desktop-shortcut -- -Remove      # remove the shortcut(s)
 ```
 
-Double-click it to start Exploratest and open it in your browser. If it is already running, the shortcut just opens it again instead of starting a second copy. The app runs in a minimised window; close that window to stop it. On any platform, `npm run app` does the same from a terminal.
+Double-click it to start Exploratest and open it in **Google Chrome** (if Chrome is not installed, your default browser is used; create the shortcut with `-- -Browser default` to always use the default browser). If it is already running, the shortcut just opens it again instead of starting a second copy. The app runs in a minimised window; close that window to stop it. On any platform, `npm run app` does the same from a terminal.
 
 **Security:** listens on 127.0.0.1 only; strict Content Security Policy and no framing; state-changing requests must be same-origin JSON; evidence downloads are confined to the run folder; one run at a time. API keys and storefront passwords stay in the server's environment and never reach the browser.
 

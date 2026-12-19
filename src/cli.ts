@@ -10,8 +10,9 @@ Usage:
   exploratest explore [options]   Run exploratory sessions against a target
   exploratest harvest [options]   Turn findings into issues and regression tests (coming in v0.2)
   exploratest serve [--port 4500] Start the web app at http://127.0.0.1:4500
-  exploratest app [--port 4500] [--no-open]
+  exploratest app [--port 4500] [--browser default|chrome] [--no-open]
                                   Desktop launcher: start the web app if needed and open it in the browser
+                                  (--browser defaults to EXPLORATEST_BROWSER, else the system default)
 
 Explore options:
   --target <name>        Target profile in targets/<name>/profile.yaml (default: demo-shop)
@@ -49,10 +50,13 @@ async function main(argv: string[]): Promise<number> {
     return new Promise<number>(() => undefined); // keep serving until the process is stopped
   }
   if (command === 'app') {
-    const { values } = parseArgs({ args: rest, options: { port: { type: 'string', default: '4500' }, 'no-open': { type: 'boolean', default: false } }, strict: true });
+    const { values } = parseArgs({ args: rest, options: { port: { type: 'string', default: '4500' }, browser: { type: 'string' }, 'no-open': { type: 'boolean', default: false } }, strict: true });
     const port = Number(values.port);
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new ConfigError('--port must be a number from 1 to 65535');
-    const { probe, openBrowser } = await import('./web/launcher.ts');
+    const { probe, openBrowser: open, BROWSERS } = await import('./web/launcher.ts');
+    const browser = values.browser ?? process.env.EXPLORATEST_BROWSER ?? 'default';
+    if (!(BROWSERS as readonly string[]).includes(browser)) throw new ConfigError(`--browser must be one of: ${BROWSERS.join(', ')}`);
+    const openBrowser = (u: string) => open(u, browser as (typeof BROWSERS)[number]);
     const url = `http://127.0.0.1:${port}`;
     const state = await probe(url);
     if (state === 'other') throw new ConfigError(`Port ${port} is used by another program. Close it or start with --port <another port>.`);

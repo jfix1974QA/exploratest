@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startDemoShop } from '../../demo-shop/server.ts';
 import { packIco } from '../../scripts/make-icon.ts';
 import { isBrowserMissing } from '../../src/browser.ts';
-import { browserCommand, probe } from '../../src/web/launcher.ts';
+import { browserCommand, findChrome, probe } from '../../src/web/launcher.ts';
 import { startWebApp } from '../../src/web/server.ts';
 
 /** A port that is free right now. */
@@ -60,6 +60,17 @@ describe('browserCommand', () => {
     expect(browserCommand('http://127.0.0.1:4500', 'darwin').command).toBe('open');
     expect(browserCommand('http://127.0.0.1:4500', 'linux').command).toBe('xdg-open');
   });
+  it('opens Chrome directly when its path is known', () => {
+    const chrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+    expect(browserCommand('http://127.0.0.1:4500', 'win32', chrome)).toEqual({ command: chrome, args: ['http://127.0.0.1:4500'] });
+  });
+  it('finds Chrome in the standard install folders, or reports it missing', () => {
+    const env = { ProgramFiles: 'C:\\PF', 'ProgramFiles(x86)': 'C:\\PF86', LOCALAPPDATA: 'C:\\Users\\u\\AppData\\Local' };
+    const onlyUser = (p: string) => p.startsWith('C:\\Users');
+    expect(findChrome('win32', env, onlyUser)).toBe(join('C:\\Users\\u\\AppData\\Local', 'Google', 'Chrome', 'Application', 'chrome.exe'));
+    expect(findChrome('win32', env, () => false)).toBeUndefined();
+    expect(findChrome('darwin', {}, () => true)).toBe('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+  });
   it('refuses anything that is not a web URL', () => {
     for (const bad of ['file:///C:/Windows/system32/calc.exe', 'javascript:alert(1)', 'C:\\Windows\\notepad.exe', '']) {
       expect(() => browserCommand(bad, 'win32'), bad).toThrow(/non-web URL/);
@@ -109,6 +120,12 @@ describe('launcher', () => {
     const { code, out } = await runCli(['app', '--port', port, '--no-open']);
     expect(code).toBe(0);
     expect(out).toContain(`already running at http://127.0.0.1:${port}`);
+  });
+
+  it('app rejects an unknown browser', async () => {
+    const { code, out } = await runCli(['app', '--browser', 'netscape', '--no-open']);
+    expect(code).toBe(2);
+    expect(out).toContain('--browser must be one of: default, chrome');
   });
 
   it('app refuses a port used by another program', async () => {

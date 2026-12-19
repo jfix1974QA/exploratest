@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   The shortcut runs "node src/cli.ts app" in this project folder: it starts the Exploratest
-  web app if it is not already running and opens it in your default browser. The app runs in
+  web app if it is not already running and opens it in Google Chrome (or, with -Browser default,
+  your default browser; if Chrome is not installed it falls back to the default browser). The app runs in
   a minimised window; close that window to stop Exploratest.
 
 .EXAMPLE
@@ -15,6 +16,7 @@
 [CmdletBinding()]
 param(
   [ValidateRange(1, 65535)][int]$Port = 4500,
+  [ValidateSet('chrome', 'default')][string]$Browser = 'chrome',
   [switch]$StartMenu,
   [switch]$Remove
 )
@@ -49,11 +51,11 @@ foreach ($folder in $folders) {
   $lnk = Join-Path $folder 'Exploratest.lnk'
   $shortcut = $shell.CreateShortcut($lnk)
   $shortcut.TargetPath = $node
-  $shortcut.Arguments = "`"$cli`" app --port $Port"
+  $shortcut.Arguments = "`"$cli`" app --port $Port --browser $Browser"
   $shortcut.WorkingDirectory = $root
   $shortcut.IconLocation = "$icon,0"
   $shortcut.WindowStyle = 7  # minimised
-  $shortcut.Description = 'Start Exploratest and open it in your browser'
+  $shortcut.Description = $(if ($Browser -eq 'chrome') { 'Start Exploratest and open it in Google Chrome' } else { 'Start Exploratest and open it in your browser' })
   $shortcut.Save()
   Write-Output "Created $lnk"
 }
