@@ -10,7 +10,7 @@ import sys
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
-from pathlib import Path
+from pathlib import PureWindowsPath
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -25,7 +25,7 @@ def find_chrome(
     env = os.environ if env is None else env
     if platform == "win32":
         bases = [env.get("ProgramFiles"), env.get("ProgramFiles(x86)"), env.get("LOCALAPPDATA")]
-        candidates = [str(Path(b, "Google", "Chrome", "Application", "chrome.exe")) for b in bases if b]
+        candidates = [str(PureWindowsPath(b, "Google", "Chrome", "Application", "chrome.exe")) for b in bases if b]
     elif platform == "darwin":
         candidates = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
     else:
