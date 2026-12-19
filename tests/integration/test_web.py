@@ -495,7 +495,7 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
         page.set_viewport_size({"width": 320, "height": 800})
         assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), name
         page.set_viewport_size({"width": 1280, "height": 900})
-    page.get_by_role("link", name="← Exploratest app").click()
+    page.get_by_role("link", name="Exploratest: back to the app").click()
     expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
     assert errors == []
     context.close()

@@ -16,6 +16,7 @@ from typing import Any
 
 from .reports import STEP_COLUMNS, _date
 
+REPO_URL = "https://github.com/jfix1974QA/exploratest"
 PAGES = {
     "exploratory": "1-exploratory-execution-report.html",
     "regression": "2-regression-execution-report.html",
@@ -58,6 +59,9 @@ CSS = """:root{
   --ink:#f0efec; --ink-2:#c3c2b7; --good:#3fc93f; --critical:#f06b6b; --blocked:#f0915c; --flaky:#f2b84b;
   --s1:#6aa8f0; --bg:#121211; --card:#1a1a19; --line:#2e2e2b}}
 *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header.site{background:var(--card);border-bottom:1px solid var(--line)}
+.brand{display:block;max-width:1080px;margin:0 auto;padding:10px 16px;font-size:2.5rem;font-weight:700;line-height:1.2;color:var(--ink);text-decoration:none}
+.brand:hover{text-decoration:underline}
 main{max-width:1080px;margin:0 auto;padding:28px 16px 80px} h1{font-size:26px;margin:0 0 4px}
 h2{font-size:19px;margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:15px;margin:0}
 .sub{color:var(--ink-2);overflow-wrap:anywhere} nav{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:13px}
@@ -315,8 +319,10 @@ class _Page:
 def _layout(title: str, current: str, sub: str, body: str, back_link: str | None) -> str:
     links = [("index", "index.html", "Index")] + [(k, PAGES[k], NAV[k]) for k in PAGES]
     nav = "".join(f'<a href="{href}"{' aria-current="page"' if key == current else ""}>{escape(label)}</a>' for key, href, label in links)
-    if back_link:
-        nav = f'<a href="{escape(back_link)}">← Exploratest app</a>' + nav
+    # the app's name and logo, as in the app: back to the app there, to the project on GitHub Pages
+    home = back_link or REPO_URL
+    label = "Exploratest: back to the app" if back_link else "Exploratest on GitHub"
+    brand = f'<header class="site"><a class="brand" href="{escape(home)}" aria-label="{label}"><span aria-hidden="true">🧭</span> Exploratest</a></header>'
     return f"""<!DOCTYPE html>
 <html lang="en-GB">
 <head>
@@ -328,6 +334,7 @@ def _layout(title: str, current: str, sub: str, body: str, back_link: str | None
 </head>
 <body>
 <a class="skip" href="#content">Skip to the report</a>
+{brand}
 <main id="content">
 <h1>{escape(title)}</h1>
 <div class="sub">{sub}</div>
