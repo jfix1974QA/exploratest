@@ -66,9 +66,14 @@ def parse_start(body: Any) -> ExploreRun | RegressionRun:
 
 
 def safe_join(base: Path, relative: str) -> Path | None:
-    """The path inside base, or None if it would escape it."""
-    root = base.resolve()
-    full = (root / relative).resolve()
+    """The path inside base, or None if it would escape it or is not a valid file name (e.g. contains a null byte)."""
+    if any(c in relative for c in "\x00\r\n"):
+        return None
+    try:
+        root = base.resolve()
+        full = (root / relative).resolve()
+    except (OSError, ValueError):
+        return None
     return full if full != root and full.is_relative_to(root) else None
 
 

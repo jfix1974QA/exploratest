@@ -30,6 +30,8 @@ def test_safe_join_refuses_paths_that_escape_the_folder(tmp_path: Path) -> None:
     assert safe_join(tmp_path, "../b/secret.json") is None
     assert safe_join(tmp_path, "/etc/passwd") is None
     assert safe_join(tmp_path, "") is None
+    assert safe_join(tmp_path, "meta.json\x00.png") is None  # a null byte would raise on Linux, not return 404
+    assert safe_join(tmp_path, "log.txt\r\nX-Injected: 1") is None
 
 
 def test_start_requests_are_validated() -> None:
