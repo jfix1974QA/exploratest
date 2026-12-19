@@ -33,18 +33,31 @@ function setChildren(el, ...children) {
  */
 function selectAll(id, label, boxes, onCount) {
   const all = h('input', { type: 'checkbox', id });
-  const sync = () => {
-    const ticked = boxes.filter((b) => b.checked).length;
-    all.checked = ticked > 0 && ticked === boxes.length;
-    all.indeterminate = ticked > 0 && ticked < boxes.length;
-    onCount?.(ticked);
-  };
-  all.addEventListener('change', () => {
-    for (const b of boxes) b.checked = all.checked;
-    sync();
-  });
-  for (const b of boxes) b.addEventListener('change', sync);
+  const sync = linkSelectAll([{ master: all, boxes }], () => onCount?.(boxes.filter((b) => b.checked).length));
   return { element: h('div', { class: 'choice select-all' }, all, h('label', { for: id }, h('span', { class: 'title' }, label))), sync };
+}
+
+/**
+ * Links "select all" checkboxes to their boxes. Groups may overlap (one for everything, one per section):
+ * after any change every master is brought up to date. Returns the update function.
+ */
+function linkSelectAll(groups, onChange) {
+  const update = () => {
+    for (const { master, boxes } of groups) {
+      const ticked = boxes.filter((b) => b.checked).length;
+      master.checked = ticked > 0 && ticked === boxes.length;
+      master.indeterminate = ticked > 0 && ticked < boxes.length;
+    }
+    onChange?.();
+  };
+  for (const { master, boxes } of groups) {
+    master.addEventListener('change', () => {
+      for (const b of boxes) b.checked = master.checked;
+      update();
+    });
+  }
+  for (const b of new Set(groups.flatMap((g) => g.boxes))) b.addEventListener('change', update);
+  return update;
 }
 
 function announce(message) {
@@ -76,10 +89,14 @@ const OUTCOME = {
   failed: { label: 'Failed', icon: '✗', cls: 'status-failed' },
   flaky: { label: 'Flaky', icon: '◆', cls: 'sev-medium' },
   skipped: { label: 'Skipped', icon: '–', cls: 'outcome-skipped' },
+  'not-automated': { label: 'Not automated yet', icon: '○', cls: 'outcome-skipped' },
 };
 const outcomeBadge = (o) => h('span', { class: `badge ${OUTCOME[o]?.cls ?? ''}` }, h('span', { 'aria-hidden': 'true' }, `${OUTCOME[o]?.icon ?? ''} `), OUTCOME[o]?.label ?? o);
 const isRegression = (meta) => meta.options.kind === 'regression';
-const regressionResultText = (s) => `${s.passed} of ${s.total} passed${s.failed ? `, ${s.failed} failed` : ''}${s.flaky ? `, ${s.flaky} flaky` : ''}`;
+const regressionResultText = (s) => {
+  const ran = s.total - (s.notAutomated ?? 0);
+  return [`${s.passed} of ${ran} passed`, s.failed ? `${s.failed} failed` : '', s.flaky ? `${s.flaky} flaky` : '', s.notAutomated ? `${s.notAutomated} not automated yet` : ''].filter(Boolean).join(', ');
+};
 const severityBadge = (s) => h('span', { class: `badge ${s}` }, h('span', { 'aria-hidden': 'true' }, `${SEVERITY[s]?.icon ?? ''} `), SEVERITY[s]?.label ?? s);
 const statusBadge = (s) => h('span', { class: `badge status-${s}` }, h('span', { 'aria-hidden': 'true' }, `${STATUS[s]?.icon ?? ''} `), STATUS[s]?.label ?? s);
 const formatDate = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
@@ -275,18 +292,15 @@ async function newRunView() {
 async function regressionView() {
   const title = 'Regression pack';
   render(title, h('h1', {}, title), h('p', { role: 'status' }, 'Loading the regression pack…'));
-  let tests;
+  let sections;
   try {
-    tests = await api('/api/regression');
+    sections = await api('/api/regression');
   } catch (err) {
     return render(title, h('h1', {}, title), h('p', { class: 'notice warning', role: 'alert' }, `Could not load the regression pack: ${err.message}`));
   }
-  const intro = h(
-    'p',
-    {},
-    'Playwright tests that grow with every exploration run: each confirmed bug becomes a test that keeps it fixed. They run against the local Demo Shop, or the site in EXPLORATEST_BASE_URL when the server has it set.',
-  );
-  if (!tests.length) return render(title, h('h1', {}, title), intro, h('p', {}, 'The pack has no tests yet.'));
+  const scenarios = sections.flatMap((s) => s.scenarios);
+  const automatedCount = scenarios.filter((t) => t.automated).length;
+  if (!scenarios.length) return render(title, h('h1', {}, title), h('p', {}, 'The pack has no tests yet.'));
 
   const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
   const showError = (content) => {
@@ -294,64 +308,126 @@ async function regressionView() {
     setChildren(errorSummary, h('h2', {}, 'There is a problem'), h('ul', {}, h('li', {}, content)));
     errorSummary.focus();
   };
-  const boxes = tests.map((t) => h('input', { type: 'checkbox', name: 'test', id: `test-${t.id.replace(/[^\w-]/g, '-')}`, value: t.id, checked: !t.quarantined }));
+
+  // one checkbox per scenario; automated ones start ticked
+  const boxOf = new Map(scenarios.map((t) => [t.id, h('input', { type: 'checkbox', name: 'test', id: `test-${t.id}`, value: t.id, checked: t.automated && !t.quarantined })]));
+  const allBoxes = [...boxOf.values()];
+  const everything = h('input', { type: 'checkbox', id: 'tests-all' });
   const count = h('p', { class: 'hint count', id: 'tests-count', 'aria-live': 'polite' });
-  const all = selectAll('tests-all', `Select all ${tests.length} tests`, boxes, (n) => (count.textContent = `${n} of ${tests.length} tests selected.`));
-  const submit = h('button', { class: 'button', type: 'submit' }, 'Run selected tests');
+  const sectionParts = sections.map((s) => {
+    const boxes = s.scenarios.map((t) => boxOf.get(t.id));
+    const master = h('input', { type: 'checkbox', id: `section-all-${s.id}` });
+    const status = h('p', { class: 'hint section-count', id: `section-count-${s.id}` });
+    const details = h(
+      'details',
+      { class: 'section-tests' },
+      h('summary', {}, `Show the ${s.scenarios.length} tests in ${s.id}`),
+      h(
+        'ul',
+        { class: 'scenario-list' },
+        s.scenarios.map((t) =>
+          h(
+            'li',
+            { class: 'choice' },
+            boxOf.get(t.id),
+            h(
+              'label',
+              { for: `test-${t.id}` },
+              h('span', { class: 'title' }, `${t.number}. ${t.title}`),
+              h(
+                'span',
+                { class: 'meta' },
+                t.id,
+                ' · ',
+                t.automated ? h('span', { class: 'auto yes' }, h('span', { 'aria-hidden': 'true' }, '✓ '), 'Automated') : h('span', { class: 'auto no' }, h('span', { 'aria-hidden': 'true' }, '○ '), 'Not automated yet'),
+                t.smoke ? ' · @smoke' : '',
+                t.quarantined ? ' · quarantined' : '',
+              ),
+              t.expected ? h('span', { class: 'meta' }, `Expected result: ${t.expected}`) : null,
+            ),
+          ),
+        ),
+      ),
+    );
+    const automated = s.scenarios.filter((t) => t.automated).length;
+    const element = h(
+      'fieldset',
+      { class: 'reg-section', 'aria-describedby': `section-count-${s.id}` },
+      h('legend', {}, `${s.number}. ${s.id} – ${s.title}`, s.critical ? h('span', { class: 'badge sev-high critical' }, 'Critical') : null),
+      s.note ? h('p', { class: 'hint' }, s.note) : null,
+      h('div', { class: 'choice select-all' }, master, h('label', { for: master.id }, h('span', { class: 'title' }, `Select all ${s.scenarios.length} tests in section ${s.number}`))),
+      status,
+      details,
+    );
+    return { section: s, boxes, master, status, automated, details, element };
+  });
+
+  const update = linkSelectAll([{ master: everything, boxes: allBoxes }, ...sectionParts.map((p) => ({ master: p.master, boxes: p.boxes }))], () => {
+    const ticked = allBoxes.filter((b) => b.checked);
+    const tickedAutomated = ticked.filter((b) => scenarios.find((t) => t.id === b.value)?.automated).length;
+    count.textContent = `${ticked.length} of ${scenarios.length} tests selected (${tickedAutomated} automated).`;
+    for (const p of sectionParts) p.status.textContent = `${p.boxes.filter((b) => b.checked).length} of ${p.boxes.length} selected · ${p.automated} automated`;
+  });
+
+  const selectAutomated = h(
+    'button',
+    {
+      type: 'button',
+      class: 'button secondary',
+      onclick: () => {
+        for (const t of scenarios) boxOf.get(t.id).checked = t.automated && !t.quarantined;
+        update();
+        announce(`${automatedCount} automated tests selected.`);
+      },
+    },
+    'Select automated tests only',
+  );
+  const toggleSections = h('button', { type: 'button', class: 'button secondary', 'aria-expanded': 'false' }, 'Show all tests');
+  toggleSections.addEventListener('click', () => {
+    const open = toggleSections.getAttribute('aria-expanded') !== 'true';
+    for (const p of sectionParts) p.details.open = open;
+    toggleSections.setAttribute('aria-expanded', String(open));
+    toggleSections.textContent = open ? 'Hide all tests' : 'Show all tests';
+  });
+  const submitButton = () => h('button', { class: 'button', type: 'submit' }, 'Run selected tests');
+  const submits = [submitButton(), submitButton()];
 
   async function onSubmit(event) {
     event.preventDefault();
-    const chosen = boxes.filter((b) => b.checked).map((b) => b.value);
+    const chosen = allBoxes.filter((b) => b.checked).map((b) => b.value);
     if (!chosen.length) {
-      return showError(h('a', { href: '#tests-all', onclick: (ev) => (ev.preventDefault(), document.getElementById('tests-all').focus()) }, 'Select at least one test to run'));
+      return showError(h('a', { href: '#tests-all', onclick: (ev) => (ev.preventDefault(), everything.focus()) }, 'Select at least one test to run'));
     }
-    submit.disabled = true;
-    submit.textContent = 'Starting…';
+    for (const b of submits) (b.disabled = true), (b.textContent = 'Starting…');
     try {
       const run = await api('/api/runs', { method: 'POST', body: JSON.stringify({ kind: 'regression', tests: chosen }) });
       location.hash = `#/runs/${run.id}`;
     } catch (err) {
-      submit.disabled = false;
-      submit.textContent = 'Run selected tests';
+      for (const b of submits) (b.disabled = false), (b.textContent = 'Run selected tests');
       showError(err.message);
     }
   }
 
-  const quarantined = tests.filter((t) => t.quarantined).length;
   render(
     title,
     h('h1', {}, title),
-    intro,
+    h(
+      'p',
+      {},
+      `${scenarios.length} test scenarios in ${sections.length} sections. ${automatedCount} are automated and run against the local Demo Shop; the others are listed for coverage and are reported as “Not automated yet”, with the reason, if you run them.`,
+    ),
     errorSummary,
     h(
       'form',
-      { novalidate: true, onsubmit: onSubmit },
-      h(
-        'fieldset',
-        { 'aria-describedby': 'tests-hint' },
-        h('legend', {}, `Tests (${tests.length})`),
-        h('p', { class: 'hint', id: 'tests-hint' }, quarantined ? `Tick the tests to run. ${quarantined} quarantined (unstable) test${quarantined === 1 ? ' is' : 's are'} not ticked by default.` : 'Tick the tests to run.'),
-        all.element,
-        tests.map((t, i) =>
-          h(
-            'div',
-            { class: 'choice' },
-            boxes[i],
-            h(
-              'label',
-              { for: boxes[i].id },
-              h('span', { class: 'title' }, t.title, t.quarantined ? ' (quarantined)' : ''),
-              h('span', { class: 'meta' }, [t.suite, `${t.file}, line ${t.line}`].filter(Boolean).join(' · ')),
-              t.tags.length ? h('span', { class: 'tags' }, t.tags.map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
-            ),
-          ),
-        ),
-        count,
-      ),
-      submit,
+      { novalidate: true, onsubmit: onSubmit, 'aria-label': 'Choose regression tests' },
+      h('div', { class: 'choice select-all select-everything' }, everything, h('label', { for: 'tests-all' }, h('span', { class: 'title' }, `Select all ${scenarios.length} tests in all ${sections.length} sections`))),
+      count,
+      h('div', { class: 'actions' }, submits[0], selectAutomated, toggleSections),
+      sectionParts.map((p) => p.element),
+      h('div', { class: 'actions' }, submits[1]),
     ),
   );
-  all.sync();
+  update();
 }
 
 // ---------- Runs list ----------
@@ -473,18 +549,26 @@ async function runView(id) {
                 'table',
                 {},
                 h('caption', {}, 'Result of each selected test'),
-                h('thead', {}, h('tr', {}, ['Test', 'Result', 'Duration'].map((c) => h('th', { scope: 'col' }, c)))),
+                h('thead', {}, h('tr', {}, ['Section', 'Test', 'Result', 'Duration', 'Notes'].map((c) => h('th', { scope: 'col' }, c)))),
                 h(
                   'tbody',
                   {},
                   regression.tests.map((r) =>
-                    h('tr', {}, h('th', { scope: 'row' }, r.title, h('span', { class: 'meta' }, r.id)), h('td', {}, outcomeBadge(r.outcome)), h('td', {}, `${(r.durationMs / 1000).toFixed(1)} s`)),
+                    h(
+                      'tr',
+                      {},
+                      h('td', {}, r.section ?? ''),
+                      h('th', { scope: 'row' }, r.title, h('span', { class: 'meta' }, r.id)),
+                      h('td', {}, outcomeBadge(r.outcome)),
+                      h('td', {}, r.outcome === 'not-automated' ? '—' : `${(r.durationMs / 1000).toFixed(1)} s`),
+                      h('td', {}, r.error ? h('a', { href: `#/runs/${id}/finding/fail-${r.id}` }, 'See why it failed') : (r.reason ?? '')),
+                    ),
                   ),
                 ),
               ),
             ),
             failures.length
-              ? [h('h2', {}, 'Failures'), failures.map((r) => h('details', { class: 'finding' }, h('summary', {}, outcomeBadge(r.outcome), h('span', {}, r.title)), h('pre', {}, r.error)))]
+              ? [h('h2', {}, 'Failures'), failures.map((r) => h('details', { class: 'finding', id: `fail-${r.id}` }, h('summary', {}, outcomeBadge(r.outcome), h('span', {}, `${r.id} ${r.title}`)), h('pre', {}, r.error)))]
               : null,
           ]
         : null,

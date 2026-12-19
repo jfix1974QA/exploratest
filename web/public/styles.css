@@ -76,6 +76,16 @@ select, input[type='number'] { font: inherit; color: var(--text); background: va
 .choice label { font-weight: 400; margin: 0; }
 .choice .title { font-weight: 600; display: block; }
 .select-all { padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+.select-everything { border-bottom: 0; padding-bottom: 0; margin-bottom: 0.25rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 1.5rem; }
+.reg-section legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.reg-section .select-all { border-bottom: 0; padding-bottom: 0; margin-bottom: 0.25rem; }
+.section-count { margin-left: 2.125rem; }
+.section-tests > summary { min-height: 44px; }
+.scenario-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.auto { font-weight: 600; }
+.auto.yes { color: var(--text); }
+.auto.no { color: var(--muted); }
 .count { font-weight: 600; color: var(--text); }
 .meta { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 400; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.25rem; }

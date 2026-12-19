@@ -39,7 +39,7 @@ const exploreRunSchema = z.object({
 });
 const regressionRunSchema = z.object({
   kind: z.literal('regression'),
-  tests: z.array(z.string().regex(TEST_ID)).min(1, 'Choose at least one test').max(500),
+  tests: z.array(z.string().regex(TEST_ID)).min(1, 'Choose at least one test').max(2000),
 });
 /** A request without a kind is an exploration run (the original API). */
 export const startRunSchema = z.preprocess(
@@ -157,7 +157,7 @@ export function startWebApp(opts: WebAppOptions = {}) {
     let data = '';
     for await (const chunk of req) {
       data += chunk;
-      if (data.length > 10_000) throw new Error('Request body too large');
+      if (data.length > 100_000) throw new Error('Request body too large');
     }
     return JSON.parse(data || '{}');
   }
@@ -183,7 +183,7 @@ export function startWebApp(opts: WebAppOptions = {}) {
     if (method === 'GET' && path === '/api/targets') return json(res, 200, listTargets());
     if (method === 'GET' && path === '/api/regression') {
       try {
-        return json(res, 200, await listRegressionTests(root, env));
+        return json(res, 200, await listRegressionTests(root));
       } catch (err) {
         return fail(res, 500, (err as Error).message);
       }
@@ -217,7 +217,7 @@ export function startWebApp(opts: WebAppOptions = {}) {
       try {
         if (parsed.data.kind === 'explore') loadProfile(parsed.data.target, root, env); // validate before starting
         else {
-          const known = new Set((await listRegressionTests(root, env)).map((t) => t.id));
+          const known = new Set((await listRegressionTests(root)).flatMap((s) => s.scenarios.map((t) => t.id)));
           const unknown = parsed.data.tests.filter((id) => !known.has(id));
           if (unknown.length) return fail(res, 400, `Not in the regression pack: ${unknown.join(', ')}`);
           if (active) return fail(res, 409, 'A run is already in progress. Wait for it to finish.'); // listing takes a moment

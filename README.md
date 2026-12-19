@@ -96,7 +96,9 @@ Scripted automation only checks what someone thought to write down. **Explorator
 
 `npm run web` starts the Exploratest web app at **http://127.0.0.1:4500**. Choose a target and depth, tick the exploratory testing approaches to run (one at a time or **Select all**), follow the live log, and review each finding with its reproduction steps, screenshot and Playwright trace.
 
-The **Regression pack** page lists every Playwright test in `tests/regression` with its tags. Tick the tests you want (or **Select all**) and run them; each test's result, duration and failure message appear on the run page. Quarantined (unstable) tests are listed but not ticked by default.
+The **Regression pack** page lists **646 test scenarios in 30 numbered sections** (REG-001 Website navigation … REG-030 End-to-end business journeys), from `catalog/regression.yaml`. Tick tests one by one, a whole section with its own **Select all**, or every test with the overall **Select all**; **Select automated tests only** picks the ones that can run. Each test's result, duration and failure message appear on the run page.
+
+**131 scenarios are automated** with Playwright against the Demo Shop (navigation, homepage, catalogue, product details, basket, checkout, discounts, confirmation, stock limits, the cart API, data integrity, passive security checks, single-user response times, mobile, accessibility, SEO and end-to-end journeys). The rest need features the Demo Shop does not have (search, accounts, payments, admin, emails…) and are reported as **Not automated yet** with the reason, never as a pass. Load, stress, spike and soak testing are deliberately out of scope. With `DEMO_SHOP_BUGS=on` the pack catches all 5 planted bugs.
 
 | Start a run | Review findings and evidence |
 |---|---|
@@ -104,7 +106,7 @@ The **Regression pack** page lists every Playwright test in `tests/regression` w
 
 | Choose regression tests to run |
 |---|
-| ![Regression pack page with a checkbox for each test, its tags, and Select all](docs/screenshots/web-regression.png) |
+| ![Regression pack page: 30 numbered sections, each with its own Select all and a list of tests, plus Select all for every test](docs/screenshots/web-regression.png) |
 
 **Accessibility (WCAG 2.2 AA), verified by automated tests on every build:**
 - axe-core scans of every view report **zero violations** in both **light and dark** colour schemes
@@ -474,7 +476,9 @@ exploratest/
 ├── tests/
 │   ├── unit/                     # fast tests (config, oracles, deciders, guards, demo shop)
 │   ├── integration/              # agent benchmark and web app accessibility tests
-│   └── regression/smoke/         # regression pack (Playwright)
+│   └── regression/               # regression pack: catalogue.spec.ts builds a test per scenario
+│       └── scenarios/            # automated scenario implementations, by id
+├── catalog/regression.yaml       # the 646 regression scenarios in 30 sections
 ├── scripts/
 │   ├── update-readme.ts          # rewrites the live sections of this README
 │   ├── make-icon.ts              # builds the desktop icon from the logo
@@ -491,7 +495,7 @@ exploratest/
 | Unit | `npm run test:unit` | Config validation, planner, every oracle against real browser scenarios, deciders (including LLM fallbacks with a fake client), host guard, CAPTCHA detection, demo shop behaviour |
 | Integration: agent benchmark | `npm run test:integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, and finds **nothing** on the fixed shop (no false positives) |
 | Integration: web app | `npm run test:integration` | axe WCAG 2.2 AA scans of every view in light and dark mode, keyboard-only run from skip link to results, error summary, 320 px reflow, API security (cross-origin, path traversal, one run at a time) |
-| Regression pack | `npm run test:regression` | Smoke journeys: browse, add to cart, discounts, checkout |
+| Regression pack | `npm run test:regression` | 646 catalogue scenarios (131 automated against the Demo Shop, the rest reported as not automated yet); `@smoke` subset gates pull requests |
 
 ---
 
