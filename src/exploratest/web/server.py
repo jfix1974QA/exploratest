@@ -21,7 +21,17 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from pydantic import Field, TypeAdapter, ValidationError
 
-from ..config import CATEGORIES, ConfigError, list_targets, load_catalog, load_profile, plan_charters
+from ..config import (
+    CATEGORIES,
+    ConfigError,
+    list_targets,
+    load_catalog,
+    load_profile,
+    plan_charters,
+    target_label,
+    target_names,
+    target_of_test,
+)
 from ..models import Model
 from ..regression import list_regression_tests, run_regression
 from ..reports import build_reports, catalog_and_areas, chart_blocks, load_history, render_chart, to_json
@@ -148,7 +158,7 @@ class WebApp:
                     pack = [t.to_json() for t in list_regression_tests(self.root, self.env)]
                 except ConfigError:
                     pack = []
-                self._report = build_reports(history, charters, pack, areas)
+                self._report = build_reports(history, charters, pack, areas, target_names(self.root))
             return self._report
 
     def report_site(self) -> Path:
@@ -191,7 +201,25 @@ class WebApp:
         if active and active.meta["id"] == run_id:
             return active.meta
         file = self.runs_dir / run_id / "meta.json"
-        return json.loads(file.read_text(encoding="utf-8")) if file.is_file() else None
+        return self.with_targets(json.loads(file.read_text(encoding="utf-8"))) if file.is_file() else None
+
+    def run_targets(self, options: Mapping[str, Any]) -> list[str]:
+        """The targets a run tests: an exploration's target, or the targets of a regression run's tests."""
+        if options.get("kind") == "regression" or "tests" in options:
+            tests = options.get("tests") or [t.id for t in list_regression_tests(self.root, self.env)]
+            return sorted({t for t in map(target_of_test, tests) if t})
+        return [options["target"]] if options.get("target") else []
+
+    def with_targets(self, meta: dict[str, Any]) -> dict[str, Any]:
+        """Adds the run's targets and how they are shown (runs from before targets were recorded included)."""
+        if "targets" not in meta:
+            try:
+                meta["targets"] = self.run_targets(meta.get("options", {}))
+            except ConfigError:
+                meta["targets"] = []
+        names = target_names(self.root)
+        meta["targetLabels"] = [target_label(t, names) for t in meta["targets"]] or ["Unknown target"]
+        return meta
 
     def list_runs(self) -> list[dict[str, Any]]:
         ids = [d.name for d in self.runs_dir.iterdir() if RUN_ID.match(d.name)]
@@ -224,8 +252,10 @@ class WebApp:
     def regression_tests(self) -> list[dict[str, Any]]:
         bugs = {b["fingerprint"]: b for b in self.store.bugs()}
         out = []
+        names = target_names(self.root)
         for t in list_regression_tests(self.root, self.env):
             item = t.to_json()
+            item["targetLabel"] = target_label(target_of_test(t.id), names)
             b = bugs.get(t.fingerprint or "")
             if b:
                 item["history"] = {
@@ -272,10 +302,12 @@ class WebApp:
                 "id": run_id,
                 "status": "running",
                 "options": request.model_dump(exclude_none=True),
+                "targets": self.run_targets(request.model_dump(exclude_none=True)),
                 "trigger": trigger or {"type": "manual"},
                 "startedAt": now(),
             }
         )
+        self.with_targets(run.meta)
         self.active = run
         out = self.runs_dir / run_id
 

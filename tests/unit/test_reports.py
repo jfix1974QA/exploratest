@@ -125,8 +125,15 @@ def test_reports_count_execution_coverage_and_defect_status(runs: Path) -> None:
     history = load_history([runs])
     assert [r["id"] for r in history["explorations"]] == ["e1", "e2"]
     assert [r["id"] for r in history["regressions"]] == ["r1", "r2"]
-    report = build_reports(history, CHARTERS, [], {"demo-shop": ["cart", "accessibility", "search"]})
+    report = build_reports(history, CHARTERS, [], {"demo-shop": ["cart", "accessibility", "search"]}, {"demo-shop": "Demo Shop (local)"})
     blocks = report["reports"]
+    # every run, defect and test case names its target
+    demo = "Demo Shop (local) · demo-shop"
+    assert report["targets"] == [demo]
+    runs_table = next(b for b in blocks["regression"] if b["type"] == "table" and b["caption"] == "Every regression run")
+    assert runs_table["columns"][2] == "Target" and {r[2] for r in runs_table["rows"]} == {demo}
+    assert all(f"Target: {demo}" in b["meta"] for b in blocks["scenarios"] if b["type"] == "record")
+    assert all(["Target", demo] in b["fields"] for b in blocks["defects"] if b["type"] == "record")
 
     def kpi(key: str, label: str) -> str:
         return next(i["value"] for b in blocks[key] if b["type"] == "kpis" for i in b["items"] if i["label"] == label)

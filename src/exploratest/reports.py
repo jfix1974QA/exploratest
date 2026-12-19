@@ -29,6 +29,24 @@ from typing import Any
 
 from . import charts
 from .charts import Series
+from .config import target_label, target_names, target_of_test
+
+_TARGET_NAMES: dict[str, str] = {}
+"""Target display names for the report being built (set by build_reports)."""
+
+
+def _target(target: str | None) -> str:
+    """A target as every report shows it: "Shopify QA store · shopify-store" or "Demo Shop (local) · demo-shop"."""
+    return target_label(target, _TARGET_NAMES)
+
+
+def run_targets(run: Mapping[str, Any]) -> str:
+    """The target(s) of an exploration or regression run, as shown in the reports."""
+    if run.get("target"):
+        return _target(run["target"])
+    found = sorted({t for t in (target_of_test(x["id"]) for x in run.get("tests", [])) if t})
+    return ", ".join(map(_target, found)) or "Unknown target"
+
 
 REPORTS = {
     "exploratory": "Exploratory automation execution report",
@@ -401,8 +419,14 @@ def build_reports(
     catalog: list[dict[str, Any]],
     pack_tests: list[dict[str, Any]],
     target_areas: Mapping[str, list[str]] | None = None,
+    target_names: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """The four reports, as titled lists of blocks. catalog: charters (id, title, area); pack_tests: the regression pack now."""
+    """
+    The four reports, as titled lists of blocks. catalog: charters (id, title, area); pack_tests: the regression pack now;
+    target_names: each target's display name (config.target_names), so every run and defect names its target.
+    """
+    _TARGET_NAMES.clear()
+    _TARGET_NAMES.update(target_names or {})
     charters = {c["id"]: c for c in catalog}
     pack = {t["fingerprint"]: t for t in pack_tests if t.get("fingerprint")}
     explorations, regressions = history["explorations"], history["regressions"]
@@ -411,6 +435,7 @@ def build_reports(
     return {
         "generatedAt": generated,
         "sources": {"explorations": len(explorations), "regressions": len(regressions)},
+        "targets": sorted({run_targets(r) for r in explorations + regressions}),
         "reports": {
             "exploratory": _exploratory(explorations, charters, target_areas or {}),
             "regression": _regression(regressions, defects, pack_tests),
@@ -608,7 +633,7 @@ def _exploratory(
                 [
                     _run_link(r["id"]),
                     _date(r["startedAt"]),
-                    r["target"],
+                    _target(r["target"]),
                     r["mode"],
                     r["decider"],
                     f"{c['passed']} / {c['failed']}" + (f" ({c['error']} errors)" if c["error"] else ""),
@@ -752,7 +777,7 @@ def _exploratory(
             ["Targets", "Runs", "Tooling", "Browser"],
             [
                 [
-                    ", ".join(targets) or "—",
+                    ", ".join(map(_target, targets)) or "—",
                     f"{len(runs)} run(s): depth {', '.join(sorted({r['mode'] for r in runs if r.get('mode')})) or '—'}; "
                     f"decision maker {', '.join(sorted({r['decider'] for r in runs if r.get('decider')})) or '—'}",
                     "Python, Playwright, LangGraph, OpenAI API (offline: seeded heuristics), pytest, SQLite, Allure",
@@ -830,6 +855,7 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
             status = "Guarded"
         return [
             d["id"],
+            _target(d["target"]),
             d["title"],
             SEVERITY_NAME.get(d["severity"], d["severity"]),
             {"text": d["regressionTest"], "file": d["regressionTest"]} if d["regressionTest"] else "None",
@@ -979,11 +1005,12 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
         ),
         _table(
             "Every regression run",
-            ["Run", "Started", "Tests", "Passed", "Failed", "Flaky", "Skipped", "Pass rate"],
+            ["Run", "Started", "Target", "Tests", "Passed", "Failed", "Flaky", "Skipped", "Pass rate"],
             [
                 [
                     _run_link(r["id"]),
                     _date(r["startedAt"]),
+                    run_targets(r),
                     x.get("total", 0),
                     x.get("passed", 0),
                     x.get("failed", 0),
@@ -1010,7 +1037,7 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
         ),
         _table(
             "Defect traceability table",
-            ["Defect", "Summary", "Severity", "Bug test", "Bug test result", "Tests around it", "Status"],
+            ["Defect", "Target", "Summary", "Severity", "Bug test", "Bug test result", "Tests around it", "Status"],
             [trace(d) for d in deterministic],
             collapsed=True,
         ),
@@ -1062,9 +1089,10 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
         _h("Environment"),
         _table(
             "Environment",
-            ["Pack", "Runs", "Tooling", "Browser"],
+            ["Targets", "Pack", "Runs", "Tooling", "Browser"],
             [
                 [
+                    ", ".join(sorted({run_targets(r) for r in runs})) or "—",
                     "tests/regression/found/<target>/ (one file per bug, one around it)",
                     f"{len(runs)} run(s), latest {_date(latest['startedAt']) if latest else '—'}",
                     "pytest, Playwright, allure-pytest, SQLite history",
@@ -1252,12 +1280,13 @@ def _scenarios(
                 "title": f"{cid}: verify that “{d['title']}” does not come back",
                 "badges": [[names.get(outcome, outcome), outcome]],
                 "meta": [
+                    f"Target: {_target(d['target'])}",
                     f"{PRIORITY.get(d['severity'], '—')} · @bug @{d['target']} @{d['severity']} @{d['oracle']} · {d['regressionTest']}",
                     f"Defect {d['id']} · precondition: start on {_path(d['steps'][0]['page'] if d['steps'] else d['url'])}, signed in to the storefront if it needs a password",
                 ],
                 "fields": [
                     ["Script", {"text": d["regressionTest"], "file": d["regressionTest"]}],
-                    ["Target", d["target"]],
+                    ["Target", _target(d["target"])],
                     ["Defect", d["id"]],
                     [
                         "Latest result",
@@ -1295,6 +1324,7 @@ def _scenarios(
                     "title": f"{case['id']}: {c['title']}",
                     "badges": [[names.get(case["result"], case["result"]), case["result"]]],
                     "meta": [
+                        f"Target: {_target(run['target'])}",
                         f"{c.get('category', '—')} · @{c.get('area', '—')} · technique: {c.get('technique', '—')}",
                         f"Run {run['id']} · {s['steps']} steps ({s['verdicts'].get('unexpected', 0)} unexpected) · stopped because: {s['stopReason'] or s['status']}",
                     ],
@@ -1528,10 +1558,11 @@ def _defect_summary(
         ),
         _table(
             "Defect register",
-            ["ID", "Title", "Severity", "Priority", "Area", "Found by", "Status"],
+            ["ID", "Target", "Title", "Severity", "Priority", "Area", "Found by", "Status"],
             [
                 [
                     {"text": d["id"], "anchor": d["id"].lower()},
+                    _target(d["target"]),
                     d["title"],
                     SEVERITY_NAME.get(d["severity"], d["severity"]),
                     PRIORITY.get(d["severity"], "—"),
@@ -1565,6 +1596,7 @@ def _defect_summary(
                     [d["status"], status_tone],
                 ],
                 "fields": [
+                    ["Target", _target(d["target"])],
                     ["Severity", SEVERITY_NAME.get(d["severity"], d["severity"])],
                     ["Priority (suggested)", PRIORITY.get(d["severity"], "—")],
                     ["Status", d["status"]],
@@ -1574,7 +1606,7 @@ def _defect_summary(
                         "Detected by",
                         f"{CHECK_NAME.get(d['oracle'], d['oracle'])} ({'deterministic check' if d['deterministic'] else 'AI judgement, needs review'}), charter {d.get('charterId')}",
                     ],
-                    ["Environment", f"Target {d['target']}, page {_path(d['url'])}, Chromium (Playwright), desktop viewport"],
+                    ["Environment", f"Page {_path(d['url'])} of {_target(d['target'])}, Chromium (Playwright), desktop viewport"],
                     ["First found", f"{_date(d['firstSeenAt'])} in run {d['firstSeenRun']}"],
                     ["Last found", f"{_date(d['lastSeenAt'])} in run {d['lastSeenRun']} ({d['timesSeen']} run(s) in total)"],
                     [
@@ -1874,7 +1906,7 @@ def generate(run_paths: list[Path], out: Path, root: Path, env: Mapping[str, str
         pack = [t.to_json() for t in list_regression_tests(root, env)]
     except Exception:  # noqa: BLE001 - reports still work without the live pack listing
         pack = []
-    report = build_reports(history, charters, pack, areas)
+    report = build_reports(history, charters, pack, areas, target_names(root))
     from .harvest import regression_pack_dir
 
     written = write_markdown(report, out, regression_pack_dir(root, env))

@@ -95,6 +95,8 @@ const historyText = (b) =>
     .filter(Boolean)
     .join(' · ');
 const bugId = (title) => /^\[(fp-[0-9a-f]{8})\]/.exec(title)?.[1];
+/** The target(s) a run tested, such as "Shopify QA store · shopify-store" or "Demo Shop (local) · demo-shop". */
+const targetText = (meta) => (meta.targetLabels ?? [meta.options?.target ?? 'Unknown target']).join(', ');
 const bugTitle = (title) => title.replace(/^\[fp-[0-9a-f]{8}\]\s*/, '');
 const severityOf = (tags) => tags.map((t) => `${t}`.replace(/^@/, '')).find((t) => SEVERITY[t]);
 const regressionResultText = (s) => `${s.passed} of ${s.total} passed${s.failed ? `, ${s.failed} failed` : ''}${s.flaky ? `, ${s.flaky} flaky` : ''}`;
@@ -383,7 +385,7 @@ async function regressionView() {
                 'span',
                 { class: 'meta' },
                 severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null,
-                [bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite, t.file].filter(Boolean).join(' · '),
+                [`Target: ${t.targetLabel}`, bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite, t.file].filter(Boolean).join(' · '),
               ),
               t.history ? h('span', { class: 'meta history' }, historyText(t.history)) : null,
               t.tags.length ? h('span', { class: 'tags' }, t.tags.filter((tag) => !tag.startsWith('sev-')).map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
@@ -445,7 +447,9 @@ async function schedulesView() {
   const lastRun = (s) =>
     !s.lastRunAt
       ? 'Not yet'
-      : [s.lastRunId ? h('a', { href: `#/runs/${s.lastRunId}` }, formatDate(s.lastRunAt)) : formatDate(s.lastRunAt), h('span', { class: 'meta' }, s.lastStatus ?? '')];
+      : s.lastRunId
+        ? h('a', { href: `#/runs/${s.lastRunId}` }, formatDate(s.lastRunAt))
+        : formatDate(s.lastRunAt);
 
   render(
     title,
@@ -780,7 +784,7 @@ async function runsView() {
               {},
               h('th', { scope: 'row' }, h('a', { href: `#/runs/${r.id}` }, r.id)),
               h('td', {}, isRegression(r) ? 'Regression pack' : 'Exploration'),
-              h('td', {}, r.options.target ?? 'Demo Shop'),
+              h('td', {}, targetText(r)),
               h('td', {}, r.options.mode ?? '—'),
               h('td', {}, statusBadge(r.status)),
               h('td', {}, !r.summary ? '—' : isRegression(r) ? regressionResultText(r.summary) : `${r.summary.findings} finding${r.summary.findings === 1 ? '' : 's'}`),
@@ -889,6 +893,8 @@ async function runView(id) {
         { class: 'summary' },
         h('dt', {}, 'Type'),
         h('dd', {}, 'Regression pack'),
+        h('dt', {}, 'Target'),
+        h('dd', {}, targetText(meta)),
         h('dt', {}, 'Status'),
         h('dd', { id: 'run-status' }, statusBadge(meta.status)),
         h('dt', {}, 'Started by'),
@@ -941,7 +947,7 @@ async function runView(id) {
       h('dt', {}, 'Started by'),
       h('dd', {}, startedBy(meta)),
       h('dt', {}, 'Target'),
-      h('dd', {}, meta.options.target),
+      h('dd', {}, targetText(meta)),
       h('dt', {}, 'Depth'),
       h('dd', {}, meta.options.mode),
       h('dt', {}, 'Decision maker'),

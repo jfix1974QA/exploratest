@@ -358,8 +358,7 @@ def write_site(report: dict[str, Any], out: Path, back_link: str | None = None, 
     # copies of the regression test scripts, by file name (the pack's files are found/<target>/test_x.py)
     scripts = {f.name: f"scripts/{f.name}" for f in (out / "scripts").glob("*.py")} if (out / "scripts").is_dir() else {}
     page = _Page(out, scripts)
-    env = next((b for b in report["reports"]["exploratory"] if b["type"] == "table" and b["caption"] == "Environment"), None)
-    targets = str(env["rows"][0][0]) if env and env["rows"] else "No target yet"
+    targets = ", ".join(report.get("targets") or []) or "No runs yet"
     sub = (
         f"Targets: {escape(targets)} · generated {escape(_date(report['generatedAt']))} UTC · "
         f"{report['sources']['explorations']} exploration run(s), {report['sources']['regressions']} regression run(s)"

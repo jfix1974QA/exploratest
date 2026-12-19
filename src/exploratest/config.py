@@ -211,6 +211,32 @@ def list_targets(root: Path | str = ".") -> list[str]:
     return sorted(p.name for p in base.iterdir() if (p / "profile.yaml").is_file() and _TARGET.match(p.name))
 
 
+def target_names(root: Path | str = ".") -> dict[str, str]:
+    """Each target's display name from its profile, such as "Demo Shop (local)" (no secrets are read)."""
+    names: dict[str, str] = {}
+    for target in list_targets(root) if (Path(root) / "targets").is_dir() else []:
+        try:
+            data = yaml.safe_load((Path(root) / "targets" / target / "profile.yaml").read_text(encoding="utf-8")) or {}
+            names[target] = str(data.get("name") or target)
+        except (OSError, yaml.YAMLError):
+            names[target] = target
+    return names
+
+
+def target_label(target: str | None, names: Mapping[str, str]) -> str:
+    """How a run's target is shown everywhere: its name and id, such as "Shopify QA store · shopify-store"."""
+    if not target:
+        return "Unknown target"
+    name = names.get(target)
+    return f"{name} · {target}" if name and name != target else target
+
+
+def target_of_test(test_id: str) -> str | None:
+    """The target a regression test belongs to, from its path: found/<target>/test_x.py::test_x."""
+    parts = test_id.split("::")[0].split("/")
+    return parts[1] if len(parts) >= 3 and parts[0] == "found" else None
+
+
 def load_catalog(root: Path | str = ".") -> tuple[list[Charter], InputSets]:
     charters_file = Path(root) / "catalog" / "charters.yaml"
     inputs_file = Path(root) / "catalog" / "inputs.yaml"
