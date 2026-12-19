@@ -3,44 +3,44 @@
 <desc id="d">The ten longest sessions, across all runs.</desc>
 <rect width="720" height="366" rx="8" fill="#ffffff"/>
 <text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Slowest 10 sessions (seconds)</text>
-<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">1. Cart quantity boundaries</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">15. API/UI consistency</text>
 <line x1="250" x2="250" y1="52" y2="72" stroke="#c2c2c2" stroke-width="1"/>
 <path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#257de0"/>
-<text x="658.0" y="66" font-size="12" fill="#191919">18.9</text>
-<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">14. Session expiry</text>
+<text x="658.0" y="66" font-size="12" fill="#191919">19.2</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">12. Price calculation integrity</text>
 <line x1="250" x2="250" y1="82" y2="102" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,83.0 H603.7 Q607.7,83.0 607.7,87.0 V97.0 Q607.7,101.0 603.7,101.0 H250.0 Z" fill="#257de0"/>
-<text x="615.7" y="96" font-size="12" fill="#191919">16.9</text>
-<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">12. Price calculation integrity</text>
+<path d="M250.0,83.0 H618.9 Q622.9,83.0 622.9,87.0 V97.0 Q622.9,101.0 618.9,101.0 H250.0 Z" fill="#257de0"/>
+<text x="630.9" y="96" font-size="12" fill="#191919">17.9</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">2. Discount code lifecycle</text>
 <line x1="250" x2="250" y1="112" y2="132" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,113.0 H591.0 Q595.0,113.0 595.0,117.0 V127.0 Q595.0,131.0 591.0,131.0 H250.0 Z" fill="#257de0"/>
-<text x="603.0" y="126" font-size="12" fill="#191919">16.3</text>
-<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">7. Basket persistence</text>
+<path d="M250.0,113.0 H600.2 Q604.2,113.0 604.2,117.0 V127.0 Q604.2,131.0 600.2,131.0 H250.0 Z" fill="#257de0"/>
+<text x="612.2" y="126" font-size="12" fill="#191919">17</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">9. Stock race conditions</text>
 <line x1="250" x2="250" y1="142" y2="162" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,143.0 H584.6 Q588.6,143.0 588.6,147.0 V157.0 Q588.6,161.0 584.6,161.0 H250.0 Z" fill="#257de0"/>
-<text x="596.6" y="156" font-size="12" fill="#191919">16</text>
-<text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">2. Discount code lifecycle</text>
+<path d="M250.0,143.0 H598.1 Q602.1,143.0 602.1,147.0 V157.0 Q602.1,161.0 598.1,161.0 H250.0 Z" fill="#257de0"/>
+<text x="610.1" y="156" font-size="12" fill="#191919">16.9</text>
+<text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">16. Error recovery</text>
 <line x1="250" x2="250" y1="172" y2="192" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,173.0 H567.7 Q571.7,173.0 571.7,177.0 V187.0 Q571.7,191.0 567.7,191.0 H250.0 Z" fill="#257de0"/>
-<text x="579.7" y="186" font-size="12" fill="#191919">15.2</text>
-<text x="240" y="216" font-size="12" text-anchor="end" fill="#191919">9. Stock race conditions</text>
+<path d="M250.0,173.0 H587.7 Q591.7,173.0 591.7,177.0 V187.0 Q591.7,191.0 587.7,191.0 H250.0 Z" fill="#257de0"/>
+<text x="599.7" y="186" font-size="12" fill="#191919">16.4</text>
+<text x="240" y="216" font-size="12" text-anchor="end" fill="#191919">1. Cart quantity boundaries</text>
 <line x1="250" x2="250" y1="202" y2="222" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,203.0 H546.5 Q550.5,203.0 550.5,207.0 V217.0 Q550.5,221.0 546.5,221.0 H250.0 Z" fill="#257de0"/>
-<text x="558.5" y="216" font-size="12" fill="#191919">14.2</text>
-<text x="240" y="246" font-size="12" text-anchor="end" fill="#191919">5. Accessibility sweep</text>
+<path d="M250.0,203.0 H568.9 Q572.9,203.0 572.9,207.0 V217.0 Q572.9,221.0 568.9,221.0 H250.0 Z" fill="#257de0"/>
+<text x="580.9" y="216" font-size="12" fill="#191919">15.5</text>
+<text x="240" y="246" font-size="12" text-anchor="end" fill="#191919">7. Basket persistence</text>
 <line x1="250" x2="250" y1="232" y2="252" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,233.0 H535.9 Q539.9,233.0 539.9,237.0 V247.0 Q539.9,251.0 535.9,251.0 H250.0 Z" fill="#257de0"/>
-<text x="547.9" y="246" font-size="12" fill="#191919">13.7</text>
-<text x="240" y="276" font-size="12" text-anchor="end" fill="#191919">8. Multiple browser sessions</text>
+<path d="M250.0,233.0 H566.8 Q570.8,233.0 570.8,237.0 V247.0 Q570.8,251.0 566.8,251.0 H250.0 Z" fill="#257de0"/>
+<text x="578.8" y="246" font-size="12" fill="#191919">15.4</text>
+<text x="240" y="276" font-size="12" text-anchor="end" fill="#191919">5. Accessibility sweep</text>
 <line x1="250" x2="250" y1="262" y2="282" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,263.0 H535.9 Q539.9,263.0 539.9,267.0 V277.0 Q539.9,281.0 535.9,281.0 H250.0 Z" fill="#257de0"/>
-<text x="547.9" y="276" font-size="12" fill="#191919">13.7</text>
-<text x="240" y="306" font-size="12" text-anchor="end" fill="#191919">16. Error recovery</text>
+<path d="M250.0,263.0 H562.7 Q566.7,263.0 566.7,267.0 V277.0 Q566.7,281.0 562.7,281.0 H250.0 Z" fill="#257de0"/>
+<text x="574.7" y="276" font-size="12" fill="#191919">15.2</text>
+<text x="240" y="306" font-size="12" text-anchor="end" fill="#191919">8. Multiple browser sessions</text>
 <line x1="250" x2="250" y1="292" y2="312" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,293.0 H533.8 Q537.8,293.0 537.8,297.0 V307.0 Q537.8,311.0 533.8,311.0 H250.0 Z" fill="#257de0"/>
-<text x="545.8" y="306" font-size="12" fill="#191919">13.6</text>
-<text x="240" y="336" font-size="12" text-anchor="end" fill="#191919">20. Duplicate order prevention</text>
+<path d="M250.0,293.0 H550.2 Q554.2,293.0 554.2,297.0 V307.0 Q554.2,311.0 550.2,311.0 H250.0 Z" fill="#257de0"/>
+<text x="562.2" y="306" font-size="12" fill="#191919">14.6</text>
+<text x="240" y="336" font-size="12" text-anchor="end" fill="#191919">4. Landmark tour of every page</text>
 <line x1="250" x2="250" y1="322" y2="342" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,323.0 H523.2 Q527.2,323.0 527.2,327.0 V337.0 Q527.2,341.0 523.2,341.0 H250.0 Z" fill="#257de0"/>
-<text x="535.2" y="336" font-size="12" fill="#191919">13.1</text>
+<path d="M250.0,323.0 H548.1 Q552.1,323.0 552.1,327.0 V337.0 Q552.1,341.0 548.1,341.0 H250.0 Z" fill="#257de0"/>
+<text x="560.1" y="336" font-size="12" fill="#191919">14.5</text>
 </svg>

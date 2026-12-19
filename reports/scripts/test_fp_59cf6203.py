@@ -19,7 +19,7 @@ BUG = Bug(
     start='/',
     charter='accessibility-sweep',
     run='demo-explore-3',
-    found_at='2026-12-19T13:18:08+00:00',
+    found_at='2026-12-19T13:48:33+00:00',
 )
 
 

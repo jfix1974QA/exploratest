@@ -84,6 +84,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow-wrap:an
 .shots img{width:100%;border:1px solid var(--line);border-radius:6px} figcaption{font-size:12px;color:var(--ink-2)}
 ol,ul{padding-left:20px;margin:6px 0} li{margin:2px 0} .muted{color:var(--ink-2);font-size:12px;margin:4px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
+table.steps th:first-child,table.steps td:first-child{width:3em} table.steps td{font-size:13px}
 .act{font-size:12px} .act .ok{color:var(--good)} .act .ko{color:var(--critical)} .act .unclear{color:var(--flaky)}
 a{color:var(--s1)} details{margin:8px 0} details>summary{cursor:pointer;font-weight:600}
 .verdict{border-top:0;margin-top:20px} .skip{position:absolute;left:-9999px} .skip:focus{left:16px;top:8px}
@@ -213,20 +214,20 @@ class _Page:
             rows = steps["rows"]
             if "Mission" in fields:
                 out.append(f"<p><b>Mission:</b> {self.cell(fields['Mission'])}</p>")
-            expected = list(dict.fromkeys(r[3] for r in rows if r[3] and r[3] != "—"))
-            if rows and str(rows[-1][1]).startswith("Check:"):  # a regression script: what it verifies is its final check
-                expected = [rows[-1][3], "Every step can be done as recorded."]
-            out.append(
-                '<div class="grid2"><div><b>Test steps</b><ol>'
-                + "".join(f"<li>{escape(str(r[1]))}</li>" for r in rows)
-                + "</ol></div><div><b>Expected result</b><ul>"
-                + "".join(f"<li>{escape(e)}</li>" for e in expected[:8])
-                + (
-                    f'<li class="muted">And {len(expected) - 8} more: see "Steps executed in this run" below</li>'
-                    if len(expected) > 8
-                    else ""
+            # one row per step, like a spreadsheet: the step, what should happen, and what did
+            verdicts = {"As expected": "Passed", "Unexpected": "Failed", "Unclear": "Unclear"}
+            grid = []
+            for r in rows:
+                verdict = next((v for k, v in verdicts.items() if str(r[5]).startswith(k)), "Not evaluated")
+                grid.append(
+                    f'<tr><td class="num">{escape(str(r[0]))}</td><td>{escape(str(r[1]))}</td>'
+                    f"<td>{escape(str(r[3]))}</td><td>{escape(str(r[4]))}</td><td>{_badge(verdict, _tone(verdict))}</td></tr>"
                 )
-                + "</ul></div></div>"
+            out.append(
+                f'<table class="steps"><caption>Test steps and expected results ({len(rows)})</caption><thead><tr>'
+                '<th scope="col">#</th><th scope="col">Test step</th><th scope="col">Expected result</th>'
+                '<th scope="col">Actual result</th><th scope="col">Result</th></tr></thead>'
+                f"<tbody>{''.join(grid)}</tbody></table>"
             )
             marks = {"As expected": ("ok", "✓"), "Unexpected": ("ko", "✗"), "Unclear": ("unclear", "?")}
             items = []
@@ -234,7 +235,7 @@ class _Page:
                 cls, mark = next((v for k, v in marks.items() if str(r[5]).startswith(k)), ("muted", "·"))
                 items.append(f'<li><span class="{cls}">{mark}</span> {self.cell(r[2])} <span class="muted">{escape(str(r[4]))}</span></li>')
             out.append(
-                f'<details><summary>Steps executed in this run ({len(rows)})</summary><ol class="act">{"".join(items)}</ol></details>'
+                f'<details><summary>Playwright code run for each step ({len(rows)})</summary><ol class="act">{"".join(items)}</ol></details>'
             )
             if b.get("actual"):
                 out.append(f"<p><b>Actual result:</b> {escape(b['actual'])}</p>")

@@ -203,7 +203,11 @@ def test_html_report_pages_in_the_qa_reports_layout(runs: Path, tmp_path: Path) 
     assert 'id="def-0000abcd"' in defects.lower() and 'class="badge sev-High"' in defects
     assert 'src="evidence/fp-0000abcd.png"' in defects and "Acceptance criteria for closure" in defects
     scenarios = (out / PAGES["scenarios"]).read_text(encoding="utf-8")
-    assert "Steps executed in this run" in scenarios and "<b>Actual result:</b>" in scenarios
+    assert (
+        "Test steps and expected results" in scenarios
+        and "Playwright code run for each step" in scenarios
+        and "<b>Actual result:</b>" in scenarios
+    )
     assert 'href="scripts/test_fp_0000abcd.py"' in (out / PAGES["regression"]).read_text(encoding="utf-8")
 
 

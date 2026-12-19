@@ -31,6 +31,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow-wrap:an
 .shots img{width:100%;border:1px solid var(--line);border-radius:6px} figcaption{font-size:12px;color:var(--ink-2)}
 ol,ul{padding-left:20px;margin:6px 0} li{margin:2px 0} .muted{color:var(--ink-2);font-size:12px;margin:4px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
+table.steps th:first-child,table.steps td:first-child{width:3em} table.steps td{font-size:13px}
 .act{font-size:12px} .act .ok{color:var(--good)} .act .ko{color:var(--critical)} .act .unclear{color:var(--flaky)}
 a{color:var(--s1)} details{margin:8px 0} details>summary{cursor:pointer;font-weight:600}
 .verdict{border-top:0;margin-top:20px} .skip{position:absolute;left:-9999px} .skip:focus{left:16px;top:8px}
