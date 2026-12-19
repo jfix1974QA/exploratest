@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="130" viewBox="0 0 720 130" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Test step results: actual compared with expected</title>
+<desc id="d">How every executed step&#x27;s actual behaviour compared with its expected behaviour.</desc>
+<rect width="720" height="130" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Test step results: actual compared with expected</text>
+<rect x="20.0" y="48" width="651.3" height="28" rx="4" fill="#0aac23"/>
+<text x="28.0" y="66" font-size="12" font-weight="600" fill="#ffffff">96%</text>
+<rect x="673.3" y="48" width="16.2" height="28" rx="4" fill="#dc3c3d"/>
+<rect x="691.5" y="48" width="8.5" height="28" rx="4" fill="#fbb315"/>
+<rect x="20" y="95" width="10" height="10" rx="2" fill="#0aac23"/>
+<text x="35" y="104" font-size="12" fill="#666666">As expected: 538</text>
+<rect x="169" y="95" width="10" height="10" rx="2" fill="#dc3c3d"/>
+<text x="184" y="104" font-size="12" fill="#666666">Unexpected: 15</text>
+<rect x="304" y="95" width="10" height="10" rx="2" fill="#fbb315"/>
+<text x="319" y="104" font-size="12" fill="#666666">Unclear: 7</text>
+<rect x="411" y="95" width="10" height="10" rx="2" fill="#9c9c9c"/>
+<text x="426" y="104" font-size="12" fill="#666666">Not evaluated: 0</text>
+</svg>

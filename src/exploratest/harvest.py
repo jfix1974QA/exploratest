@@ -120,7 +120,7 @@ BUG = Bug(
 
 @pytest.mark.bug(fingerprint={json.dumps(bug["fingerprint"])}, severity={json.dumps(bug["severity"])}, oracle={json.dumps(bug["oracle"])}, target={json.dumps(target)})
 def {name}() -> None:
-    with bug_replay(BUG) as page:
+    with bug_replay(BUG){" as page" if finding.steps else ""}:
 {body}
 '''
 

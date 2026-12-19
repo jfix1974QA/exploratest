@@ -429,3 +429,42 @@ def test_schedules_can_be_added_from_an_accessible_form(app: RunningApp, browser
     page.get_by_role("button", name=re.compile(f"^Delete Pack twice a day \\({scheme}\\)")).click()
     expect(page.get_by_text("No schedules yet.")).to_be_visible()
     context.close()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, browser: Browser, state: SimpleNamespace, scheme: str) -> None:
+    assert state.finished_run_id
+    wait_for_idle(app)
+    status, _, data = request(app, "/api/reports")
+    assert status == 200 and set(data["reports"]) == {"exploratory", "regression", "scenarios", "defects"}
+    assert data["sources"]["explorations"] >= 1
+    charts = [b for blocks in data["reports"].values() for b in blocks if b["type"] == "chart"]
+    status, headers, _ = request(app, f"/api/reports/charts/{charts[0]['name']}-{scheme}.svg")
+    assert status == 200 and headers["content-type"].startswith("image/svg+xml")
+    assert request(app, "/api/reports/charts/no-such-chart-light.svg")[0] == 404
+
+    context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
+    page = context.new_page()
+    page.goto(f"{app.url}/#/reports")
+    expect(page.get_by_role("link", name="Defect and QA summary", exact=True)).to_be_visible()
+    expect(page.get_by_text("QA verdict:")).to_be_visible()
+    expect_accessible(page, "reports index")
+    for key, name in [
+        ("exploratory", "Exploratory automation execution report"),
+        ("regression", "Regression automation execution report"),
+        ("scenarios", "Test scripts and scenarios"),
+        ("defects", "Defect and QA summary"),
+    ]:
+        page.goto(f"{app.url}/#/reports/{key}")
+        expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
+        page.locator(".report-chart img").first.wait_for()
+        page.wait_for_function("() => [...document.querySelectorAll('.report-chart img')].every((i) => i.complete && i.naturalWidth > 0)")
+        page.locator(".report-chart summary").first.click()  # each chart's data as a table
+        expect(page.locator(".report-chart details[open]").get_by_text(re.compile(r"Show the data"))).to_be_visible()
+        expect_accessible(page, f"{key} report")
+        if scheme == "light" and key == "defects":
+            page.screenshot(path=SCREENSHOTS / "web-reports.png", full_page=False)
+        page.set_viewport_size({"width": 320, "height": 800})
+        assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), key
+        page.set_viewport_size({"width": 1280, "height": 900})
+    context.close()

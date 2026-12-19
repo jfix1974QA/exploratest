@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="186" viewBox="0 0 720 186" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Defects by severity</title>
+<desc id="d">Number of defects at each severity, from critical to low.</desc>
+<rect width="720" height="186" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Defects by severity</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">Critical</text>
+<line x1="250" x2="250" y1="52" y2="72" stroke="#c2c2c2" stroke-width="1"/>
+<text x="258.0" y="66" font-size="12" fill="#191919">0</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">High</text>
+<line x1="250" x2="250" y1="82" y2="102" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,83.0 H646.0 Q650.0,83.0 650.0,87.0 V97.0 Q650.0,101.0 646.0,101.0 H250.0 Z" fill="#257de0"/>
+<text x="658.0" y="96" font-size="12" fill="#191919">4</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">Medium</text>
+<line x1="250" x2="250" y1="112" y2="132" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,113.0 H446.0 Q450.0,113.0 450.0,117.0 V127.0 Q450.0,131.0 446.0,131.0 H250.0 Z" fill="#257de0"/>
+<text x="458.0" y="126" font-size="12" fill="#191919">2</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">Low</text>
+<line x1="250" x2="250" y1="142" y2="162" stroke="#c2c2c2" stroke-width="1"/>
+<text x="258.0" y="156" font-size="12" fill="#191919">0</text>
+</svg>

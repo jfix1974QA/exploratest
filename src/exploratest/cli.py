@@ -64,6 +64,16 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("tests", nargs="*", help="Test ids to run (default: every test not quarantined)")
     r.add_argument("--out", default="exploratest-regression", help="Output folder (default: exploratest-regression)")
 
+    rep = sub.add_parser(
+        "report",
+        help="Write the QA reports (exploratory and regression execution, test scenarios, defect and QA summary) as Markdown with charts",
+    )
+    rep.add_argument(
+        "runs", nargs="*", default=["exploratest-runs", "exploratest-out", "exploratest-regression"],
+        help="Run folders, or folders of runs, to report on (default: the web app's runs and the CLI's output folders)",
+    )  # fmt: skip
+    rep.add_argument("--out", default="reports", help="Folder for the reports (default: reports, committed to GitHub)")
+
     hist = sub.add_parser("history", help="Bug history from the SQLite database")
     hist.add_argument("--target", help="Only this target")
 
@@ -170,6 +180,16 @@ def run(argv: list[str]) -> int:
             print(
                 f"    found {b['times_seen']}x, first {b['first_seen_at']}, last {b['last_seen_at']} · regression test: {b['regression_test'] or '-'} · {state}"
             )
+        return 0
+
+    if args.command == "report":
+        from .reports import FILES, REPORTS, generate
+
+        report, _ = generate([Path(r) for r in args.runs], Path(args.out), Path("."), os.environ)
+        s = report["sources"]
+        print(f"Reports from {s['explorations']} exploration run(s) and {s['regressions']} regression run(s), in {args.out}/:")
+        for key, title in REPORTS.items():
+            print(f"  {title}: {Path(args.out, FILES[key]).as_posix()}")
         return 0
 
     if args.command == "schedule":

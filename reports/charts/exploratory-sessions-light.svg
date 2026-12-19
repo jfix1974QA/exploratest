@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Sessions passed and failed per run</title>
+<desc id="d">Stacked columns per exploration run: sessions that found no bug (passed), found bugs (failed) or stopped with an error.</desc>
+<rect width="720" height="320" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Sessions passed and failed per run</text>
+<rect x="20" y="45" width="10" height="10" rx="2" fill="#0aac23"/>
+<text x="35" y="54" font-size="12" fill="#666666">Passed</text>
+<rect x="99" y="45" width="10" height="10" rx="2" fill="#dc3c3d"/>
+<text x="114" y="54" font-size="12" fill="#666666">Failed (bugs found)</text>
+<rect x="269" y="45" width="10" height="10" rx="2" fill="#9c9c9c"/>
+<text x="284" y="54" font-size="12" fill="#666666">Error</text>
+<line x1="56" x2="700" y1="260.0" y2="260.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="48" y="264.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="56" x2="700" y1="212.5" y2="212.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="216.5" font-size="11" text-anchor="end" fill="#666666">2</text>
+<line x1="56" x2="700" y1="165.0" y2="165.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="169.0" font-size="11" text-anchor="end" fill="#666666">4</text>
+<line x1="56" x2="700" y1="117.5" y2="117.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="121.5" font-size="11" text-anchor="end" fill="#666666">6</text>
+<line x1="56" x2="700" y1="70.0" y2="70.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="74.0" font-size="11" text-anchor="end" fill="#666666">8</text>
+<path d="M124.5,260.0 V216.5 Q124.5,212.5 128.5,212.5 H144.5 Q148.5,212.5 148.5,216.5 V260.0 Z" fill="#dc3c3d"/>
+<text x="136.5" y="206.5" font-size="11" text-anchor="middle" fill="#191919">2</text>
+<text x="136.5" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 1</text>
+<path d="M285.5,212.5 h24.0 v45.5 h-24.0 Z" fill="#0aac23"/>
+<path d="M285.5,212.5 V169.0 Q285.5,165.0 289.5,165.0 H305.5 Q309.5,165.0 309.5,169.0 V212.5 Z" fill="#dc3c3d"/>
+<text x="297.5" y="159.0" font-size="11" text-anchor="middle" fill="#191919">4</text>
+<text x="297.5" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 2</text>
+<path d="M446.5,212.5 h24.0 v45.5 h-24.0 Z" fill="#0aac23"/>
+<path d="M446.5,212.5 V121.5 Q446.5,117.5 450.5,117.5 H466.5 Q470.5,117.5 470.5,121.5 V212.5 Z" fill="#dc3c3d"/>
+<text x="458.5" y="111.5" font-size="11" text-anchor="middle" fill="#191919">6</text>
+<text x="458.5" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 3</text>
+<path d="M607.5,260.0 V216.5 Q607.5,212.5 611.5,212.5 H627.5 Q631.5,212.5 631.5,216.5 V260.0 Z" fill="#0aac23"/>
+<text x="619.5" y="206.5" font-size="11" text-anchor="middle" fill="#191919">2</text>
+<text x="619.5" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 4</text>
+</svg>

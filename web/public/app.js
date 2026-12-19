@@ -112,7 +112,7 @@ function render(title, ...content) {
   }
   document.title = `${title} · Exploratest`;
   setChildren(main, content);
-  const route = location.hash.startsWith('#/runs') ? 'runs' : location.hash.startsWith('#/regression') ? 'regression' : location.hash.startsWith('#/schedules') ? 'schedules' : 'new';
+  const route = location.hash.startsWith('#/runs') ? 'runs' : location.hash.startsWith('#/regression') ? 'regression' : location.hash.startsWith('#/schedules') ? 'schedules' : location.hash.startsWith('#/reports') ? 'reports' : 'new';
   for (const a of document.querySelectorAll('[data-route]')) {
     if (a.dataset.route === route) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -1009,6 +1009,145 @@ async function runView(id) {
   });
 }
 
+// ---------- Reports ----------
+
+const REPORT_NAMES = {
+  exploratory: 'Exploratory automation execution report',
+  regression: 'Regression automation execution report',
+  scenarios: 'Test scripts and scenarios',
+  defects: 'Defect and QA summary',
+};
+
+/** A report table cell: plain text, a link to a run, or code (a script path or Playwright step). */
+function reportCell(c) {
+  if (c && typeof c === 'object') {
+    if (c.run) return h('a', { href: `#/runs/${encodeURIComponent(c.run)}` }, c.text);
+    if (c.file || c.code) return h('code', {}, c.text);
+    return c.text ?? '';
+  }
+  return c === null || c === undefined ? '' : String(c);
+}
+
+function reportTable(caption, columns, rows) {
+  if (!rows.length) return h('p', {}, h('strong', {}, caption), ': none.');
+  return tableWrap(
+    caption,
+    h(
+      'table',
+      {},
+      h('caption', {}, caption),
+      h('thead', {}, h('tr', {}, columns.map((c) => h('th', { scope: 'col' }, c)))),
+      h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, reportCell(c)))))),
+    ),
+  );
+}
+
+/** A chart image (light or dark, following the colour scheme) with its data as a table beneath it. */
+function reportChart(b) {
+  const src = (theme) => `/api/reports/charts/${b.name}-${theme}.svg?${Date.now()}`;
+  return h(
+    'figure',
+    { class: 'report-chart' },
+    h(
+      'picture',
+      {},
+      h('source', { media: '(prefers-color-scheme: dark)', srcset: src('dark') }),
+      h('img', { src: src('light'), alt: `${b.title}. ${b.desc}`, width: '720' }),
+    ),
+    h('details', {}, h('summary', {}, `Show the data: ${b.title}`), reportTable(b.title, b.table.columns, b.table.rows)),
+  );
+}
+
+function reportBlock(b) {
+  switch (b.type) {
+    case 'heading':
+      return h(`h${b.level}`, {}, b.text);
+    case 'text':
+      return h('p', {}, b.text);
+    case 'verdict':
+      return h('p', { class: `notice verdict${b.text.startsWith('✓') ? '' : ' warning'}` }, h('strong', {}, 'QA verdict: '), b.text);
+    case 'list':
+      return h('ul', {}, b.items.map((i) => h('li', {}, i)));
+    case 'kpis':
+      return h(
+        'ul',
+        { class: 'kpis' },
+        b.items.map((i) => h('li', {}, h('span', { class: 'kpi-label' }, i.label), h('span', { class: 'kpi-value' }, i.value), i.note ? h('span', { class: 'kpi-note' }, i.note) : null)),
+      );
+    case 'chart':
+      return reportChart(b);
+    case 'table':
+      return reportTable(b.caption, b.columns, b.rows);
+    case 'record': {
+      const ev = b.evidence;
+      return h(
+        'section',
+        { class: 'record', 'aria-label': b.title },
+        h(`h${b.level ?? 3}`, {}, b.title),
+        h('dl', { class: 'summary' }, b.fields.map(([k, v]) => [h('dt', {}, k), h('dd', {}, reportCell(v))])),
+        b.steps ? reportTable(`Steps: ${b.title}`, b.steps.columns, b.steps.rows) : null,
+        ev
+          ? h(
+              'p',
+              {},
+              'Evidence: ',
+              h('a', { href: `#/runs/${encodeURIComponent(ev.run)}/finding/${ev.fingerprint}` }, 'screenshot, trace, network log and session log', h('span', { class: 'visually-hidden' }, ` for ${b.title}`)),
+              ` in run ${ev.run}.`,
+            )
+          : null,
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+async function reportsView(key) {
+  const title = key ? REPORT_NAMES[key] : 'Reports';
+  if (key && !REPORT_NAMES[key]) return render('Report not found', h('h1', {}, 'Report not found'), h('p', {}, h('a', { href: '#/reports' }, 'All reports')));
+  render(title, h('h1', {}, title), h('p', {}, 'Building the report…'));
+  let data;
+  try {
+    data = await api('/api/reports');
+  } catch (err) {
+    return render(title, h('h1', {}, title), h('p', { class: 'notice warning', role: 'alert' }, err.message));
+  }
+  const source = h(
+    'p',
+    { class: 'hint' },
+    `From ${data.sources.explorations} exploration run(s) and ${data.sources.regressions} regression run(s) in this app, as of ${formatDate(data.generatedAt)}. `,
+    'Every chart has its data in a table beneath it. The same reports are committed to GitHub in the reports folder, by the exploratest report command and by CI.',
+  );
+  const nav = h(
+    'nav',
+    { 'aria-label': 'Reports' },
+    h('ul', { class: 'report-nav' }, Object.entries(REPORT_NAMES).map(([k, name]) => h('li', {}, h('a', { href: `#/reports/${k}`, 'aria-current': k === key ? 'page' : null }, name)))),
+  );
+  if (!key) {
+    const verdict = data.reports.defects.find((b) => b.type === 'verdict');
+    const describe = {
+      exploratory: 'Execution, pass/fail statistics and coverage of the AI exploratory sessions, and the regression tests each run added.',
+      regression: 'Execution, pass/fail statistics and coverage of the regression pack.',
+      scenarios: 'The test scripts and scenarios, step by step, with expected and actual results.',
+      defects: 'Defects with severity, evidence and recommendations, and the overall QA summary.',
+    };
+    return render(
+      title,
+      h('h1', {}, title),
+      source,
+      verdict ? reportBlock(verdict) : null,
+      h(
+        'ul',
+        { class: 'report-list' },
+        Object.entries(REPORT_NAMES).map(([k, name]) =>
+          h('li', {}, h('h2', {}, h('a', { href: `#/reports/${k}` }, name)), h('p', {}, describe[k]), reportBlock(data.reports[k].find((b) => b.type === 'kpis'))),
+        ),
+      ),
+    );
+  }
+  return render(title, h('p', {}, h('a', { href: '#/reports' }, 'All reports')), h('h1', {}, title), source, nav, data.reports[key].map(reportBlock));
+}
+
 // ---------- Router ----------
 
 function route() {
@@ -1030,6 +1169,9 @@ function route() {
   if (hash === '#/runs') return runsView();
   if (hash === '#/regression') return regressionView();
   if (hash === '#/schedules') return schedulesView();
+  if (hash === '#/reports') return reportsView(null);
+  const reportMatch = /^#\/reports\/([a-z]+)$/.exec(hash);
+  if (reportMatch) return reportsView(reportMatch[1]);
   const scheduleMatch = /^#\/schedules\/(new|\d+)$/.exec(hash);
   if (scheduleMatch) return scheduleFormView(scheduleMatch[1] === 'new' ? null : scheduleMatch[1]);
   return newRunView();

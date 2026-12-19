@@ -43,6 +43,7 @@ _No builds yet. Stats appear here after the first CI run on `main`._
 - [Key features](#-key-features)
 - [Web app](#-web-app)
 - [Scheduled and manual runs](#-scheduled-and-manual-runs)
+- [QA reports](#-qa-reports)
 - [The exploratory testing loop](#-the-exploratory-testing-loop)
 - [Architecture](#-architecture)
 - [Tech stack](#-tech-stack)
@@ -97,6 +98,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 | 🔁 **Self-growing regression pack** | Every bug an exploration run finds becomes a pytest test that fails while the bug is present; nothing else goes in the pack |
 | 🖥️ **Accessible web app** | Start runs, watch them live and review evidence in the browser, built to WCAG 2.2 AA |
 | 🛒 **Built-in Demo Shop** | A local practice target with five planted bugs, used to prove the agent finds real problems and reports no false ones |
+| 📋 **QA reports with charts** | Exploratory and regression execution reports, test scripts and scenarios, and a defect and QA summary, in the web app and committed to GitHub |
 | 📈 **Live reporting** | Auto-updated README, per-build HTML reports, and a JSON feed for portfolio sites |
 
 ---
@@ -108,6 +110,8 @@ Scripted automation only checks what someone thought to write down. **Explorator
 The **Regression pack** page lists one test for **every bug the exploration runs have found**, and nothing else. Tick the tests you want (or **Select all**) and run them; each test's result, duration and failure message appear on the run page. Each finding on a run page links to its regression test.
 
 The **Schedules** page runs explorations and the regression pack automatically, on chosen days at as many times a day as you like (see [Scheduled and manual runs](#-scheduled-and-manual-runs)).
+
+The **Reports** page shows the four QA reports, with charts, for the runs in the app (see [QA reports](#-qa-reports)).
 
 | Start a run by hand | Review findings and evidence |
 |---|---|
@@ -183,6 +187,45 @@ uv run exploratest schedule pause 2         # also: resume 2, remove 2
 ```
 
 **In CI**, GitHub Actions runs the pipeline on a schedule too (`schedule:` in `.github/workflows/ci.yml`). The regression pack runs at 02:00 and 14:00 UTC; the full exploration runs at 02:00. Add more `cron` lines for more runs, and use **Run workflow** (`workflow_dispatch`) to start one by hand.
+
+---
+
+## 📋 QA reports
+
+Four QA reports are kept in the [`reports/`](reports/README.md) folder on GitHub and on the web app's **Reports** page. Both show the same data, with charts:
+
+| Report | What it shows |
+|---|---|
+| [Exploratory automation execution report](reports/exploratory-execution-report.md) | Execution of the AI exploratory sessions. Shows sessions passed and failed per run, and how each step's actual behaviour compared with what was expected. Coverage is shown by approach, area and page. Lists the regression tests each run added to the pack |
+| [Regression automation execution report](reports/regression-execution-report.md) | Execution of the regression pack. Shows passed, failed, flaky and skipped tests per run, and the pass-rate trend. Coverage is the share of bugs guarded by a test, broken down by check. Also lists each test's result history |
+| [Test scripts and scenarios](reports/test-scripts-and-scenarios.md) | Every regression test script and exploratory charter, step by step. Each step gives the Playwright code, the expected result and the actual result. The scripts themselves are copied into [`reports/scripts/`](reports/scripts) |
+| [Defect and QA summary](reports/defect-and-qa-summary.md) | The QA verdict, the defect register and QA recommendations. Charts show defects by severity, status and check, and found against fixed over time. Each defect is recorded to an IEEE 829 / ISTQB defect-report standard: ID, severity, suggested priority, status, environment, steps to reproduce, expected and actual results, screenshot evidence and a recommendation |
+
+**How the numbers are worked out:**
+- **Exploratory sessions.** A session *passes* when it finds no bug and *fails* when it finds one.
+- **Regression tests.** A test *fails* while its bug is present. A defect counts as **fixed** only when its regression test passes.
+- **AI-judged findings.** These are listed as *needs review* until a tester confirms them.
+
+**Charts:**
+- **Light and dark.** Charts follow the reader's light or dark colour scheme.
+- **Accessible.** Every chart has a text description and its data in a table beneath it, and colour is never the only cue.
+- **Colour-blind safe.** The colours are checked for colour-vision deficiency.
+
+**How the reports are kept up to date:**
+- **Web app.** The Reports page is rebuilt after every run in the app.
+- **CI.** Every build of `main` and every scheduled build runs `exploratest report`. That adds the build's runs to `reports/data/history.json`, so the trends carry across builds, and commits the updated reports.
+- **By hand:**
+  ```bash
+  uv run exploratest report                       # from the web app's runs and the CLI's output folders
+  uv run exploratest report results exploratest-out --out reports
+  uv run python scripts/sample_reports.py         # rebuild reports/ from fresh Demo Shop runs
+  ```
+
+The reports in the repository start from the sample release cycle in `scripts/sample_reports.py`. It runs three explorations of the buggy Demo Shop, then the regression pack against the buggy shop (all 6 tests fail). Next it runs the pack against the fixed shop (all 6 pass, so every defect is verified fixed), and finally an exploration of the fixed shop that finds nothing.
+
+| Reports page (Defect and QA summary) |
+|---|
+| ![Reports page showing the Defect and QA summary: the QA verdict, figures for defects found, open, fixed and verified, needs review and regression coverage, and a chart of defects by severity](docs/screenshots/web-reports.png) |
 
 ---
 
@@ -444,7 +487,6 @@ def test_fp_3c91a2() -> None:
 
 ### ✅ In scope
 - **Shopify storefront (phase 1):** theme (Liquid, JS, CSS), installed apps, product and variant data, cart, discounts, gift cards, shipping zones, taxes, markets and currencies, customer accounts, search and filters, checkout using **test payment modes only**, accessibility, mobile layouts, SEO basics.
-- **Mock financial site (phase 2):** authentication and MFA, sessions, accounts, transfers and payments, limits, scheduled payments, statements and exports, FX, audit log, ledger invariants, concurrency and double-spend, authorisation (IDOR), security scanning, load.
 - Cross-browser (Chromium, Firefox, WebKit) and mobile viewports.
 - Automatic defect filing and regression-pack generation.
 
@@ -532,7 +574,7 @@ flowchart LR
     E --> H[harvest<br/>issues + test PR]
     R --> P[publish<br/>Pages report]
     E --> P
-    P --> U[update README<br/>+ build feed]
+    P --> U[update README,<br/>QA reports + build feed]
 ```
 
 | Trigger | Regression | Exploration | Harvest |
@@ -600,7 +642,6 @@ Each build appends a record to [`docs/build-history.json`](docs/build-history.js
 |---|---|---|---|
 | **0** | Demo Shop (built in, local) | `targets/demo-shop/profile.yaml` | Practice target with 5 planted bugs (cart maths, HTTP 500, script error, missing label, broken link); starts automatically |
 | **1** | Shopify QA store (`james-qa-shop.myshopify.com`, password-protected) | `targets/shopify-store/profile.yaml` | Cart and discount maths, checkout in test mode, markets and currencies, app conflicts, accessibility |
-| **2** | Mock financial site (owned) | `targets/mock-bank/profile.yaml` | Ledger invariants, double-spend races, IDOR, idempotency, active security scans, load |
 
 ---
 
@@ -616,7 +657,7 @@ exploratest/
 │   ├── demo-shop/profile.yaml    # built-in practice target
 │   └── shopify-store/profile.yaml
 ├── src/exploratest/
-│   ├── cli.py                    # exploratest explore | harvest | regression | schedule | history | serve | app | demo-shop
+│   ├── cli.py                    # exploratest explore | harvest | regression | schedule | report | history | serve | app | demo-shop
 │   ├── run.py                    # plans charters, runs sessions, merges findings, records the run
 │   ├── config.py                 # pydantic models and loaders for catalogue and profiles
 │   ├── session.py                # LangGraph testing loop: analyse → generate → execute → evaluate → record
@@ -630,6 +671,8 @@ exploratest/
 │   ├── pytest_plugin.py          # reports the pack's tests and results to the CLI and web app
 │   ├── store.py                  # SQLite history of runs, findings, bugs and regression results, and the schedules
 │   ├── schedules.py              # schedules: days, times, due-time maths and the scheduler
+│   ├── reports.py                # the four QA reports: data, Markdown for GitHub, history across builds
+│   ├── charts.py                 # accessible SVG charts (light and dark) for the reports
 │   ├── allure_results.py         # exploration sessions as Allure results
 │   ├── demo_shop.py              # local storefront with planted bugs
 │   └── web/                      # web app server (server.py) and desktop launcher (launcher.py)
@@ -639,8 +682,10 @@ exploratest/
 │   ├── unit/                     # fast tests (config, oracles, deciders, guards, demo shop)
 │   ├── integration/              # agent benchmark and web app accessibility tests
 │   └── regression/found/         # regression pack: one generated test per bug found (by target)
+├── reports/                      # QA reports (Markdown + SVG charts), test scripts, evidence and history
 ├── scripts/
 │   ├── update_readme.py          # rewrites the live sections of this README
+│   ├── sample_reports.py         # rebuilds reports/ from a sample release cycle on the Demo Shop
 │   └── create-desktop-shortcut.ps1
 ├── assets/                       # exploratest.ico (Windows icon) and exploratest.png
 └── docs/                         # build-history feed, badges, screenshots
@@ -651,10 +696,11 @@ exploratest/
 | Suite | Command | What it proves |
 |---|---|---|
 | Lint and types | `uv run ruff check` and `uv run mypy` | Style, common bugs and security lint; static types across the package |
-| Unit | `uv run pytest tests/unit` | Config validation, planner, every oracle against real browser scenarios, deciders, the analyse and evaluate stages (including OpenAI fallbacks with a fake client), Allure results per loop stage, schedule validation, next-run times and the scheduler queue, host guard, CAPTCHA detection, demo shop behaviour |
+| Unit | `uv run pytest tests/unit` | Config validation, planner, every oracle against real browser scenarios, deciders, the analyse and evaluate stages (including OpenAI fallbacks with a fake client), Allure results per loop stage, schedule validation, next-run times and the scheduler queue, report figures (pass rates, coverage, defect status), the Markdown reports and well-formed SVG charts, host guard, CAPTCHA detection, demo shop behaviour |
 | Integration: agent benchmark | `uv run pytest tests/integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, its 6 generated tests fail with the bugs on and pass with them fixed, and the fixed shop gives **no** findings (no false positives) |
 | Integration: testing loop | `uv run pytest tests/integration` | With a scripted OpenAI client, the AI runs every stage of the loop: it names opportunities and states expected behaviour, and its evaluation records an AI-judged finding for review that does **not** become a regression test. A session stops when its time budget is used |
 | Integration: schedules | `uv run pytest tests/integration` | The API checks schedules (times, days, targets, tests) and blocks cross-site requests; two schedules due at the same minute both run, one after the other, and record their runs; Run now starts a schedule by hand; the Schedules pages pass axe in light and dark mode, show an error summary, and reflow at 320 px |
+| Integration: reports | `uv run pytest tests/integration` | The Reports page shows all four reports with their charts in light and dark mode; each chart's data opens as a table; the pages pass axe and reflow at 320 px |
 | Integration: web app | `uv run pytest tests/integration` | axe WCAG 2.2 AA scans of every view in light and dark mode, keyboard-only run from skip link to results, error summary, 320 px reflow, API security (cross-origin, path traversal, one run at a time) |
 | Regression pack | `uv run exploratest regression` | One test per bug found by exploration; each fails while its bug is present |
 
@@ -748,6 +794,7 @@ Profiles are validated on load: the base URL's host must be in `allowed_hosts`, 
 - [x] **v0.1:** single UI agent, Playwright tools, deterministic oracles, catalogue v1, Demo Shop benchmark
 - [x] **Web app:** start runs, live progress, findings and evidence, WCAG 2.2 AA
 - [x] **Scheduling:** exploration and regression runs on chosen days at any number of times a day, plus manual runs
+- [x] **QA reports:** exploratory and regression execution, test scripts and scenarios, defect and QA summary, with charts, in the app and on GitHub
 - [x] **v0.2 (part):** every bug found becomes a generated regression test; trace capture
 - [ ] **v0.2:** repro minimiser (shortest steps that still show the bug)
 - [ ] **v0.3:** app mapper and risk-based planner
@@ -756,7 +803,6 @@ Profiles are validated on load: the base URL's host must be in `allowed_hosts`, 
 - [ ] **v0.6:** Shopify target: full charter set
 - [ ] **v0.7:** API, accessibility, performance and chaos agents, personas
 - [ ] **v0.8:** LLM judge, coverage dashboard
-- [ ] **v1.0:** mock financial target: ledger, security, concurrency and load
 - [ ] **Later:** mobile (Appium or Maestro), visual AI diffing
 
 ---

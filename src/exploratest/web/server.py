@@ -23,6 +23,7 @@ from pydantic import Field, TypeAdapter, ValidationError
 from ..config import ConfigError, list_targets, load_catalog, load_profile, plan_charters
 from ..models import Model
 from ..regression import list_regression_tests, run_regression
+from ..reports import build_reports, catalog_and_areas, chart_blocks, load_history, render_chart, to_json
 from ..run import new_run_id, run_exploration
 from ..schedules import ExploreRun, RegressionRun, Scheduler, ScheduleSpec, describe_when, next_run_at, parse_spec
 from ..store import Store, db_path, now
@@ -94,6 +95,8 @@ class WebApp:
         self.lock = threading.Lock()
         self.store = Store(db_path(root, self.env))
         self.origin = ""
+        self._report: dict[str, Any] | None = None
+        self.report_lock = threading.Lock()
         self.scheduler = Scheduler(
             load=self.store.schedules,
             start_run=self._start_scheduled,
@@ -123,6 +126,19 @@ class WebApp:
             "lastRunId": s["last_run_id"],
             "lastStatus": s["last_status"],
         }
+
+    def report(self) -> dict[str, Any]:
+        """The QA reports from every finished run in the runs folder (cached until the next run finishes)."""
+        with self.report_lock:
+            if self._report is None:
+                history = load_history([self.runs_dir])
+                charters, areas = catalog_and_areas(self.root, self.env)
+                try:
+                    pack = [t.to_json() for t in list_regression_tests(self.root, self.env)]
+                except ConfigError:
+                    pack = []
+                self._report = build_reports(history, charters, pack, areas)
+            return self._report
 
     def list_schedules(self) -> list[dict[str, Any]]:
         return [self.schedule_json(s) for s in self.store.schedules()]
@@ -200,6 +216,7 @@ class WebApp:
             run.cond.notify_all()
 
     def finish(self, run: ActiveRun, **patch: Any) -> None:
+        self._report = None  # the reports now include this run
         run.meta.update(patch, finishedAt=now())
         out = self.runs_dir / run.meta["id"]
         out.mkdir(parents=True, exist_ok=True)
@@ -342,6 +359,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200, self.app.list_runs())
         if path == "/api/schedules":
             return self.json(200, self.app.list_schedules())
+        if path == "/api/reports":
+            return self.json(200, to_json(self.app.report()))
+        chart = re.fullmatch(r"/api/reports/charts/([a-z0-9-]+)-(light|dark)\.svg", path)
+        if chart:
+            block = next((b for b in chart_blocks(self.app.report()) if b["name"] == chart.group(1)), None)
+            if block is None:
+                return self.fail(404, "No such chart")
+            svg = render_chart(block, "dark" if chart.group(2) == "dark" else "light").encode("utf-8")
+            return self._send(200, svg, "image/svg+xml; charset=utf-8", {"cache-control": "no-store"})
 
         m = re.fullmatch(r"/api/runs/([^/]+)(/events|/files/(.+))?", path)
         if not m:

@@ -9,10 +9,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Mapping
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -57,6 +59,9 @@ class RegressionSummary(Model):
 class RegressionResult(Model):
     summary: RegressionSummary
     tests: list[RegressionTestResult]
+    id: str | None = None
+    started_at: str | None = None
+    finished_at: str | None = None
 
 
 def _pytest(pack: Path, args: list[str], root: Path, env: Mapping[str, str], log: Callable[[str], None] | None) -> tuple[int, dict]:
@@ -127,6 +132,8 @@ def run_regression(
     out = Path(out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
     started_at = now()
+    # A unique id, so runs written to the same folder (such as CI's results/) stay apart in the reports' history.
+    run_id = run_id or datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
     log(f"Running {len(ids)} regression test(s)")
     targets = [f"{pack / i.split('::')[0]}::{i.split('::')[1]}" for i in ids]
     _, report = _pytest(pack, [*targets, "-v", "--alluredir", str(out / "allure-results")], root, env, log)
@@ -148,9 +155,9 @@ def run_regression(
         failed=sum(1 for t in tests if t.outcome == "failed"),
         skipped=sum(1 for t in tests if t.outcome == "skipped"),
     )
-    result = RegressionResult(summary=summary, tests=tests)
+    result = RegressionResult(summary=summary, tests=tests, id=run_id, started_at=started_at, finished_at=now())
     (out / "regression.json").write_text(result.model_dump_json(by_alias=True, indent=2, exclude_none=True), encoding="utf-8")
-    Store(db_path(root, env)).record_regression(run_id or out.name, result, started_at)
+    Store(db_path(root, env)).record_regression(run_id, result, started_at)
     log(
         f"\n{summary.passed} of {summary.total} passed"
         + (f", {summary.failed} failed" if summary.failed else "")

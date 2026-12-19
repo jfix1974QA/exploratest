@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="246" viewBox="0 0 720 246" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Sessions run per exploratory approach</title>
+<desc id="d">How many sessions each approach in the catalogue has run; an approach with 0 has not been covered yet.</desc>
+<rect width="720" height="246" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Sessions run per exploratory approach</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">Cart quantity boundaries</text>
+<line x1="250" x2="250" y1="52" y2="72" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#257de0"/>
+<text x="658.0" y="66" font-size="12" fill="#191919">4</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">Discount code lifecycle</text>
+<line x1="250" x2="250" y1="82" y2="102" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,83.0 H646.0 Q650.0,83.0 650.0,87.0 V97.0 Q650.0,101.0 646.0,101.0 H250.0 Z" fill="#257de0"/>
+<text x="658.0" y="96" font-size="12" fill="#191919">4</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">Checkout form inputs</text>
+<line x1="250" x2="250" y1="112" y2="132" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,113.0 H446.0 Q450.0,113.0 450.0,117.0 V127.0 Q450.0,131.0 446.0,131.0 H250.0 Z" fill="#257de0"/>
+<text x="458.0" y="126" font-size="12" fill="#191919">2</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">Landmark tour of every page</text>
+<line x1="250" x2="250" y1="142" y2="162" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,143.0 H446.0 Q450.0,143.0 450.0,147.0 V157.0 Q450.0,161.0 446.0,161.0 H250.0 Z" fill="#257de0"/>
+<text x="458.0" y="156" font-size="12" fill="#191919">2</text>
+<text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">Accessibility sweep</text>
+<line x1="250" x2="250" y1="172" y2="192" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,173.0 H346.0 Q350.0,173.0 350.0,177.0 V187.0 Q350.0,191.0 346.0,191.0 H250.0 Z" fill="#257de0"/>
+<text x="358.0" y="186" font-size="12" fill="#191919">1</text>
+<text x="240" y="216" font-size="12" text-anchor="end" fill="#191919">Newsletter sign-up</text>
+<line x1="250" x2="250" y1="202" y2="222" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,203.0 H346.0 Q350.0,203.0 350.0,207.0 V217.0 Q350.0,221.0 346.0,221.0 H250.0 Z" fill="#257de0"/>
+<text x="358.0" y="216" font-size="12" fill="#191919">1</text>
+</svg>

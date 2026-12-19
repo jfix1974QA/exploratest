@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="216" viewBox="0 0 720 216" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Bugs guarded by a regression test, by check</title>
+<desc id="d">For each kind of check, how many of the bugs it found have a regression test in the pack.</desc>
+<rect width="720" height="216" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Bugs guarded by a regression test, by check</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">Accessibility (axe)</text>
+<rect x="250" y="57" width="330" height="10" rx="5" fill="#e7e7e7"/>
+<rect x="250" y="57" width="330.0" height="10" rx="5" fill="#257de0"/>
+<text x="590" y="66" font-size="12" fill="#191919">1 of 1 (100%)</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">Broken links</text>
+<rect x="250" y="87" width="330" height="10" rx="5" fill="#e7e7e7"/>
+<rect x="250" y="87" width="330.0" height="10" rx="5" fill="#257de0"/>
+<text x="590" y="96" font-size="12" fill="#191919">1 of 1 (100%)</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">Cart maths</text>
+<rect x="250" y="117" width="330" height="10" rx="5" fill="#e7e7e7"/>
+<rect x="250" y="117" width="330.0" height="10" rx="5" fill="#257de0"/>
+<text x="590" y="126" font-size="12" fill="#191919">2 of 2 (100%)</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">Page errors</text>
+<rect x="250" y="147" width="330" height="10" rx="5" fill="#e7e7e7"/>
+<rect x="250" y="147" width="330.0" height="10" rx="5" fill="#257de0"/>
+<text x="590" y="156" font-size="12" fill="#191919">1 of 1 (100%)</text>
+<text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">Server errors (HTTP 5xx)</text>
+<rect x="250" y="177" width="330" height="10" rx="5" fill="#e7e7e7"/>
+<rect x="250" y="177" width="330.0" height="10" rx="5" fill="#257de0"/>
+<text x="590" y="186" font-size="12" fill="#191919">1 of 1 (100%)</text>
+</svg>
