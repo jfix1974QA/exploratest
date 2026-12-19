@@ -42,6 +42,7 @@ _No builds yet. Stats appear here after the first CI run on `main`._
 - [Overview](#-overview)
 - [Key features](#-key-features)
 - [Web app](#-web-app)
+- [Scheduled and manual runs](#-scheduled-and-manual-runs)
 - [The exploratory testing loop](#-the-exploratory-testing-loop)
 - [Architecture](#-architecture)
 - [Tech stack](#-tech-stack)
@@ -81,6 +82,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 
 | Feature | Description |
 |---|---|
+| ⏰ **Scheduled and manual runs** | Start exploration and regression runs by hand, or schedule them on chosen days at any number of times a day, from the web app or the command line |
 | 🔁 **Exploratory testing loop** | Analyse → generate test action → Playwright executes → AI evaluates expected vs actual → record findings, until a step or time budget or another stopping condition is reached |
 | 🧭 **Charter-driven exploration** | Session-based exploratory testing with missions, time and step budgets, and personas |
 | 📚 **Heuristic catalogue** | Whittaker tours, SFDIPOT, FEW HICCUPPS and RCRCRC encoded as data (`catalog/*.yaml`) |
@@ -105,7 +107,9 @@ Scripted automation only checks what someone thought to write down. **Explorator
 
 The **Regression pack** page lists one test for **every bug the exploration runs have found**, and nothing else. Tick the tests you want (or **Select all**) and run them; each test's result, duration and failure message appear on the run page. Each finding on a run page links to its regression test.
 
-| Start a run | Review findings and evidence |
+The **Schedules** page runs explorations and the regression pack automatically, on chosen days at as many times a day as you like (see [Scheduled and manual runs](#-scheduled-and-manual-runs)).
+
+| Start a run by hand | Review findings and evidence |
 |---|---|
 | ![Start a run form with target, depth and a checkbox for each exploratory testing approach, plus Select all](docs/screenshots/web-new-run.png) | ![Run results with a findings table, evidence, steps to reproduce and a screenshot](docs/screenshots/web-run.png) |
 
@@ -136,6 +140,49 @@ On Windows, create an **Exploratest** shortcut with its own icon on your desktop
 Double-click it to start Exploratest and open it in **Google Chrome** (if Chrome is not installed, your default browser is used; create the shortcut with `-Browser default` to always use the default browser). If it is already running, the shortcut just opens it again instead of starting a second copy. The app runs in a minimised window; close that window to stop it. On any platform, `uv run exploratest app` does the same from a terminal.
 
 **Security:** listens on 127.0.0.1 only; strict Content Security Policy and no framing; state-changing requests must be same-origin JSON; evidence downloads are confined to the run folder; one run at a time. API keys and storefront passwords stay in the server's environment and never reach the browser.
+
+---
+
+## ⏰ Scheduled and manual runs
+
+Both kinds of run can be started **by hand at any time**, or **scheduled** to run automatically on chosen days, at as many times a day as you like.
+
+| | Exploration runs | Regression runs |
+|---|---|---|
+| **By hand** | **New run** page, or `uv run exploratest explore` | **Regression pack** page, or `uv run exploratest regression` |
+| **On a schedule** | **Schedules** page, or `uv run exploratest schedule add --run explore …` | **Schedules** page, or `uv run exploratest schedule add --run regression …` |
+| **Run a schedule now** | **Run now** on the Schedules page | **Run now** on the Schedules page |
+
+**A schedule** has a name, what to run, the days of the week, and one or more times of day:
+
+- **Exploration:** target, depth, the approaches to run (or let the planner choose), and the decision maker. Leave the seed blank to explore differently on every run, or fix it to repeat the same heuristic run.
+- **Regression:** the **whole pack**, read when the run starts, so tests for newly found bugs are included automatically (quarantined tests are left out), or only the tests you tick.
+- **When:** any days (every day, weekdays, or chosen days) at any number of 24-hour times, for example *weekdays at 06:00, 12:30 and 18:00*.
+
+**How scheduled runs behave**
+
+- Schedules are kept in the SQLite database (`exploratest.db`), with each one's last run and status.
+- They run while the web app is running: `uv run exploratest serve`, or the desktop shortcut. Times use the computer's local time zone.
+- **One run at a time.** A run that falls due while another is going waits in a queue, then starts when the app is free. Several schedules due at the same minute run one after another.
+- Runs missed while the app was closed are not made up when it starts again.
+- **Pause** keeps a schedule without running it; **Resume** starts it again. **Edit** changes it; **Delete** removes it after you confirm.
+- Every run shows who started it: *By hand*, or *Schedule: name*. The Runs page and each run page show this. A scheduled regression run with an empty pack is skipped, and the schedule says so.
+
+| Schedules |
+|---|
+| ![Schedules page listing a regression schedule for weekdays at 06:00 and 18:30, its next run, and Run now, Pause, Edit and Delete buttons](docs/screenshots/web-schedules.png) |
+
+**From the command line**
+
+```bash
+uv run exploratest schedule add --name "Regression twice a day" --run regression --at 06:00 --at 18:00
+uv run exploratest schedule add --name "Weekday exploration" --run explore --target demo-shop --mode medium --days weekdays --at 09:30 --at 14:00
+uv run exploratest schedule add --name "One bug, three times a week" --run regression --test "found/demo-shop/test_fp_701dbfcd.py::test_fp_701dbfcd" --days mon,wed,fri --at 07:00
+uv run exploratest schedule list            # each schedule, when it runs next, and its last run
+uv run exploratest schedule pause 2         # also: resume 2, remove 2
+```
+
+**In CI**, GitHub Actions runs the pipeline on a schedule too (`schedule:` in `.github/workflows/ci.yml`). The regression pack runs at 02:00 and 14:00 UTC; the full exploration runs at 02:00. Add more `cron` lines for more runs, and use **Run workflow** (`workflow_dispatch`) to start one by hand.
 
 ---
 
@@ -492,7 +539,8 @@ flowchart LR
 |---|---|---|---|
 | **Pull request** | Smoke + affected areas | Short (≈10–15 min), changed areas only | ✗ |
 | **Push to `main`** | Full pack | Medium | ✅ |
-| **Nightly schedule** | Full pack | **Full catalogue**, all personas + chaos | ✅ |
+| **Schedule, 02:00 UTC** | Full pack | **Full catalogue**, all personas + chaos | ✅ |
+| **Schedule, 14:00 UTC** | Full pack | ✗ | ✗ |
 | **Manual (`workflow_dispatch`)** | Configurable | Configurable | Optional |
 
 **Quality gates**
@@ -568,7 +616,7 @@ exploratest/
 │   ├── demo-shop/profile.yaml    # built-in practice target
 │   └── shopify-store/profile.yaml
 ├── src/exploratest/
-│   ├── cli.py                    # exploratest explore | harvest | regression | history | serve | app | demo-shop
+│   ├── cli.py                    # exploratest explore | harvest | regression | schedule | history | serve | app | demo-shop
 │   ├── run.py                    # plans charters, runs sessions, merges findings, records the run
 │   ├── config.py                 # pydantic models and loaders for catalogue and profiles
 │   ├── session.py                # LangGraph testing loop: analyse → generate → execute → evaluate → record
@@ -580,7 +628,8 @@ exploratest/
 │   ├── regression.py             # runs the regression pack with pytest
 │   ├── regression_runtime.py     # bug_replay(): what each generated test uses
 │   ├── pytest_plugin.py          # reports the pack's tests and results to the CLI and web app
-│   ├── store.py                  # SQLite history of runs, findings, bugs and regression results
+│   ├── store.py                  # SQLite history of runs, findings, bugs and regression results, and the schedules
+│   ├── schedules.py              # schedules: days, times, due-time maths and the scheduler
 │   ├── allure_results.py         # exploration sessions as Allure results
 │   ├── demo_shop.py              # local storefront with planted bugs
 │   └── web/                      # web app server (server.py) and desktop launcher (launcher.py)
@@ -602,9 +651,10 @@ exploratest/
 | Suite | Command | What it proves |
 |---|---|---|
 | Lint and types | `uv run ruff check` and `uv run mypy` | Style, common bugs and security lint; static types across the package |
-| Unit | `uv run pytest tests/unit` | Config validation, planner, every oracle against real browser scenarios, deciders, the analyse and evaluate stages (including OpenAI fallbacks with a fake client), Allure results per loop stage, host guard, CAPTCHA detection, demo shop behaviour |
+| Unit | `uv run pytest tests/unit` | Config validation, planner, every oracle against real browser scenarios, deciders, the analyse and evaluate stages (including OpenAI fallbacks with a fake client), Allure results per loop stage, schedule validation, next-run times and the scheduler queue, host guard, CAPTCHA detection, demo shop behaviour |
 | Integration: agent benchmark | `uv run pytest tests/integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, its 6 generated tests fail with the bugs on and pass with them fixed, and the fixed shop gives **no** findings (no false positives) |
 | Integration: testing loop | `uv run pytest tests/integration` | With a scripted OpenAI client, the AI runs every stage of the loop: it names opportunities and states expected behaviour, and its evaluation records an AI-judged finding for review that does **not** become a regression test. A session stops when its time budget is used |
+| Integration: schedules | `uv run pytest tests/integration` | The API checks schedules (times, days, targets, tests) and blocks cross-site requests; two schedules due at the same minute both run, one after the other, and record their runs; Run now starts a schedule by hand; the Schedules pages pass axe in light and dark mode, show an error summary, and reflow at 320 px |
 | Integration: web app | `uv run pytest tests/integration` | axe WCAG 2.2 AA scans of every view in light and dark mode, keyboard-only run from skip link to results, error summary, 320 px reflow, API security (cross-origin, path traversal, one run at a time) |
 | Regression pack | `uv run exploratest regression` | One test per bug found by exploration; each fails while its bug is present |
 
@@ -632,6 +682,7 @@ uv run exploratest serve                                         # web app at ht
 uv run exploratest explore --target demo-shop --mode full        # explore the built-in Demo Shop from the command line
 uv run exploratest explore --target shopify-store --mode short   # explore the Shopify QA store (needs SHOPIFY_STOREFRONT_PASSWORD)
 uv run exploratest regression                                    # run the regression pack (results also in Allure)
+uv run exploratest schedule add --name "Nightly pack" --run regression --at 02:00   # schedule a run (see Scheduled and manual runs)
 uv run exploratest history                                       # bugs found so far, from SQLite
 uv run pytest                                                    # unit + integration tests
 allure serve exploratest-out/allure-results                      # view an exploration run in Allure (needs the Allure CLI)
@@ -696,6 +747,7 @@ Profiles are validated on load: the base URL's host must be in `allowed_hosts`, 
 
 - [x] **v0.1:** single UI agent, Playwright tools, deterministic oracles, catalogue v1, Demo Shop benchmark
 - [x] **Web app:** start runs, live progress, findings and evidence, WCAG 2.2 AA
+- [x] **Scheduling:** exploration and regression runs on chosen days at any number of times a day, plus manual runs
 - [x] **v0.2 (part):** every bug found becomes a generated regression test; trace capture
 - [ ] **v0.2:** repro minimiser (shortest steps that still show the bug)
 - [ ] **v0.3:** app mapper and risk-based planner

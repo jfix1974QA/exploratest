@@ -293,3 +293,139 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
     page.get_by_role("row", name=re.compile(r"Regression pack .*0 of 1 passed, 1 failed")).wait_for()
     wait_for_idle(app)
     context.close()
+
+
+# ---------- Schedules ----------
+
+
+def explore_schedule(name: str, times: list[str], **over: Any) -> dict[str, Any]:
+    run = {
+        "kind": "explore",
+        "target": "demo-shop",
+        "mode": "short",
+        "charters": ["landmark-navigation"],
+        "decider": "heuristic",
+        "seed": 1,
+    }
+    return {"name": name, "run": run, "days": list(range(7)), "times": times, **over}
+
+
+def test_schedules_are_validated_and_managed_through_the_api(app: RunningApp) -> None:
+    status, _, body = request(app, "/api/schedules", {"name": "Bad", "run": {"kind": "regression"}, "days": [0], "times": ["24:00"]})
+    assert status == 400 and '"24:00" is not a 24-hour time' in body["error"]
+    status, _, body = request(
+        app, "/api/schedules", explore_schedule("Bad target", ["02:00"], run={"kind": "explore", "target": "nope", "mode": "short"})
+    )
+    assert status == 400 and "not found" in body["error"]
+    status, _, body = request(
+        app,
+        "/api/schedules",
+        {"name": "Bad tests", "run": {"kind": "regression", "tests": ["found/x/test_fp_1.py::t"]}, "days": [0], "times": ["02:00"]},
+    )
+    assert status == 400 and "Not in the regression pack" in body["error"]
+    status, _, _ = request(
+        app, "/api/schedules", explore_schedule("x", ["02:00"]), {"content-type": "application/json", "origin": "https://evil.test"}
+    )
+    assert status == 403
+
+    status, _, created = request(app, "/api/schedules", explore_schedule("Twice a day", ["18:30", "6:00"], days=[0, 1, 2, 3, 4]))
+    assert status == 201 and created["times"] == ["06:00", "18:30"] and created["when"] == "Weekdays at 06:00, 18:30"
+    assert created["enabled"] and created["nextRunAt"]
+    sid = created["id"]
+    status, _, paused = request(app, f"/api/schedules/{sid}/pause", {})
+    assert status == 200 and not paused["enabled"] and paused["nextRunAt"] is None
+    status, _, edited = request(app, f"/api/schedules/{sid}", explore_schedule("Every evening", ["19:00"], enabled=True))
+    assert status == 200 and edited["name"] == "Every evening" and edited["enabled"]
+    assert [s["name"] for s in request(app, "/api/schedules")[2]] == ["Every evening"]
+    assert request(app, f"/api/schedules/{sid}/delete", {})[0] == 200
+    assert request(app, f"/api/schedules/{sid}/pause", {})[0] == 404
+    assert request(app, "/api/schedules")[2] == []
+
+
+def test_due_schedules_start_their_runs_one_at_a_time(app: RunningApp) -> None:
+    from datetime import datetime, timedelta
+
+    wait_for_idle(app)
+    now = datetime.now()
+    due = (now - timedelta(minutes=1)).strftime("%H:%M")
+    _, _, first = request(app, "/api/schedules", explore_schedule("First", [due]))
+    _, _, second = request(app, "/api/schedules", explore_schedule("Second", [due]))
+    # Both fall due at the same minute: the first starts, the second waits in the queue until the first finishes.
+    scheduler = app.server.app.scheduler
+    scheduler.last_check = now - timedelta(minutes=2)
+    scheduler.tick(now)
+    listed = {s["name"]: s for s in request(app, "/api/schedules")[2]}
+    assert listed["First"]["lastStatus"] == "running" and listed["Second"]["queued"]
+    deadline = time.time() + 240
+    while time.time() < deadline:
+        listed = {s["name"]: s for s in request(app, "/api/schedules")[2]}
+        if listed["Second"]["lastStatus"] == "completed" and app.is_idle():
+            break
+        time.sleep(0.5)
+    assert listed["First"]["lastStatus"] == "completed" and listed["Second"]["lastStatus"] == "completed"
+    runs = {r["id"]: r for r in request(app, "/api/runs")[2]}
+    for s in (first, second):
+        run = runs[listed[s["name"]]["lastRunId"]]
+        assert run["trigger"] == {"type": "schedule", "scheduleId": s["id"], "name": s["name"]} and run["status"] == "completed"
+
+    # Run now starts the schedule's run by hand, straight away.
+    status, _, meta = request(app, f"/api/schedules/{first['id']}/run", {})
+    assert status == 202 and meta["trigger"] == {"type": "manual", "scheduleId": first["id"], "name": "First"}
+    assert request(app, f"/api/schedules/{second['id']}/run", {})[0] == 409  # one run at a time
+    wait_for_idle(app)
+    for s in (first, second):
+        request(app, f"/api/schedules/{s['id']}/delete", {})
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_schedules_can_be_added_from_an_accessible_form(app: RunningApp, browser: Browser, scheme: str) -> None:
+    context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
+    page = context.new_page()
+    page.goto(f"{app.url}/#/schedules")
+    page.get_by_role("heading", name="Schedules").wait_for()
+    expect_accessible(page, "schedules (empty)")
+    page.get_by_role("link", name="Add a schedule").click()
+    expect(page.locator("h1")).to_be_focused()
+    page.get_by_role("checkbox", name=re.compile("Landmark tour")).wait_for()
+    expect_accessible(page, "add schedule (exploration)")
+
+    # errors: no name, a bad time, no days
+    page.get_by_label("Times").fill("7pm")
+    page.get_by_role("checkbox", name="Every day").uncheck()
+    page.get_by_role("button", name="Save schedule").click()
+    summary = page.get_by_role("alert")
+    expect(summary).to_be_focused()
+    for text in ("Enter a name for the schedule", '"7pm" is not a 24-hour time', "Choose at least one day"):
+        expect(summary).to_contain_text(text)
+    assert page.get_by_label("Times").get_attribute("aria-invalid") == "true"
+    expect_accessible(page, "add schedule (errors)")
+    summary.get_by_role("link", name=re.compile("not a 24-hour time")).click()
+    assert page.evaluate("() => document.activeElement.id") == "s-times"
+
+    # a regression schedule for the whole pack, twice a day on weekdays
+    page.get_by_label("Name").fill(f"Pack twice a day ({scheme})")
+    page.get_by_role("radio", name=re.compile("^Regression pack")).check()
+    expect(page.get_by_role("radio", name=re.compile("^The whole regression pack"))).to_be_checked()
+    expect(page.get_by_label("Target", exact=True)).to_be_hidden()
+    expect_accessible(page, "add schedule (regression)")
+    for day in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"):
+        page.get_by_role("checkbox", name=day, exact=True).check()
+    page.get_by_label("Times").fill("06:00, 18:30")
+    page.get_by_role("button", name="Save schedule").click()
+
+    page.wait_for_url(re.compile(r"#/schedules$"))
+    row = page.get_by_role("row", name=re.compile(f"Pack twice a day \\({scheme}\\)"))
+    expect(row).to_contain_text("Regression: the whole pack")
+    expect(row).to_contain_text("Weekdays at 06:00, 18:30")
+    expect(row).to_contain_text("Active")
+    expect_accessible(page, "schedules list")
+    if scheme == "light":
+        page.screenshot(path=SCREENSHOTS / "web-schedules.png", full_page=True)
+    row.get_by_role("button", name=re.compile("^Pause")).click()
+    expect(page.get_by_role("row", name=re.compile(f"Pack twice a day \\({scheme}\\)"))).to_contain_text("Paused")
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
+    page.on("dialog", lambda d: d.accept())
+    page.get_by_role("button", name=re.compile(f"^Delete Pack twice a day \\({scheme}\\)")).click()
+    expect(page.get_by_text("No schedules yet.")).to_be_visible()
+    context.close()

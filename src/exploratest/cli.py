@@ -67,7 +67,31 @@ def parser() -> argparse.ArgumentParser:
     hist = sub.add_parser("history", help="Bug history from the SQLite database")
     hist.add_argument("--target", help="Only this target")
 
-    s = sub.add_parser("serve", help="Start the web app at http://127.0.0.1:4500")
+    sc = sub.add_parser(
+        "schedule",
+        help="Schedule exploration and regression runs (they start while the web app is running)",
+        description="Scheduled runs start at the chosen local times while the web app (exploratest serve, or the desktop launcher) is running.",
+    )
+    scs = sc.add_subparsers(dest="schedule_command", required=True)
+    scs.add_parser("list", help="List the schedules and when each runs next")
+    add = scs.add_parser("add", help="Add a schedule")
+    add.add_argument("--name", required=True, help="A name for the schedule, e.g. 'Nightly regression'")
+    add.add_argument("--run", choices=["explore", "regression"], required=True, help="What to run")
+    add.add_argument(
+        "--at", action="append", required=True, metavar="HH:MM", help="A 24-hour local time (repeatable, e.g. --at 06:00 --at 18:00)"
+    )
+    add.add_argument("--days", default="daily", help="daily, weekdays, weekends, or a list such as mon,wed,fri (default: daily)")
+    add.add_argument("--target", default="demo-shop", help="Exploration: target profile (default: demo-shop)")
+    add.add_argument("--mode", choices=MODES, default="short", help="Exploration: depth (default: short)")
+    add.add_argument("--charter", action="append", help="Exploration: only this charter (repeatable)")
+    add.add_argument("--decider", choices=["auto", "heuristic", "llm"], default="auto")
+    add.add_argument("--seed", type=int, help="Exploration: fixed seed (default: a new seed each run)")
+    add.add_argument("--test", action="append", help="Regression: only this test id (repeatable; default: the whole pack)")
+    add.add_argument("--paused", action="store_true", help="Add it paused")
+    for name, text in (("remove", "Delete a schedule"), ("pause", "Pause a schedule"), ("resume", "Resume a paused schedule")):
+        scs.add_parser(name, help=text).add_argument("id", type=int, help="Schedule id, from 'exploratest schedule list'")
+
+    s = sub.add_parser("serve", help="Start the web app at http://127.0.0.1:4500 (and run the schedules)")
     s.add_argument("--port", type=_port, default=4500)
 
     a = sub.add_parser("app", help="Desktop launcher: start the web app if needed and open it in the browser")
@@ -148,6 +172,9 @@ def run(argv: list[str]) -> int:
             )
         return 0
 
+    if args.command == "schedule":
+        return schedule_command(args)
+
     if args.command == "demo-shop":
         os.environ.setdefault("PORT", str(args.port))
         from .demo_shop import main as shop_main
@@ -192,6 +219,80 @@ def run(argv: list[str]) -> int:
     if not args.no_open:
         launcher.open_browser(app.url, browser)
     app.wait()
+    return 0
+
+
+def schedule_command(args: argparse.Namespace) -> int:
+    from datetime import datetime
+
+    from pydantic import ValidationError
+
+    from .schedules import describe_when, next_run_at, parse_days, parse_spec
+    from .store import Store, db_path
+
+    store = Store(db_path())
+    cmd = args.schedule_command
+    if cmd == "list":
+        schedules = store.schedules()
+        if not schedules:
+            print("No schedules yet. Add one with: exploratest schedule add --help")
+        for s in schedules:
+            spec = s["spec"]
+            nxt = next_run_at(spec, datetime.now()) if spec.enabled else None
+            r = spec.run
+            what = (
+                f"explore {r.target} ({r.mode}{', ' + ', '.join(r.charters) if r.charters else ''})"
+                if r.kind == "explore"
+                else f"regression ({len(r.tests)} test(s))"
+                if r.tests
+                else "regression (whole pack)"
+            )
+            print(f"{s['id']:>3}  {spec.name}  [{'active' if spec.enabled else 'paused'}]")
+            print(
+                f"     {what} · {describe_when(spec)} · next: {nxt:%a %d %b %H:%M}"
+                if nxt
+                else f"     {what} · {describe_when(spec)} · next: -"
+            )
+            if s["last_run_at"]:
+                print(f"     last: {s['last_run_at']} {s['last_status'] or ''} {s['last_run_id'] or ''}".rstrip())
+        return 0
+    if cmd == "add":
+        if args.run == "explore":
+            from .config import load_profile
+
+            load_profile(args.target, Path("."), os.environ)  # fails early on an unknown target
+            run = {
+                "kind": "explore",
+                "target": args.target,
+                "mode": args.mode,
+                "charters": args.charter,
+                "decider": args.decider,
+                "seed": args.seed,
+            }
+        else:
+            run = {"kind": "regression", "tests": args.test}
+        try:
+            spec = parse_spec({"name": args.name, "enabled": not args.paused, "run": run, "days": parse_days(args.days), "times": args.at})
+        except (ValidationError, ValueError) as err:
+            msg = "; ".join(e["msg"].removeprefix("Value error, ") for e in err.errors()) if isinstance(err, ValidationError) else str(err)
+            raise ConfigError(msg) from None
+        schedule_id = store.add_schedule(spec)
+        nxt = next_run_at(spec, datetime.now())
+        print(
+            f"Added schedule {schedule_id}: {spec.name} · {describe_when(spec)}"
+            + (f" · next run {nxt:%a %d %b %H:%M}" if nxt and spec.enabled else "")
+        )
+        print("Scheduled runs start while the web app is running (exploratest serve, or the desktop launcher).")
+        return 0
+    existing = store.schedule(args.id)
+    if existing is None:
+        raise ConfigError(f"No schedule with id {args.id}")
+    if cmd == "remove":
+        store.delete_schedule(args.id)
+        print(f"Deleted schedule {args.id}: {existing['spec'].name}")
+    else:
+        store.update_schedule(args.id, existing["spec"].model_copy(update={"enabled": cmd == "resume"}))
+        print(f"{'Resumed' if cmd == 'resume' else 'Paused'} schedule {args.id}: {existing['spec'].name}")
     return 0
 
 

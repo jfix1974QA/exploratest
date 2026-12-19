@@ -112,7 +112,7 @@ function render(title, ...content) {
   }
   document.title = `${title} · Exploratest`;
   setChildren(main, content);
-  const route = location.hash.startsWith('#/runs') ? 'runs' : location.hash.startsWith('#/regression') ? 'regression' : 'new';
+  const route = location.hash.startsWith('#/runs') ? 'runs' : location.hash.startsWith('#/regression') ? 'regression' : location.hash.startsWith('#/schedules') ? 'schedules' : 'new';
   for (const a of document.querySelectorAll('[data-route]')) {
     if (a.dataset.route === route) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -259,7 +259,7 @@ async function newRunView() {
   render(
     'Start a run',
     h('h1', {}, 'Start an exploration run'),
-    h('p', {}, 'Choose a target and depth. The agent explores the site, and deterministic checks decide what counts as a bug.'),
+    h('p', {}, 'Choose a target and depth. The agent explores the site, and deterministic checks decide what counts as a bug. To run explorations automatically, ', h('a', { href: '#/schedules/new' }, 'add a schedule'), '.'),
     errorSummary,
     targets.filter((t) => t.error).map((t) => h('p', { class: 'notice warning' }, `Target "${t.id}" has a configuration problem: ${t.error}`)),
     h(
@@ -341,6 +341,7 @@ async function regressionView() {
     title,
     h('h1', {}, title),
     intro,
+    h('p', {}, 'To run the pack automatically, for example every night, ', h('a', { href: '#/schedules/new' }, 'add a schedule'), '.'),
     errorSummary,
     h(
       'form',
@@ -379,6 +380,356 @@ async function regressionView() {
   all.sync();
 }
 
+// ---------- Schedules ----------
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
+const scheduleWhat = (r) =>
+  r.kind === 'regression'
+    ? r.tests?.length
+      ? `Regression: ${r.tests.length} selected test${r.tests.length === 1 ? '' : 's'}`
+      : 'Regression: the whole pack'
+    : `Exploration of ${r.target}, ${r.mode}${r.charters?.length ? `, ${r.charters.length} approach${r.charters.length === 1 ? '' : 'es'}` : ''}`;
+const startedBy = (meta) => (meta.trigger?.type === 'schedule' ? `Schedule: ${meta.trigger.name}` : meta.trigger?.scheduleId ? `By hand, from schedule: ${meta.trigger.name}` : 'By hand');
+
+async function schedulesView() {
+  const title = 'Schedules';
+  render(title, h('h1', {}, title), h('p', { role: 'status' }, 'Loading schedules…'));
+  let schedules;
+  try {
+    schedules = await api('/api/schedules');
+  } catch (err) {
+    return render(title, h('h1', {}, title), h('p', { class: 'notice warning', role: 'alert' }, `Could not load schedules: ${err.message}`));
+  }
+  const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
+  const showError = (message) => {
+    errorSummary.hidden = false;
+    setChildren(errorSummary, h('h2', {}, 'There is a problem'), h('ul', {}, h('li', {}, message)));
+    errorSummary.focus();
+  };
+
+  async function act(s, action) {
+    if (action === 'delete' && !confirm(`Delete the schedule "${s.name}"? This cannot be undone.`)) return;
+    try {
+      const res = await api(`/api/schedules/${s.id}/${action}`, { method: 'POST', body: '{}' });
+      if (action === 'run') {
+        location.hash = `#/runs/${res.id}`;
+        return;
+      }
+      await schedulesView();
+      announce({ pause: `Paused ${s.name}.`, resume: `Resumed ${s.name}.`, delete: `Deleted ${s.name}.` }[action]);
+      main.querySelector('h1')?.focus();
+    } catch (err) {
+      showError(err.message);
+    }
+  }
+  const hidden = (text) => h('span', { class: 'visually-hidden' }, ` ${text}`);
+  const lastRun = (s) =>
+    !s.lastRunAt
+      ? 'Not yet'
+      : [s.lastRunId ? h('a', { href: `#/runs/${s.lastRunId}` }, formatDate(s.lastRunAt)) : formatDate(s.lastRunAt), h('span', { class: 'meta' }, s.lastStatus ?? '')];
+
+  render(
+    title,
+    h('h1', {}, title),
+    h(
+      'p',
+      {},
+      'Run explorations and the regression pack automatically, on the days and at the times you choose. You can still start any run by hand from ',
+      h('a', { href: '#/new' }, 'New run'),
+      ' or ',
+      h('a', { href: '#/regression' }, 'Regression pack'),
+      ', or with Run now below.',
+    ),
+    h(
+      'p',
+      { class: 'notice' },
+      `Scheduled runs start while Exploratest is running, so keep the app open. Times are in this computer's time zone (${localZone()}). One run happens at a time: a run that is due while another is going waits, then starts. Runs missed while the app was closed are not made up.`,
+    ),
+    errorSummary,
+    h('p', {}, h('a', { class: 'button', href: '#/schedules/new' }, 'Add a schedule')),
+    !schedules.length
+      ? h('p', {}, 'No schedules yet.')
+      : tableWrap(
+          'Schedules table',
+          h(
+            'table',
+            {},
+            h('caption', {}, `${schedules.length} schedule${schedules.length === 1 ? '' : 's'}`),
+            h('thead', {}, h('tr', {}, ['Schedule', 'Runs', 'When', 'Next run', 'Last run', 'Status', 'Actions'].map((c) => h('th', { scope: 'col' }, c)))),
+            h(
+              'tbody',
+              {},
+              schedules.map((s) =>
+                h(
+                  'tr',
+                  {},
+                  h('th', { scope: 'row' }, s.name),
+                  h('td', {}, scheduleWhat(s.run)),
+                  h('td', {}, s.when),
+                  h('td', {}, s.queued ? 'Waiting for the current run to finish' : s.enabled ? formatDate(s.nextRunAt) : '—'),
+                  h('td', {}, lastRun(s)),
+                  h('td', {}, s.enabled ? 'Active' : 'Paused'),
+                  h(
+                    'td',
+                    {},
+                    h(
+                      'div',
+                      { class: 'actions' },
+                      h('button', { class: 'button', type: 'button', onclick: () => act(s, 'run') }, 'Run now', hidden(s.name)),
+                      h('button', { class: 'button secondary', type: 'button', onclick: () => act(s, s.enabled ? 'pause' : 'resume') }, s.enabled ? 'Pause' : 'Resume', hidden(s.name)),
+                      h('a', { class: 'button secondary', href: `#/schedules/${s.id}` }, 'Edit', hidden(s.name)),
+                      h('button', { class: 'button danger', type: 'button', onclick: () => act(s, 'delete') }, 'Delete', hidden(s.name)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+  );
+}
+
+async function scheduleFormView(id) {
+  const title = id ? 'Edit schedule' : 'Add a schedule';
+  render(title, h('h1', {}, title), h('p', { role: 'status' }, 'Loading…'));
+  let targets, pack, existing;
+  try {
+    [targets, pack] = await Promise.all([api('/api/targets'), api('/api/regression')]);
+    if (id) {
+      existing = (await api('/api/schedules')).find((s) => String(s.id) === String(id));
+      if (!existing) throw new Error('This schedule no longer exists.');
+    }
+  } catch (err) {
+    return render(title, h('h1', {}, title), h('p', { class: 'notice warning', role: 'alert' }, err.message, ' ', h('a', { href: '#/schedules' }, 'Back to schedules'), '.'));
+  }
+  const usable = targets.filter((t) => !t.error);
+  const run = existing?.run ?? { kind: 'explore', target: usable[0]?.id, mode: 'short', decider: 'auto' };
+  const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
+  const fieldError = (fid) => h('p', { class: 'error-message', id: `${fid}-error`, hidden: true });
+
+  // Name
+  const nameError = fieldError('s-name');
+  const nameInput = h('input', { type: 'text', id: 's-name', name: 'name', value: existing?.name ?? '', maxlength: '80', autocomplete: 'off', 'aria-describedby': 's-name-hint s-name-error' });
+
+  // What to run
+  const kindRadio = (kind, label, hint) =>
+    h('div', { class: 'choice' }, h('input', { type: 'radio', name: 's-kind', id: `s-kind-${kind}`, value: kind, checked: run.kind === kind }), h('label', { for: `s-kind-${kind}` }, h('span', { class: 'title' }, label), hint));
+
+  // Exploration settings
+  const targetSelect = h('select', { id: 's-target' }, usable.map((t) => h('option', { value: t.id, selected: t.id === run.target }, t.name)));
+  const modeFieldset = h('fieldset', {});
+  const chartersFieldset = h('fieldset', { 'aria-describedby': 's-charters-hint' });
+  const deciderSelect = h(
+    'select',
+    { id: 's-decider' },
+    [['auto', 'Automatic (AI when an API key is configured)'], ['heuristic', 'Heuristic (offline, no AI)'], ['llm', 'AI (LLM) only']].map(([v, l]) => h('option', { value: v, selected: v === (run.decider ?? 'auto') }, l)),
+  );
+  const seedError = fieldError('s-seed');
+  const seedInput = h('input', { type: 'text', id: 's-seed', inputmode: 'numeric', value: run.seed ?? '', 'aria-describedby': 's-seed-hint s-seed-error', autocomplete: 'off' });
+  async function updateExploration() {
+    const t = usable.find((x) => x.id === targetSelect.value);
+    if (!t) return;
+    const mode = modeFieldset.querySelector('input:checked')?.value ?? run.mode ?? 'short';
+    setChildren(
+      modeFieldset,
+      h('legend', {}, 'Depth'),
+      ['short', 'medium', 'full'].map((m) =>
+        h(
+          'div',
+          { class: 'choice' },
+          h('input', { type: 'radio', name: 's-mode', id: `s-mode-${m}`, value: m, checked: m === mode }),
+          h('label', { for: `s-mode-${m}` }, h('span', { class: 'title' }, m[0].toUpperCase() + m.slice(1)), `Up to ${t.budgets[m].charters} approaches, ${t.budgets[m].steps_per_charter} steps or ${t.budgets[m].minutes_per_charter} minutes each`),
+        ),
+      ),
+    );
+    const legend = () => h('legend', {}, 'Exploratory testing approaches');
+    setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 's-charters-hint' }, 'Loading approaches…'));
+    try {
+      const charters = await api(`/api/charters?target=${encodeURIComponent(t.id)}`);
+      const chosen = new Set(t.id === run.target ? (run.charters ?? []) : []);
+      const boxes = charters.map((c) => h('input', { type: 'checkbox', name: 's-charter', id: `s-charter-${c.id}`, value: c.id, checked: chosen.has(c.id) }));
+      const all = selectAll('s-charters-all', `Select all ${boxes.length} approaches`, boxes);
+      setChildren(
+        chartersFieldset,
+        legend(),
+        h('p', { class: 'hint', id: 's-charters-hint' }, 'Tick the approaches to run, or leave them all unticked to let the planner choose by priority.'),
+        all.element,
+        charters.map((c, i) => h('div', { class: 'choice' }, boxes[i], h('label', { for: boxes[i].id }, h('span', { class: 'title' }, `${i + 1}. ${c.title}`)))),
+      );
+      all.sync();
+    } catch (err) {
+      setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 's-charters-hint' }, `Could not load approaches: ${err.message}`));
+    }
+  }
+  targetSelect.addEventListener('change', updateExploration);
+  const exploreSection = h(
+    'div',
+    { id: 's-explore' },
+    h('div', { class: 'field' }, h('label', { for: 's-target' }, 'Target'), targetSelect),
+    modeFieldset,
+    chartersFieldset,
+    h('div', { class: 'field' }, h('label', { for: 's-decider' }, 'Decision maker'), deciderSelect),
+    h(
+      'div',
+      { class: 'field' },
+      h('label', { for: 's-seed' }, 'Seed (optional)'),
+      h('p', { class: 'hint', id: 's-seed-hint' }, 'Leave blank to use a new seed every run, so each scheduled run explores differently. Enter a number to repeat the same heuristic run each time.'),
+      seedError,
+      seedInput,
+    ),
+  );
+
+  // Regression settings
+  const selected = new Set(run.kind === 'regression' ? (run.tests ?? []) : []);
+  const testBoxes = pack.map((t) => h('input', { type: 'checkbox', name: 's-test', id: `s-test-${t.id.replace(/[^\w-]/g, '-')}`, value: t.id, checked: selected.has(t.id) }));
+  const testsChoice = (value, label, hint) =>
+    h(
+      'div',
+      { class: 'choice' },
+      h('input', { type: 'radio', name: 's-tests', id: `s-tests-${value}`, value, checked: value === (selected.size ? 'some' : 'all') }),
+      h('label', { for: `s-tests-${value}` }, h('span', { class: 'title' }, label), hint),
+    );
+  const testList = h(
+    'div',
+    { id: 's-test-list' },
+    pack.map((t, i) => h('div', { class: 'choice' }, testBoxes[i], h('label', { for: testBoxes[i].id }, h('span', { class: 'title' }, bugTitle(t.title)), h('span', { class: 'meta' }, t.file)))),
+  );
+  const regressionSection = h(
+    'fieldset',
+    { id: 's-regression', 'aria-describedby': 's-tests-hint' },
+    h('legend', {}, 'Tests'),
+    h('p', { class: 'hint', id: 's-tests-hint' }, 'The pack grows as exploration finds bugs.'),
+    testsChoice('all', 'The whole regression pack', 'Every test in the pack when the run starts, so new tests are included automatically. Quarantined tests are left out.'),
+    pack.length ? [testsChoice('some', 'Only the tests I tick', null), testList] : h('p', { class: 'hint' }, 'The pack is empty for now.'),
+  );
+  const syncTests = () => (testList.hidden = !document.getElementById('s-tests-some')?.checked);
+  regressionSection.addEventListener('change', syncTests);
+
+  // When
+  const dayBoxes = DAYS.map((d, i) => h('input', { type: 'checkbox', name: 's-day', id: `s-day-${i}`, value: String(i), checked: existing ? existing.days.includes(i) : true }));
+  const days = selectAll('s-days-all', 'Every day', dayBoxes);
+  const daysError = fieldError('s-days');
+  const timesError = fieldError('s-times');
+  const timesInput = h('input', { type: 'text', id: 's-times', value: existing?.times.join(', ') ?? '02:00', autocomplete: 'off', 'aria-describedby': 's-times-hint s-times-error' });
+  const enabledBox = h('input', { type: 'checkbox', id: 's-enabled', checked: existing ? existing.enabled : true });
+  const submit = h('button', { class: 'button', type: 'submit' }, 'Save schedule');
+
+  const kindNow = () => document.querySelector('input[name="s-kind"]:checked')?.value ?? 'explore';
+  const syncKind = () => {
+    exploreSection.hidden = kindNow() !== 'explore';
+    regressionSection.hidden = kindNow() !== 'regression';
+  };
+
+  function setError(input, errorEl, message) {
+    input?.setAttribute('aria-invalid', String(!!message));
+    errorEl.hidden = !message;
+    errorEl.textContent = message ?? '';
+  }
+
+  function showErrors(errors) {
+    errorSummary.hidden = !errors.length;
+    setChildren(
+      errorSummary,
+      h('h2', {}, 'There is a problem'),
+      h('ul', {}, errors.map((e) => h('li', {}, e.field ? h('a', { href: `#${e.field}`, onclick: (ev) => (ev.preventDefault(), document.getElementById(e.field)?.focus()) }, e.message) : e.message))),
+    );
+    if (errors.length) errorSummary.focus();
+  }
+
+  async function onSubmit(event) {
+    event.preventDefault();
+    const errors = [];
+    const name = nameInput.value.trim();
+    setError(nameInput, nameError, name ? null : 'Enter a name for the schedule');
+    if (!name) errors.push({ field: 's-name', message: 'Enter a name for the schedule' });
+    const chosenDays = dayBoxes.filter((b) => b.checked).map((b) => Number(b.value));
+    setError(null, daysError, chosenDays.length ? null : 'Choose at least one day');
+    if (!chosenDays.length) errors.push({ field: 's-days-all', message: 'Choose at least one day' });
+    const times = timesInput.value.split(',').map((x) => x.trim()).filter(Boolean);
+    const badTime = times.find((x) => !/^([01]?\d|2[0-3]):[0-5]\d$/.test(x));
+    const timesMessage = !times.length ? 'Enter at least one time, such as 02:00' : badTime ? `"${badTime}" is not a 24-hour time such as 06:00 or 18:30` : null;
+    setError(timesInput, timesError, timesMessage);
+    if (timesMessage) errors.push({ field: 's-times', message: timesMessage });
+    let body;
+    if (kindNow() === 'explore') {
+      const seedText = seedInput.value.trim();
+      const seedOk = seedText === '' || /^\d+$/.test(seedText);
+      setError(seedInput, seedError, seedOk ? null : 'Enter a whole number of 0 or more, or leave it blank');
+      if (!seedOk) errors.push({ field: 's-seed', message: 'Seed must be a whole number of 0 or more, or blank' });
+      const charters = [...chartersFieldset.querySelectorAll('input[name="s-charter"]:checked')].map((c) => c.value);
+      body = {
+        kind: 'explore',
+        target: targetSelect.value,
+        mode: modeFieldset.querySelector('input:checked')?.value ?? 'short',
+        decider: deciderSelect.value,
+        ...(charters.length ? { charters } : {}),
+        ...(seedText !== '' ? { seed: Number(seedText) } : {}),
+      };
+    } else {
+      const some = document.getElementById('s-tests-some')?.checked;
+      const tests = testBoxes.filter((b) => b.checked).map((b) => b.value);
+      if (some && !tests.length) errors.push({ field: testBoxes[0]?.id, message: 'Tick at least one test, or choose the whole regression pack' });
+      body = { kind: 'regression', ...(some ? { tests } : {}) };
+    }
+    if (errors.length) return showErrors(errors);
+    submit.disabled = true;
+    submit.textContent = 'Saving…';
+    try {
+      await api(id ? `/api/schedules/${id}` : '/api/schedules', { method: 'POST', body: JSON.stringify({ name, enabled: enabledBox.checked, run: body, days: chosenDays, times }) });
+      location.hash = '#/schedules';
+      announce(`Schedule ${name} saved.`);
+    } catch (err) {
+      submit.disabled = false;
+      submit.textContent = 'Save schedule';
+      showErrors([{ message: err.message }]);
+    }
+  }
+
+  render(
+    title,
+    h('h1', {}, title),
+    h('p', {}, `Times are in this computer's time zone (${localZone()}). Scheduled runs start while Exploratest is running.`),
+    errorSummary,
+    h(
+      'form',
+      { novalidate: true, onsubmit: onSubmit },
+      h('div', { class: 'field' }, h('label', { for: 's-name' }, 'Name'), h('p', { class: 'hint', id: 's-name-hint' }, 'For example: Nightly regression pack.'), nameError, nameInput),
+      h(
+        'fieldset',
+        { onchange: syncKind },
+        h('legend', {}, 'What to run'),
+        kindRadio('explore', 'Exploration', 'The AI agent explores a target and turns every bug it finds into a regression test.'),
+        kindRadio('regression', 'Regression pack', 'Re-runs the tests for bugs found earlier. Each fails while its bug is still there.'),
+      ),
+      exploreSection,
+      regressionSection,
+      h(
+        'fieldset',
+        { 'aria-describedby': 's-days-error' },
+        h('legend', {}, 'Days'),
+        daysError,
+        days.element,
+        DAYS.map((d, i) => h('div', { class: 'choice' }, dayBoxes[i], h('label', { for: dayBoxes[i].id }, d))),
+      ),
+      h(
+        'div',
+        { class: 'field' },
+        h('label', { for: 's-times' }, 'Times'),
+        h('p', { class: 'hint', id: 's-times-hint' }, 'One or more 24-hour times, separated by commas. For example: 06:00, 12:30, 18:00.'),
+        timesError,
+        timesInput,
+      ),
+      h('div', { class: 'choice' }, enabledBox, h('label', { for: 's-enabled' }, h('span', { class: 'title' }, 'Active'), 'Untick to save the schedule paused.')),
+      h('div', { class: 'form-actions' }, submit, h('a', { href: '#/schedules' }, 'Cancel')),
+    ),
+  );
+  days.sync();
+  syncKind();
+  syncTests();
+  await updateExploration();
+}
+
 // ---------- Runs list ----------
 
 async function runsView() {
@@ -401,7 +752,7 @@ async function runsView() {
         'table',
         {},
         h('caption', {}, `${runs.length} run${runs.length === 1 ? '' : 's'}, newest first`),
-        h('thead', {}, h('tr', {}, ['Run', 'Type', 'Target', 'Depth', 'Status', 'Result', 'Started'].map((c) => h('th', { scope: 'col' }, c)))),
+        h('thead', {}, h('tr', {}, ['Run', 'Type', 'Target', 'Depth', 'Status', 'Result', 'Started', 'Started by'].map((c) => h('th', { scope: 'col' }, c)))),
         h(
           'tbody',
           {},
@@ -416,6 +767,7 @@ async function runsView() {
               h('td', {}, statusBadge(r.status)),
               h('td', {}, !r.summary ? '—' : isRegression(r) ? regressionResultText(r.summary) : `${r.summary.findings} finding${r.summary.findings === 1 ? '' : 's'}`),
               h('td', {}, formatDate(r.startedAt)),
+              h('td', {}, startedBy(r)),
             ),
           ),
         ),
@@ -500,6 +852,8 @@ async function runView(id) {
         h('dd', {}, 'Regression pack'),
         h('dt', {}, 'Status'),
         h('dd', { id: 'run-status' }, statusBadge(meta.status)),
+        h('dt', {}, 'Started by'),
+        h('dd', {}, startedBy(meta)),
         h('dt', {}, 'Tests selected'),
         h('dd', {}, String(meta.options.tests.length)),
         h('dt', {}, 'Started'),
@@ -545,6 +899,8 @@ async function runView(id) {
       { class: 'summary' },
       h('dt', {}, 'Status'),
       h('dd', { id: 'run-status' }, statusBadge(meta.status)),
+      h('dt', {}, 'Started by'),
+      h('dd', {}, startedBy(meta)),
       h('dt', {}, 'Target'),
       h('dd', {}, meta.options.target),
       h('dt', {}, 'Depth'),
@@ -673,6 +1029,9 @@ function route() {
   if (runMatch) return runView(decodeURIComponent(runMatch[1]));
   if (hash === '#/runs') return runsView();
   if (hash === '#/regression') return regressionView();
+  if (hash === '#/schedules') return schedulesView();
+  const scheduleMatch = /^#\/schedules\/(new|\d+)$/.exec(hash);
+  if (scheduleMatch) return scheduleFormView(scheduleMatch[1] === 'new' ? null : scheduleMatch[1]);
   return newRunView();
 }
 

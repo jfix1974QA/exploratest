@@ -1,5 +1,5 @@
 """
-SQLite history of runs, findings and regression results (exploratest.db, or EXPLORATEST_DB).
+SQLite history of runs, findings and regression results, and the run schedules (exploratest.db, or EXPLORATEST_DB).
 
 Each bug is one row in `bugs`, keyed by fingerprint: when it was first and last found, how many runs found it,
 its regression test, and that test's latest outcome (failed = the bug is still there, passed = fixed).
@@ -7,6 +7,7 @@ its regression test, and that test's latest outcome (failed = the bug is still t
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from collections.abc import Iterator, Mapping
@@ -70,6 +71,16 @@ CREATE TABLE IF NOT EXISTS regression_results (
   duration_ms INTEGER NOT NULL,
   error TEXT,
   PRIMARY KEY (run_id, test_id)
+);
+CREATE TABLE IF NOT EXISTS schedules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  spec TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  last_run_at TEXT,
+  last_run_id TEXT,
+  last_status TEXT
 );
 CREATE INDEX IF NOT EXISTS findings_fingerprint ON findings(fingerprint);
 CREATE INDEX IF NOT EXISTS regression_fingerprint ON regression_results(fingerprint);
@@ -205,3 +216,61 @@ class Store:
                 (fp, fp),
             )
             return [dict(r) for r in rows]
+
+    # ---------- schedules ----------
+
+    def _schedule(self, row: sqlite3.Row) -> dict[str, Any]:
+        from .schedules import parse_spec
+
+        return {
+            "id": row["id"],
+            "spec": parse_spec(json.loads(row["spec"])),
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+            "last_run_at": row["last_run_at"],
+            "last_run_id": row["last_run_id"],
+            "last_status": row["last_status"],
+        }
+
+    def schedules(self) -> list[dict[str, Any]]:
+        with self._db() as db:
+            return [self._schedule(r) for r in db.execute("SELECT * FROM schedules ORDER BY name COLLATE NOCASE, id")]
+
+    def schedule(self, schedule_id: int) -> dict[str, Any] | None:
+        with self._db() as db:
+            row = db.execute("SELECT * FROM schedules WHERE id = ?", (schedule_id,)).fetchone()
+            return self._schedule(row) if row else None
+
+    def add_schedule(self, spec: Any) -> int:
+        with self._db() as db:
+            at = now()
+            cur = db.execute(
+                "INSERT INTO schedules (name, spec, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                (spec.name, spec.model_dump_json(by_alias=True), at, at),
+            )
+            return int(cur.lastrowid or 0)
+
+    def update_schedule(self, schedule_id: int, spec: Any) -> bool:
+        with self._db() as db:
+            cur = db.execute(
+                "UPDATE schedules SET name = ?, spec = ?, updated_at = ? WHERE id = ?",
+                (spec.name, spec.model_dump_json(by_alias=True), now(), schedule_id),
+            )
+            return cur.rowcount == 1
+
+    def delete_schedule(self, schedule_id: int) -> bool:
+        with self._db() as db:
+            return db.execute("DELETE FROM schedules WHERE id = ?", (schedule_id,)).rowcount == 1
+
+    def record_schedule_run(self, schedule_id: int, status: str, run_id: str | None = None) -> None:
+        """Notes a scheduled run: started (status 'running'), finished (its status), or skipped (why)."""
+        with self._db() as db:
+            if run_id is None:
+                db.execute("UPDATE schedules SET last_run_at = ?, last_status = ? WHERE id = ?", (now(), status, schedule_id))
+            elif status == "running":
+                db.execute(
+                    "UPDATE schedules SET last_run_at = ?, last_run_id = ?, last_status = ? WHERE id = ?",
+                    (now(), run_id, status, schedule_id),
+                )
+            else:  # the run finished: keep when it started
+                db.execute("UPDATE schedules SET last_status = ? WHERE id = ? AND last_run_id = ?", (status, schedule_id, run_id))

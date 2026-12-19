@@ -12,17 +12,19 @@ import re
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from pydantic import AfterValidator, BaseModel, Field, TypeAdapter, ValidationError
+from pydantic import Field, TypeAdapter, ValidationError
 
 from ..config import ConfigError, list_targets, load_catalog, load_profile, plan_charters
 from ..models import Model
-from ..regression import TEST_ID, list_regression_tests, run_regression
+from ..regression import list_regression_tests, run_regression
 from ..run import new_run_id, run_exploration
+from ..schedules import ExploreRun, RegressionRun, Scheduler, ScheduleSpec, describe_when, next_run_at, parse_spec
 from ..store import Store, db_path, now
 
 STATIC_FILES = {
@@ -49,26 +51,7 @@ RUN_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 SLUG = r"^[a-z0-9-]+$"
 MAX_LOG_LINES = 5000
 MAX_BODY = 50_000
-
-
-class ExploreRun(BaseModel):
-    kind: Literal["explore"] = "explore"
-    target: str = Field(pattern=SLUG)
-    mode: Literal["short", "medium", "full"]
-    charters: list[Annotated[str, Field(pattern=SLUG)]] | None = Field(default=None, max_length=50)
-    decider: Literal["auto", "heuristic", "llm"] = "auto"
-    seed: int = Field(default=1, ge=0, le=2**31)
-
-
-def _test_id(value: str) -> str:
-    if not TEST_ID.match(value):
-        raise ValueError("not a regression test id")
-    return value
-
-
-class RegressionRun(BaseModel):
-    kind: Literal["regression"]
-    tests: list[Annotated[str, AfterValidator(_test_id)]] = Field(min_length=1, max_length=500)
+MAX_SCHEDULES = 100
 
 
 StartRun = Annotated[ExploreRun | RegressionRun, Field(discriminator="kind")]
@@ -106,6 +89,53 @@ class WebApp:
         self.lock = threading.Lock()
         self.store = Store(db_path(root, self.env))
         self.origin = ""
+        self.scheduler = Scheduler(
+            load=self.store.schedules,
+            start_run=self._start_scheduled,
+            pack=self.regression_tests,
+            record=self.store.record_schedule_run,
+        )
+
+    # ---------- schedules ----------
+
+    def _start_scheduled(self, schedule: dict[str, Any], request: ExploreRun | RegressionRun) -> bool:
+        trigger = {"type": "schedule", "scheduleId": schedule["id"], "name": schedule["spec"].name}
+        meta = self.try_start(request, trigger)
+        if meta is not None:
+            self.store.record_schedule_run(schedule["id"], "running", meta["id"])
+        return meta is not None
+
+    def schedule_json(self, s: dict[str, Any]) -> dict[str, Any]:
+        spec: ScheduleSpec = s["spec"]
+        upcoming = next_run_at(spec, datetime.now()) if spec.enabled else None
+        return {
+            "id": s["id"],
+            **spec.model_dump(by_alias=True, exclude_none=True),
+            "when": describe_when(spec),
+            "nextRunAt": upcoming.astimezone().isoformat(timespec="minutes") if upcoming else None,
+            "queued": s["id"] in self.scheduler.queue,
+            "lastRunAt": s["last_run_at"],
+            "lastRunId": s["last_run_id"],
+            "lastStatus": s["last_status"],
+        }
+
+    def list_schedules(self) -> list[dict[str, Any]]:
+        return [self.schedule_json(s) for s in self.store.schedules()]
+
+    def check_schedule(self, spec: ScheduleSpec) -> str | None:
+        """Why the schedule's run could never start, or None."""
+        run = spec.run
+        try:
+            if run.kind == "explore":
+                load_profile(run.target, self.root, self.env)
+            elif run.tests:
+                known = {t["id"] for t in self.regression_tests()}
+                unknown = [t for t in run.tests if t not in known]
+                if unknown:
+                    return f"Not in the regression pack: {', '.join(unknown)}"
+        except ConfigError as err:
+            return str(err)
+        return None
 
     # ---------- runs ----------
 
@@ -175,10 +205,29 @@ class WebApp:
             run.cond.notify_all()
         with self.lock:
             self.active = None
+        trigger = run.meta.get("trigger", {})
+        if trigger.get("type") == "schedule":
+            self.store.record_schedule_run(trigger["scheduleId"], run.meta["status"], run.meta["id"])
+        self.scheduler.wake()  # a queued schedule can start now
 
-    def start_run(self, request: ExploreRun | RegressionRun) -> dict[str, Any]:
+    def try_start(self, request: ExploreRun | RegressionRun, trigger: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        """Starts the run, or returns None if another run is in progress."""
+        with self.lock:
+            if self.active:
+                return None
+            return self.start_run(request, trigger)
+
+    def start_run(self, request: ExploreRun | RegressionRun, trigger: dict[str, Any] | None = None) -> dict[str, Any]:
         run_id = new_run_id()
-        run = ActiveRun(meta={"id": run_id, "status": "running", "options": request.model_dump(exclude_none=True), "startedAt": now()})
+        run = ActiveRun(
+            meta={
+                "id": run_id,
+                "status": "running",
+                "options": request.model_dump(exclude_none=True),
+                "trigger": trigger or {"type": "manual"},
+                "startedAt": now(),
+            }
+        )
         self.active = run
         out = self.runs_dir / run_id
 
@@ -286,6 +335,8 @@ class Handler(BaseHTTPRequestHandler):
             )
         if path == "/api/runs":
             return self.json(200, self.app.list_runs())
+        if path == "/api/schedules":
+            return self.json(200, self.app.list_schedules())
 
         m = re.fullmatch(r"/api/runs/([^/]+)(/events|/files/(.+))?", path)
         if not m:
@@ -362,17 +413,34 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self.fail(413, "Request body too large")
         raw = self.rfile.read(length) if length else b""
-        if urlsplit(self.path).path != "/api/runs":
+        path = urlsplit(self.path).path
+        route = (
+            self._start
+            if path == "/api/runs"
+            else self._save_schedule
+            if path == "/api/schedules" or re.fullmatch(r"/api/schedules/\d+", path)
+            else self._schedule_action
+            if re.fullmatch(r"/api/schedules/\d+/(run|pause|resume|delete)", path)
+            else None
+        )
+        if route is None:
             return self.fail(404, "Not found")
         bad = self._same_origin_json()
         if bad:
             return self.fail(403, bad)
         try:
-            request = parse_start(json.loads(raw or b"{}"))
+            body = json.loads(raw or b"{}")
         except json.JSONDecodeError:
             return self.fail(400, "Request body is not valid JSON")
+        try:
+            return route(path, body)
         except ValidationError as err:
-            return self.fail(400, "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in err.errors()))
+            return self.fail(
+                400, "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg'].removeprefix('Value error, ')}" for e in err.errors())
+            )
+
+    def _start(self, _path: str, body: Any) -> None:
+        request = parse_start(body)
         try:
             if isinstance(request, ExploreRun):
                 load_profile(request.target, self.app.root, self.app.env)  # validate before starting
@@ -383,10 +451,56 @@ class Handler(BaseHTTPRequestHandler):
                     return self.fail(400, f"Not in the regression pack: {', '.join(unknown)}")
         except ConfigError as err:
             return self.fail(400, str(err))
-        with self.app.lock:
-            if self.app.active:
-                return self.fail(409, "A run is already in progress. Wait for it to finish.")
-            meta = self.app.start_run(request)
+        meta = self.app.try_start(request)
+        if meta is None:
+            return self.fail(409, "A run is already in progress. Wait for it to finish.")
+        return self.json(202, meta)
+
+    def _save_schedule(self, path: str, body: Any) -> None:
+        """POST /api/schedules creates a schedule; POST /api/schedules/<id> replaces one."""
+        spec = parse_spec(body)
+        problem = self.app.check_schedule(spec)
+        if problem:
+            return self.fail(400, problem)
+        m = re.fullmatch(r"/api/schedules/(\d+)", path)
+        if m:
+            schedule_id = int(m.group(1))
+            if not self.app.store.update_schedule(schedule_id, spec):
+                return self.fail(404, "Schedule not found")
+            status = 200
+        else:
+            if len(self.app.store.schedules()) >= MAX_SCHEDULES:
+                return self.fail(400, f"There are already {MAX_SCHEDULES} schedules. Delete one first.")
+            schedule_id, status = self.app.store.add_schedule(spec), 201
+        saved = self.app.store.schedule(schedule_id)
+        assert saved is not None
+        return self.json(status, self.app.schedule_json(saved))
+
+    def _schedule_action(self, path: str, _body: Any) -> None:
+        m = re.fullmatch(r"/api/schedules/(\d+)/(\w+)", path)
+        assert m is not None
+        schedule_id, action = int(m.group(1)), m.group(2)
+        s = self.app.store.schedule(schedule_id)
+        if s is None:
+            return self.fail(404, "Schedule not found")
+        if action == "delete":
+            self.app.store.delete_schedule(schedule_id)
+            return self.json(200, {"deleted": schedule_id})
+        if action in ("pause", "resume"):
+            spec = s["spec"].model_copy(update={"enabled": action == "resume"})
+            self.app.store.update_schedule(schedule_id, spec)
+            saved = self.app.store.schedule(schedule_id)
+            assert saved is not None
+            return self.json(200, self.app.schedule_json(saved))
+        # run: start the schedule's run now, by hand
+        from ..schedules import resolve
+
+        request = resolve(s["spec"].run, self.app.regression_tests)
+        if request is None:
+            return self.fail(400, "The regression pack is empty: there are no tests to run yet.")
+        meta = self.app.try_start(request, {"type": "manual", "scheduleId": schedule_id, "name": s["spec"].name})
+        if meta is None:
+            return self.fail(409, "A run is already in progress. Wait for it to finish.")
         return self.json(202, meta)
 
 
@@ -423,6 +537,7 @@ class RunningApp:
             self.close()
 
     def close(self) -> None:
+        self.server.app.scheduler.stop()
         self.server.shutdown()
         self.server.server_close()
 
@@ -441,4 +556,5 @@ def start_web_app(
     server = WebServer(port, app)
     thread = threading.Thread(target=server.serve_forever, name="web-app", daemon=True)
     thread.start()
+    app.scheduler.start()
     return RunningApp(server, thread)
