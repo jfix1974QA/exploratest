@@ -46,7 +46,9 @@ def test_rejects_bad_target_names_and_hosts_outside_the_allowlist(tmp_path: Path
 
 def test_catalogue_loads_whole_missions() -> None:
     charters, inputs = load_catalog(ROOT)
-    assert len(charters) == 6
+    assert len(charters) == 20
+    assert len({c.id for c in charters}) == 20, "charter ids are unique"
+    assert inputs["search_queries"], "search resilience has its own queries"
     checkout = next(c for c in charters if c.id == "checkout-form-inputs")
     # commas inside a mission must not cut it short (they did before the values were quoted)
     assert checkout.mission.discover == "crashes, injection or unclear errors"

@@ -62,11 +62,11 @@ def test_finds_every_planted_bug_with_evidence(buggy_run: tuple[RunResult, Path]
             assert f.steps, "bugs that need interaction carry the steps that revealed them"
     for name in ("findings.json", "summary.json", "run.json"):
         assert (out / name).is_file()
-    assert result.summary.model_dump() == {"charters": 6, "findings": 6, "confirmed": 6, "tests_generated": 6}
+    assert result.summary.model_dump() == {"charters": 16, "findings": 6, "confirmed": 6, "tests_generated": 6}
 
     # Allure: one result per charter session, failed when it found bugs
     results = [json.loads(p.read_text(encoding="utf-8")) for p in (out / "allure-results").glob("*-result.json")]
-    assert len(results) == 6
+    assert len(results) == 16  # one per charter session
     assert {r["status"] for r in results} <= {"passed", "failed"}
 
     # SQLite history: every bug recorded with its regression test

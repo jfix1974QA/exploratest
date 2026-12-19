@@ -12,25 +12,25 @@
 <line x1="56" x2="700" y1="260.0" y2="260.0" stroke="#474747" stroke-width="1"/>
 <text x="48" y="264.0" font-size="11" text-anchor="end" fill="#9c9c9c">0</text>
 <line x1="56" x2="700" y1="212.5" y2="212.5" stroke="#303030" stroke-width="1"/>
-<text x="48" y="216.5" font-size="11" text-anchor="end" fill="#9c9c9c">2</text>
+<text x="48" y="216.5" font-size="11" text-anchor="end" fill="#9c9c9c">5</text>
 <line x1="56" x2="700" y1="165.0" y2="165.0" stroke="#303030" stroke-width="1"/>
-<text x="48" y="169.0" font-size="11" text-anchor="end" fill="#9c9c9c">4</text>
+<text x="48" y="169.0" font-size="11" text-anchor="end" fill="#9c9c9c">10</text>
 <line x1="56" x2="700" y1="117.5" y2="117.5" stroke="#303030" stroke-width="1"/>
-<text x="48" y="121.5" font-size="11" text-anchor="end" fill="#9c9c9c">6</text>
+<text x="48" y="121.5" font-size="11" text-anchor="end" fill="#9c9c9c">15</text>
 <line x1="56" x2="700" y1="70.0" y2="70.0" stroke="#303030" stroke-width="1"/>
-<text x="48" y="74.0" font-size="11" text-anchor="end" fill="#9c9c9c">8</text>
-<path d="M124.5,260.0 V216.5 Q124.5,212.5 128.5,212.5 H144.5 Q148.5,212.5 148.5,216.5 V260.0 Z" fill="#dc3c3d"/>
-<text x="136.5" y="206.5" font-size="11" text-anchor="middle" fill="#efefef">2</text>
+<text x="48" y="74.0" font-size="11" text-anchor="end" fill="#9c9c9c">20</text>
+<path d="M124.5,260.0 V245.0 Q124.5,241.0 128.5,241.0 H144.5 Q148.5,241.0 148.5,245.0 V260.0 Z" fill="#dc3c3d"/>
+<text x="136.5" y="235.0" font-size="11" text-anchor="middle" fill="#efefef">2</text>
 <text x="136.5" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 1</text>
-<path d="M285.5,212.5 h24.0 v45.5 h-24.0 Z" fill="#0aac23"/>
-<path d="M285.5,212.5 V169.0 Q285.5,165.0 289.5,165.0 H305.5 Q309.5,165.0 309.5,169.0 V212.5 Z" fill="#dc3c3d"/>
-<text x="297.5" y="159.0" font-size="11" text-anchor="middle" fill="#efefef">4</text>
+<path d="M285.5,241.0 h24.0 v17.0 h-24.0 Z" fill="#0aac23"/>
+<path d="M285.5,241.0 V226.0 Q285.5,222.0 289.5,222.0 H305.5 Q309.5,222.0 309.5,226.0 V241.0 Z" fill="#dc3c3d"/>
+<text x="297.5" y="216.0" font-size="11" text-anchor="middle" fill="#efefef">4</text>
 <text x="297.5" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 2</text>
-<path d="M446.5,212.5 h24.0 v45.5 h-24.0 Z" fill="#0aac23"/>
-<path d="M446.5,212.5 V121.5 Q446.5,117.5 450.5,117.5 H466.5 Q470.5,117.5 470.5,121.5 V212.5 Z" fill="#dc3c3d"/>
-<text x="458.5" y="111.5" font-size="11" text-anchor="middle" fill="#efefef">6</text>
+<path d="M446.5,146.0 h24.0 v112.0 h-24.0 Z" fill="#0aac23"/>
+<path d="M446.5,146.0 V112.0 Q446.5,108.0 450.5,108.0 H466.5 Q470.5,108.0 470.5,112.0 V146.0 Z" fill="#dc3c3d"/>
+<text x="458.5" y="102.0" font-size="11" text-anchor="middle" fill="#efefef">16</text>
 <text x="458.5" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 3</text>
-<path d="M607.5,260.0 V216.5 Q607.5,212.5 611.5,212.5 H627.5 Q631.5,212.5 631.5,216.5 V260.0 Z" fill="#0aac23"/>
-<text x="619.5" y="206.5" font-size="11" text-anchor="middle" fill="#efefef">2</text>
+<path d="M607.5,260.0 V245.0 Q607.5,241.0 611.5,241.0 H627.5 Q631.5,241.0 631.5,245.0 V260.0 Z" fill="#0aac23"/>
+<text x="619.5" y="235.0" font-size="11" text-anchor="middle" fill="#efefef">2</text>
 <text x="619.5" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 4</text>
 </svg>

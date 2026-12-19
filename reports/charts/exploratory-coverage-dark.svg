@@ -5,8 +5,8 @@
 <text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Exploratory test coverage</text>
 <text x="240" y="66" font-size="12" text-anchor="end" fill="#efefef">Approaches (charters) run</text>
 <rect x="250" y="57" width="330" height="10" rx="5" fill="#303030"/>
-<rect x="250" y="57" width="330.0" height="10" rx="5" fill="#338ced"/>
-<text x="590" y="66" font-size="12" fill="#efefef">6 of 6 (100%)</text>
+<rect x="250" y="57" width="264.0" height="10" rx="5" fill="#338ced"/>
+<text x="590" y="66" font-size="12" fill="#efefef">16 of 20 (80%)</text>
 <text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">Target areas explored</text>
 <rect x="250" y="87" width="330" height="10" rx="5" fill="#303030"/>
 <rect x="250" y="87" width="330.0" height="10" rx="5" fill="#338ced"/>

@@ -19,7 +19,7 @@ BUG = Bug(
     start='/products/canvas-tote',
     charter='cart-quantity-boundaries',
     run='demo-explore-1',
-    found_at='2026-12-19T05:12:04+00:00',
+    found_at='2026-12-19T09:07:54+00:00',
 )
 
 

@@ -30,3 +30,15 @@ emails:
 names: ['Test Buyer', '', "Zoë O'Brien-Smith", '李小龍', '<b>bold</b>']
 
 discount_codes_generic: ['', 'INVALID', 'save10', ' SAVE10 ', 'SAVE10SAVE10', '<script>']
+
+search_queries:
+  - 'tote'
+  - 'toet'
+  - 'TOTE'
+  - 'tote bag mug apron'
+  - 'café crème'
+  - '*'
+  - '"'
+  - '-'
+  - '%'
+  - 'a very long search query that keeps going well past what a customer would normally type into a search box on a shop'

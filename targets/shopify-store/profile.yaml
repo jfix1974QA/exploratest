@@ -9,7 +9,7 @@ auth:
   type: storefront_password
   password_env: SHOPIFY_STOREFRONT_PASSWORD
   path: /password
-areas: [cart, discounts, navigation, accessibility, forms]
+areas: [cart, discounts, navigation, accessibility, forms, products, search, privacy, mobile]
 security_tests: passive_only
 load_tests: false
 captcha_policy: stop_and_flag
