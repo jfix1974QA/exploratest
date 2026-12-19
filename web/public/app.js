@@ -134,6 +134,15 @@ function render(title, ...content) {
 
 // The five groups of exploratory testing approaches, in the order they are shown (CATEGORIES in config.py).
 const CATEGORY_ORDER = ['functional', 'boundary', 'navigation', 'resilience', 'security'];
+/** The five approach categories, as the New run page names them (config.CATEGORIES). */
+const CATEGORY_NAMES = {
+  functional: 'Functional exploration',
+  boundary: 'Boundary and negative testing',
+  navigation: 'Navigation and usability',
+  resilience: 'Resilience and integration',
+  security: 'Security and data integrity',
+  other: 'Other tests',
+};
 const byCategory = (charters) => [...charters].sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || a.number - b.number);
 
 /** The approaches as one fieldset per category, numbered from 1 in the order shown. item(charter, index) draws one approach. */
@@ -372,26 +381,39 @@ async function regressionView() {
         h('legend', {}, `Tests (${tests.length})`),
         h('p', { class: 'hint', id: 'tests-hint' }, quarantined ? `Tick the tests to run. ${quarantined} quarantined (unstable) test${quarantined === 1 ? ' is' : 's are'} not ticked by default.` : 'Tick the tests to run.'),
         all.element,
-        tests.map((t, i) =>
-          h(
-            'div',
-            { class: 'choice' },
-            boxes[i],
-            h(
-              'label',
-              { for: boxes[i].id },
-              h('span', { class: 'title' }, bugTitle(t.title), t.quarantined ? ' (quarantined)' : ''),
-              h(
-                'span',
-                { class: 'meta' },
-                severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null,
-                [`Target: ${t.targetLabel}`, bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite, t.file].filter(Boolean).join(' · '),
+        // grouped by the approach that found each bug, in the five categories of the New run page
+        // all five always show, as on the New run page; "Other tests" only when a test's approach is unknown
+        [...CATEGORY_ORDER, 'other']
+          .filter((cat) => cat !== 'other' || tests.some((t) => t.category === cat))
+          .map((cat) => {
+            const members = tests.map((t, i) => [t, i]).filter(([t]) => t.category === cat);
+            return h(
+              'fieldset',
+              { class: 'category' },
+              h('legend', {}, `${CATEGORY_NAMES[cat]} (${members.length} test${members.length === 1 ? '' : 's'})`),
+              members.length ? null : h('p', { class: 'hint' }, 'No bugs found by these approaches yet, so no tests.'),
+              members.map(([t, i]) =>
+                h(
+                'div',
+                { class: 'choice' },
+                boxes[i],
+                h(
+                  'label',
+                  { for: boxes[i].id },
+                  h('span', { class: 'title' }, bugTitle(t.title), t.quarantined ? ' (quarantined)' : ''),
+                  h(
+                    'span',
+                    { class: 'meta' },
+                    severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null,
+                    [`Target: ${t.targetLabel}`, t.approach ? `Approach: ${t.approach}` : null, bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite, t.file].filter(Boolean).join(' · '),
+                  ),
+                  t.history ? h('span', { class: 'meta history' }, historyText(t.history)) : null,
+                  t.tags.length ? h('span', { class: 'tags' }, t.tags.filter((tag) => !tag.startsWith('sev-')).map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
+                ),
               ),
-              t.history ? h('span', { class: 'meta history' }, historyText(t.history)) : null,
-              t.tags.length ? h('span', { class: 'tags' }, t.tags.filter((tag) => !tag.startsWith('sev-')).map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
-            ),
-          ),
-        ),
+              ),
+            );
+          }),
         count,
       ),
       submit,
@@ -498,7 +520,7 @@ async function schedulesView() {
                     h(
                       'div',
                       { class: 'actions' },
-                      h('button', { class: 'button', type: 'button', onclick: () => act(s, 'run') }, 'Run now', hidden(s.name)),
+                      h('button', { class: 'button go', type: 'button', onclick: () => act(s, 'run') }, 'Run now', hidden(s.name)),
                       h('button', { class: 'button', type: 'button', onclick: () => act(s, s.enabled ? 'pause' : 'resume') }, s.enabled ? 'Pause' : 'Resume', hidden(s.name)),
                       h('a', { class: 'button', href: `#/schedules/${s.id}` }, 'Edit', hidden(s.name)),
                       h('button', { class: 'button danger', type: 'button', onclick: () => act(s, 'delete') }, 'Delete', hidden(s.name)),

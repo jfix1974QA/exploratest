@@ -32,6 +32,7 @@ from ..config import (
     target_names,
     target_of_test,
 )
+from ..harvest import regression_pack_dir
 from ..models import Model
 from ..regression import list_regression_tests, run_regression
 from ..reports import build_reports, catalog_and_areas, chart_blocks, load_history, render_chart, to_json
@@ -53,6 +54,16 @@ EVIDENCE_TYPES = {
     ".log": "text/plain; charset=utf-8",
     ".md": "text/markdown; charset=utf-8",
 }
+CHARTER_IN_TEST = re.compile(r"""^\s*charter=["']([a-z0-9-]+)["']""", re.M)
+
+
+def _read(file: Path) -> str:
+    try:
+        return file.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
 SITE_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -253,9 +264,26 @@ class WebApp:
         bugs = {b["fingerprint"]: b for b in self.store.bugs()}
         out = []
         names = target_names(self.root)
-        for t in list_regression_tests(self.root, self.env):
+        tests = list_regression_tests(self.root, self.env)
+        try:
+            catalog = {c.id: c for c in load_catalog(self.root)[0]}
+        except ConfigError:
+            catalog = {}
+        # the approach (charter) that found each bug, from its test file's BUG; a test around a bug shares its bug's approach
+        pack = regression_pack_dir(self.root, self.env)
+        charter_of: dict[str, str] = {}
+        for t in tests:
+            if t.fingerprint and not t.around_of:
+                m = CHARTER_IN_TEST.search(_read(pack / t.id.split("::")[0]))
+                if m:
+                    charter_of[t.fingerprint] = m.group(1)
+        for t in tests:
             item = t.to_json()
             item["targetLabel"] = target_label(target_of_test(t.id), names)
+            charter = catalog.get(charter_of.get(t.around_of or t.fingerprint or "", ""))
+            item["approach"] = charter.title if charter else None
+            item["category"] = charter.category if charter else "other"
+            item["categoryName"] = CATEGORIES[charter.category] if charter else "Other tests"
             b = bugs.get(t.fingerprint or "")
             if b:
                 item["history"] = {

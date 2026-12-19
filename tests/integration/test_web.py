@@ -284,6 +284,16 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
     all_box = page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests$"))
     all_box.wait_for()
     assert all_box.is_checked()  # every test is ticked by default
+    # grouped into the five approach categories of the New run page
+    legends = page.locator("fieldset.category > legend").all_text_contents()
+    assert [re.sub(r" \(\d+ tests?\)$", "", x) for x in legends[:5]] == [
+        "Functional exploration",
+        "Boundary and negative testing",
+        "Navigation and usability",
+        "Resilience and integration",
+        "Security and data integrity",
+    ]
+    expect(page.get_by_text(re.compile(r"Approach: ")).first).to_be_visible()
     # the bug's own test, not the tests around it ("… — around: …")
     broken = page.get_by_role("checkbox", name=re.compile(r"Broken link: \/shipping returns 404(?! — around)"))
     expect(broken).to_have_count(1)

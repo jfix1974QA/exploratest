@@ -236,7 +236,7 @@ def around_test_source(finding: Finding, target: str, run: str | None = None) ->
         tests.append(
             f"@pytest.mark.bug({marker}, around={json.dumps(description)})\n"
             f"def {base}{suffix}() -> None:\n"
-            f"    with around_replay(BUG, {json.dumps(description)}, watch={json.dumps(watch)}){" as page" if lines else ""}:\n"
+            f"    with around_replay(BUG, {json.dumps(description)}, watch={json.dumps(watch)}){' as page' if lines else ''}:\n"
             f"{body}\n"
         )
     header = _AROUND_HEADER.format(title=_docstring_text(bug["title"]), fields=fields)
