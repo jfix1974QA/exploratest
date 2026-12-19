@@ -166,12 +166,23 @@ async function newRunView() {
   const usable = targets.filter((t) => !t.error);
 
   const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
-  const targetSelect = h(
-    'select',
-    { id: 'target', name: 'target', 'aria-describedby': 'target-hint' },
-    usable.map((t) => h('option', { value: t.id }, t.name)),
+  // the target as one option per site, like Depth: the local Demo Shop or the Shopify store
+  const targetRadios = usable.map((t, i) => h('input', { type: 'radio', name: 'target', id: `target-${t.id}`, value: t.id, checked: i === 0 }));
+  const targetFieldset = h(
+    'fieldset',
+    { 'aria-describedby': 'target-hint' },
+    h('legend', {}, 'Target'),
+    h('p', { class: 'hint', id: 'target-hint' }, 'The site to explore.'),
+    usable.map((t, i) =>
+      h(
+        'div',
+        { class: 'choice' },
+        targetRadios[i],
+        h('label', { for: `target-${t.id}` }, h('span', { class: 'title' }, `${t.name} · ${t.id}`), `Tests ${t.baseUrl}. Areas: ${t.areas.join(', ')}.`),
+      ),
+    ),
   );
-  const targetHint = h('p', { class: 'hint', id: 'target-hint' });
+  const targetSelect = { get value() { return targetRadios.find((r) => r.checked)?.value ?? ''; } };
   const secretNotice = h('div', { class: 'notice warning', id: 'secret-notice', hidden: true });
   const modeFieldset = h('fieldset', { 'aria-describedby': 'mode-hint' });
   const chartersFieldset = h('fieldset', { 'aria-describedby': 'charters-hint' });
@@ -189,7 +200,6 @@ async function newRunView() {
   async function updateForTarget() {
     const t = usable.find((x) => x.id === targetSelect.value);
     if (!t) return;
-    targetHint.textContent = `Tests ${t.baseUrl}. Areas: ${t.areas.join(', ')}.`;
     secretNotice.hidden = !t.needsSecret;
     secretNotice.textContent = t.needsSecret ? `This target needs the ${t.needsSecret} environment variable on the server. Set it in the .env file, then restart the web app.` : '';
     submit.disabled = !!t.needsSecret;
@@ -284,7 +294,7 @@ async function newRunView() {
     }
   }
 
-  targetSelect.addEventListener('change', updateForTarget);
+  targetFieldset.addEventListener('change', updateForTarget);
   render(
     'Start a run',
     h('h1', {}, 'Start an exploration run'),
@@ -294,7 +304,7 @@ async function newRunView() {
     h(
       'form',
       { novalidate: true, onsubmit: onSubmit },
-      h('div', { class: 'field' }, h('label', { for: 'target' }, 'Target'), targetHint, targetSelect),
+      targetFieldset,
       secretNotice,
       modeFieldset,
       chartersFieldset,
