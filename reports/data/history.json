@@ -8,14 +8,14 @@
    "mode": "short",
    "decider": "heuristic",
    "seed": 1,
-   "startedAt": "2026-12-19T12:49:25+00:00",
-   "finishedAt": "2026-12-19T12:49:48+00:00",
+   "startedAt": "2026-12-19T13:12:30+00:00",
+   "finishedAt": "2026-12-19T13:12:50+00:00",
    "sessions": [
     {
      "charterId": "cart-quantity-boundaries",
      "status": "completed",
      "stopReason": "Step budget used (20 steps).",
-     "durationMs": 10096,
+     "durationMs": 8616,
      "steps": 20,
      "failedActions": 0,
      "verdicts": {
@@ -254,7 +254,7 @@
      "charterId": "discount-lifecycle",
      "status": "completed",
      "stopReason": "Step budget used (20 steps).",
-     "durationMs": 6965,
+     "durationMs": 5767,
      "steps": 20,
      "failedActions": 0,
      "verdicts": {
@@ -498,8 +498,8 @@
      "rule": "POST 500",
      "severity": "sev-high",
      "title": "Server error 500 on POST /cart/update",
-     "detail": "POST http://127.0.0.1:55063/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999",
-     "url": "http://127.0.0.1:55063/cart/update",
+     "detail": "POST http://127.0.0.1:59307/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999",
+     "url": "http://127.0.0.1:59307/cart/update",
      "charterId": "cart-quantity-boundaries",
      "occurrences": 1,
      "deterministic": true,
@@ -580,8 +580,8 @@
      "rule": "TypeError: Cannot read properties of undefined (reading \"\")",
      "severity": "sev-medium",
      "title": "Uncaught TypeError: Cannot read properties of undefined (reading 'render')",
-     "detail": "TypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:55063/about:2:117)",
-     "url": "http://127.0.0.1:55063/about",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:59307/about:2:117)",
+     "url": "http://127.0.0.1:59307/about",
      "charterId": "discount-lifecycle",
      "occurrences": 1,
      "deterministic": true,
@@ -684,14 +684,14 @@
    "mode": "medium",
    "decider": "heuristic",
    "seed": 3,
-   "startedAt": "2026-12-19T12:49:48+00:00",
-   "finishedAt": "2026-12-19T12:50:37+00:00",
+   "startedAt": "2026-12-19T13:12:51+00:00",
+   "finishedAt": "2026-12-19T13:13:34+00:00",
    "sessions": [
     {
      "charterId": "cart-quantity-boundaries",
      "status": "completed",
      "stopReason": "Step budget used (30 steps).",
-     "durationMs": 12178,
+     "durationMs": 9214,
      "steps": 30,
      "failedActions": 0,
      "verdicts": {
@@ -990,7 +990,7 @@
      "charterId": "discount-lifecycle",
      "status": "completed",
      "stopReason": "Step budget used (30 steps).",
-     "durationMs": 8978,
+     "durationMs": 8020,
      "steps": 30,
      "failedActions": 0,
      "verdicts": {
@@ -1287,7 +1287,7 @@
      "charterId": "checkout-form-inputs",
      "status": "completed",
      "stopReason": "Step budget used (30 steps).",
-     "durationMs": 8921,
+     "durationMs": 9488,
      "steps": 30,
      "failedActions": 0,
      "verdicts": {
@@ -1583,7 +1583,7 @@
      "charterId": "landmark-navigation",
      "status": "completed",
      "stopReason": "Step budget used (30 steps).",
-     "durationMs": 8933,
+     "durationMs": 7457,
      "steps": 30,
      "failedActions": 0,
      "verdicts": {
@@ -1887,8 +1887,8 @@
      "rule": "404",
      "severity": "sev-medium",
      "title": "Broken link: /shipping returns 404",
-     "detail": "Navigation to http://127.0.0.1:57783/shipping returned 404. Linked from http://127.0.0.1:57783/about.",
-     "url": "http://127.0.0.1:57783/shipping",
+     "detail": "Navigation to http://127.0.0.1:54845/shipping returned 404. Linked from http://127.0.0.1:54845/about.",
+     "url": "http://127.0.0.1:54845/shipping",
      "charterId": "landmark-navigation",
      "occurrences": 1,
      "deterministic": true,
@@ -1936,8 +1936,8 @@
      "rule": "TypeError: Cannot read properties of undefined (reading \"\")",
      "severity": "sev-medium",
      "title": "Uncaught TypeError: Cannot read properties of undefined (reading 'render')",
-     "detail": "TypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:57783/about:2:117)",
-     "url": "http://127.0.0.1:57783/about",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:54845/about:2:117)",
+     "url": "http://127.0.0.1:54845/about",
      "charterId": "cart-quantity-boundaries",
      "occurrences": 4,
      "deterministic": true,
@@ -2117,14 +2117,14 @@
    "mode": "full",
    "decider": "heuristic",
    "seed": 5,
-   "startedAt": "2026-12-19T12:50:38+00:00",
-   "finishedAt": "2026-12-19T12:56:11+00:00",
+   "startedAt": "2026-12-19T13:13:34+00:00",
+   "finishedAt": "2026-12-19T13:18:08+00:00",
    "sessions": [
     {
      "charterId": "cart-quantity-boundaries",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 17813,
+     "durationMs": 18928,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -2423,7 +2423,7 @@
      "charterId": "discount-lifecycle",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 18785,
+     "durationMs": 15168,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -2723,7 +2723,7 @@
      "charterId": "checkout-form-inputs",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 15632,
+     "durationMs": 12786,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -3022,7 +3022,7 @@
      "charterId": "landmark-navigation",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 17129,
+     "durationMs": 12861,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -3322,7 +3322,7 @@
      "charterId": "price-calculation-integrity",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 23585,
+     "durationMs": 16312,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -3620,7 +3620,7 @@
      "charterId": "accessibility-sweep",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 18543,
+     "durationMs": 13719,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -3919,7 +3919,7 @@
      "charterId": "api-ui-consistency",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 16817,
+     "durationMs": 12051,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -4217,7 +4217,7 @@
      "charterId": "back-button-behaviour",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 15684,
+     "durationMs": 11813,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -4514,7 +4514,7 @@
      "charterId": "basket-persistence",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 16813,
+     "durationMs": 15973,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -4811,7 +4811,7 @@
      "charterId": "duplicate-order-prevention",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 15546,
+     "durationMs": 13093,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -5108,7 +5108,7 @@
      "charterId": "error-recovery",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 17389,
+     "durationMs": 13616,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -5406,7 +5406,7 @@
      "charterId": "interrupted-checkout",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 14744,
+     "durationMs": 12340,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -5704,7 +5704,7 @@
      "charterId": "multiple-browser-sessions",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 16099,
+     "durationMs": 13680,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -6001,7 +6001,7 @@
      "charterId": "newsletter-signup",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 16291,
+     "durationMs": 12348,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -6299,7 +6299,7 @@
      "charterId": "session-expiry",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 15532,
+     "durationMs": 16940,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -6596,7 +6596,7 @@
      "charterId": "stock-race-conditions",
      "status": "completed",
      "stopReason": "Step budget used (60 steps).",
-     "durationMs": 19780,
+     "durationMs": 14157,
      "steps": 60,
      "failedActions": 0,
      "verdicts": {
@@ -6900,7 +6900,7 @@
      "severity": "sev-high",
      "title": "Accessibility (critical): Form elements must have labels",
      "detail": "Ensure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"",
-     "url": "http://127.0.0.1:61010/",
+     "url": "http://127.0.0.1:51465/",
      "charterId": "accessibility-sweep",
      "occurrences": 2,
      "deterministic": true,
@@ -6915,7 +6915,7 @@
      "severity": "sev-high",
      "title": "Cart maths: Cart is empty but total is -10.00",
      "detail": "Cart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}",
-     "url": "http://127.0.0.1:61010/cart",
+     "url": "http://127.0.0.1:51465/cart",
      "charterId": "discount-lifecycle",
      "occurrences": 1,
      "deterministic": true,
@@ -7536,7 +7536,7 @@
      "severity": "sev-high",
      "title": "Cart maths: Total is negative: -10.00",
      "detail": "Total is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}",
-     "url": "http://127.0.0.1:61010/cart",
+     "url": "http://127.0.0.1:51465/cart",
      "charterId": "discount-lifecycle",
      "occurrences": 1,
      "deterministic": true,
@@ -8156,8 +8156,8 @@
      "rule": "POST 500",
      "severity": "sev-high",
      "title": "Server error 500 on POST /cart/update",
-     "detail": "POST http://127.0.0.1:61010/cart/update → 500 Internal Server Error\nRequest body: handle=linen-apron&quantity=999999",
-     "url": "http://127.0.0.1:61010/cart/update",
+     "detail": "POST http://127.0.0.1:51465/cart/update → 500 Internal Server Error\nRequest body: handle=linen-apron&quantity=999999",
+     "url": "http://127.0.0.1:51465/cart/update",
      "charterId": "discount-lifecycle",
      "occurrences": 1,
      "deterministic": true,
@@ -8359,8 +8359,8 @@
      "rule": "404",
      "severity": "sev-medium",
      "title": "Broken link: /shipping returns 404",
-     "detail": "Navigation to http://127.0.0.1:61010/shipping returned 404. Linked from http://127.0.0.1:61010/products/linen-apron.",
-     "url": "http://127.0.0.1:61010/shipping",
+     "detail": "Navigation to http://127.0.0.1:51465/shipping returned 404. Linked from http://127.0.0.1:51465/products/linen-apron.",
+     "url": "http://127.0.0.1:51465/shipping",
      "charterId": "landmark-navigation",
      "occurrences": 1,
      "deterministic": true,
@@ -8419,8 +8419,8 @@
      "rule": "TypeError: Cannot read properties of undefined (reading \"\")",
      "severity": "sev-medium",
      "title": "Uncaught TypeError: Cannot read properties of undefined (reading 'render')",
-     "detail": "TypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:61010/about:2:117)",
-     "url": "http://127.0.0.1:61010/about",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51465/about:2:117)",
+     "url": "http://127.0.0.1:51465/about",
      "charterId": "cart-quantity-boundaries",
      "occurrences": 15,
      "deterministic": true,
@@ -8709,14 +8709,14 @@
    "mode": "short",
    "decider": "heuristic",
    "seed": 2,
-   "startedAt": "2026-12-19T13:02:22+00:00",
-   "finishedAt": "2026-12-19T13:02:42+00:00",
+   "startedAt": "2026-12-19T13:25:08+00:00",
+   "finishedAt": "2026-12-19T13:25:35+00:00",
    "sessions": [
     {
      "charterId": "cart-quantity-boundaries",
      "status": "completed",
      "stopReason": "Step budget used (20 steps).",
-     "durationMs": 7737,
+     "durationMs": 9356,
      "steps": 20,
      "failedActions": 0,
      "verdicts": {
@@ -8954,7 +8954,7 @@
      "charterId": "discount-lifecycle",
      "status": "completed",
      "stopReason": "Step budget used (20 steps).",
-     "durationMs": 6575,
+     "durationMs": 10841,
      "steps": 20,
      "failedActions": 0,
      "verdicts": {
@@ -9199,8 +9199,8 @@
   {
    "kind": "regression",
    "id": "demo-regression-1",
-   "startedAt": "2026-12-19T12:56:19+00:00",
-   "finishedAt": "2026-12-19T12:59:47+00:00",
+   "startedAt": "2026-12-19T13:18:15+00:00",
+   "finishedAt": "2026-12-19T13:21:45+00:00",
    "summary": {
     "total": 37,
     "passed": 8,
@@ -9216,8 +9216,8 @@
      "fingerprint": "fp-09d9869d",
      "aroundOf": null,
      "outcome": "failed",
-     "durationMs": 4005,
-     "error": "AssertionError: Bug fp-09d9869d is still present: Uncaught TypeError: Cannot read properties of undefined (reading 'render')\n\nUncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)"
+     "durationMs": 2849,
+     "error": "AssertionError: Bug fp-09d9869d is still present: Uncaught TypeError: Cannot read properties of undefined (reading 'render')\n\nUncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)"
     },
     {
      "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_value_1",
@@ -9226,7 +9226,7 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "skipped",
-     "durationMs": 7787,
+     "durationMs": 6985,
      "error": "Not applicable: the page did not offer a step of this variant (Locator.fill: Timeout 5000ms exceeded.)"
     },
     {
@@ -9236,8 +9236,8 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "failed",
-     "durationMs": 3712,
-     "error": "AssertionError: Around bug fp-09d9869d (Neighbouring value \"12\" in \"Quantity\" instead of \"11\"): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)"
+     "durationMs": 2494,
+     "error": "AssertionError: Around bug fp-09d9869d (Neighbouring value \"12\" in \"Quantity\" instead of \"11\"): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)"
     },
     {
      "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_value_3",
@@ -9246,8 +9246,8 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "failed",
-     "durationMs": 3693,
-     "error": "AssertionError: Around bug fp-09d9869d (Neighbouring value \"0\" in \"Quantity\" instead of \"11\"): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)"
+     "durationMs": 2343,
+     "error": "AssertionError: Around bug fp-09d9869d (Neighbouring value \"0\" in \"Quantity\" instead of \"11\"): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)"
     },
     {
      "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_value_4",
@@ -9256,8 +9256,8 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "failed",
-     "durationMs": 3764,
-     "error": "AssertionError: Around bug fp-09d9869d (Neighbouring value \"-1\" in \"Quantity\" instead of \"11\"): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)"
+     "durationMs": 2957,
+     "error": "AssertionError: Around bug fp-09d9869d (Neighbouring value \"-1\" in \"Quantity\" instead of \"11\"): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)"
     },
     {
      "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_repeated",
@@ -9266,8 +9266,8 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "failed",
-     "durationMs": 3760,
-     "error": "AssertionError: Around bug fp-09d9869d (The steps done twice in a row): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)"
+     "durationMs": 3816,
+     "error": "AssertionError: Around bug fp-09d9869d (The steps done twice in a row): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)"
     },
     {
      "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_refresh_and_back",
@@ -9276,8 +9276,8 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "failed",
-     "durationMs": 3221,
-     "error": "AssertionError: Around bug fp-09d9869d (Refresh, then go back, after the steps): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)"
+     "durationMs": 2800,
+     "error": "AssertionError: Around bug fp-09d9869d (Refresh, then go back, after the steps): 1 problem(s)\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)"
     },
     {
      "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_every_check",
@@ -9286,8 +9286,8 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "failed",
-     "durationMs": 4963,
-     "error": "AssertionError: Around bug fp-09d9869d (The same steps with every check watching): 2 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)"
+     "durationMs": 3532,
+     "error": "AssertionError: Around bug fp-09d9869d (The same steps with every check watching): 2 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)"
     },
     {
      "id": "found/demo-shop/test_fp_59cf6203.py::test_fp_59cf6203",
@@ -9296,7 +9296,7 @@
      "fingerprint": "fp-59cf6203",
      "aroundOf": null,
      "outcome": "failed",
-     "durationMs": 3705,
+     "durationMs": 2267,
      "error": "AssertionError: Bug fp-59cf6203 is still present: Accessibility (critical): Form elements must have labels\n\nAccessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
     },
     {
@@ -9306,7 +9306,7 @@
      "fingerprint": null,
      "aroundOf": "fp-59cf6203",
      "outcome": "failed",
-     "durationMs": 3059,
+     "durationMs": 2320,
      "error": "AssertionError: Around bug fp-59cf6203 (Refresh, then go back, after the steps): 1 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
     },
     {
@@ -9316,7 +9316,7 @@
      "fingerprint": null,
      "aroundOf": "fp-59cf6203",
      "outcome": "failed",
-     "durationMs": 2829,
+     "durationMs": 2481,
      "error": "AssertionError: Around bug fp-59cf6203 (The same steps with every check watching): 1 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
     },
     {
@@ -9326,8 +9326,8 @@
      "fingerprint": "fp-6d537183",
      "aroundOf": null,
      "outcome": "failed",
-     "durationMs": 3208,
-     "error": "AssertionError: Bug fp-6d537183 is still present: Server error 500 on POST /cart/update\n\nServer error 500 on POST /cart/update\nPOST http://127.0.0.1:51500/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999"
+     "durationMs": 2334,
+     "error": "AssertionError: Bug fp-6d537183 is still present: Server error 500 on POST /cart/update\n\nServer error 500 on POST /cart/update\nPOST http://127.0.0.1:56993/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999"
     },
     {
      "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_value_1",
@@ -9336,8 +9336,8 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "failed",
-     "durationMs": 4056,
-     "error": "AssertionError: Around bug fp-6d537183 (Neighbouring value \"999998\" in \"Quantity for Canvas Tote\" instead of \"999999\"): 1 problem(s)\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:51500/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999998"
+     "durationMs": 2506,
+     "error": "AssertionError: Around bug fp-6d537183 (Neighbouring value \"999998\" in \"Quantity for Canvas Tote\" instead of \"999999\"): 1 problem(s)\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:56993/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999998"
     },
     {
      "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_value_2",
@@ -9346,8 +9346,8 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "failed",
-     "durationMs": 3564,
-     "error": "AssertionError: Around bug fp-6d537183 (Neighbouring value \"1000000\" in \"Quantity for Canvas Tote\" instead of \"999999\"): 1 problem(s)\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:51500/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=1000000"
+     "durationMs": 2447,
+     "error": "AssertionError: Around bug fp-6d537183 (Neighbouring value \"1000000\" in \"Quantity for Canvas Tote\" instead of \"999999\"): 1 problem(s)\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:56993/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=1000000"
     },
     {
      "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_value_3",
@@ -9356,7 +9356,7 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "passed",
-     "durationMs": 3122,
+     "durationMs": 2538,
      "error": null
     },
     {
@@ -9366,7 +9366,7 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "passed",
-     "durationMs": 3079,
+     "durationMs": 2415,
      "error": null
     },
     {
@@ -9376,8 +9376,8 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "failed",
-     "durationMs": 4318,
-     "error": "AssertionError: Around bug fp-6d537183 (The steps done twice in a row): 1 problem(s)\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:51500/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999"
+     "durationMs": 3260,
+     "error": "AssertionError: Around bug fp-6d537183 (The steps done twice in a row): 1 problem(s)\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:56993/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999"
     },
     {
      "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_refresh_and_back",
@@ -9386,8 +9386,8 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "failed",
-     "durationMs": 3696,
-     "error": "AssertionError: Around bug fp-6d537183 (Refresh, then go back, after the steps): 1 problem(s)\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:51500/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999"
+     "durationMs": 2979,
+     "error": "AssertionError: Around bug fp-6d537183 (Refresh, then go back, after the steps): 1 problem(s)\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:56993/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999"
     },
     {
      "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_every_check",
@@ -9396,8 +9396,8 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "failed",
-     "durationMs": 5480,
-     "error": "AssertionError: Around bug fp-6d537183 (The same steps with every check watching): 4 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input[type=\"email\"]: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:51500/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999\n\n[fp-f114a365] Accessibility (serious): Documents must have <title> element to aid in navigation\nEnsure each HTML document contains a non-empty <title> element\nWCAG: wcag2a, wcag242\nHelp: https://dequeuniversity.com/rules/axe/4.14/document-title?application=axeAPI\nElements:\n  html: Fix any of the following:   Document does not have a non-empty <title> element\n\n[fp-24d43b54] Accessibility (serious): <html> element must have a lang attribute\nEnsure every HTML document has a lang attribute\nWCAG: wcag2a, wcag311\nHelp: https://dequeuniversity.com/rules/axe/4.14/html-has-lang?application=axeAPI\nElements:\n  html: Fix any of the following:   The <html> element does not have a lang attribute"
+     "durationMs": 2884,
+     "error": "AssertionError: Around bug fp-6d537183 (The same steps with every check watching): 4 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input[type=\"email\"]: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:56993/cart/update → 500 Internal Server Error\nRequest body: handle=canvas-tote&quantity=999999\n\n[fp-f114a365] Accessibility (serious): Documents must have <title> element to aid in navigation\nEnsure each HTML document contains a non-empty <title> element\nWCAG: wcag2a, wcag242\nHelp: https://dequeuniversity.com/rules/axe/4.14/document-title?application=axeAPI\nElements:\n  html: Fix any of the following:   Document does not have a non-empty <title> element\n\n[fp-24d43b54] Accessibility (serious): <html> element must have a lang attribute\nEnsure every HTML document has a lang attribute\nWCAG: wcag2a, wcag311\nHelp: https://dequeuniversity.com/rules/axe/4.14/html-has-lang?application=axeAPI\nElements:\n  html: Fix any of the following:   The <html> element does not have a lang attribute"
     },
     {
      "id": "found/demo-shop/test_fp_701dbfcd.py::test_fp_701dbfcd",
@@ -9406,7 +9406,7 @@
      "fingerprint": "fp-701dbfcd",
      "aroundOf": null,
      "outcome": "failed",
-     "durationMs": 6415,
+     "durationMs": 7260,
      "error": "AssertionError: Bug fp-701dbfcd is still present: Cart maths: Total is negative: -10.00\n\nCart maths: Total is negative: -10.00\nTotal is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
     },
     {
@@ -9416,7 +9416,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "passed",
-     "durationMs": 6503,
+     "durationMs": 7640,
      "error": null
     },
     {
@@ -9426,7 +9426,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "passed",
-     "durationMs": 6094,
+     "durationMs": 8527,
      "error": null
     },
     {
@@ -9436,7 +9436,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "passed",
-     "durationMs": 7608,
+     "durationMs": 11059,
      "error": null
     },
     {
@@ -9446,7 +9446,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "failed",
-     "durationMs": 8730,
+     "durationMs": 10479,
      "error": "AssertionError: Around bug fp-701dbfcd (The steps done twice in a row): 2 problem(s)\n\n[fp-701dbfcd] Cart maths: Total is negative: -10.00\nTotal is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}\n\n[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00\nCart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
     },
     {
@@ -9456,7 +9456,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "failed",
-     "durationMs": 6432,
+     "durationMs": 6169,
      "error": "AssertionError: Around bug fp-701dbfcd (Refresh, then go back, after the steps): 2 problem(s)\n\n[fp-701dbfcd] Cart maths: Total is negative: -10.00\nTotal is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}\n\n[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00\nCart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
     },
     {
@@ -9466,8 +9466,8 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "failed",
-     "durationMs": 6916,
-     "error": "AssertionError: Around bug fp-701dbfcd (The same steps with every check watching): 6 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input[type=\"email\"]: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:51500/cart/update → 500 Internal Server Error\nRequest body: handle=linen-apron&quantity=100\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:51500/shipping returned 404. Linked from http://127.0.0.1:51500/about.\n\n[fp-701dbfcd] Cart maths: Total is negative: -10.00\nTotal is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}\n\n[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00\nCart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
+     "durationMs": 9123,
+     "error": "AssertionError: Around bug fp-701dbfcd (The same steps with every check watching): 6 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input[type=\"email\"]: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:56993/cart/update → 500 Internal Server Error\nRequest body: handle=linen-apron&quantity=100\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:56993/shipping returned 404. Linked from http://127.0.0.1:56993/about.\n\n[fp-701dbfcd] Cart maths: Total is negative: -10.00\nTotal is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}\n\n[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00\nCart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
     },
     {
      "id": "found/demo-shop/test_fp_7eaae27b.py::test_fp_7eaae27b",
@@ -9476,7 +9476,7 @@
      "fingerprint": "fp-7eaae27b",
      "aroundOf": null,
      "outcome": "failed",
-     "durationMs": 6698,
+     "durationMs": 9451,
      "error": "AssertionError: Bug fp-7eaae27b is still present: Cart maths: Cart is empty but total is -10.00\n\nCart maths: Cart is empty but total is -10.00\nCart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
     },
     {
@@ -9486,7 +9486,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "passed",
-     "durationMs": 6866,
+     "durationMs": 9419,
      "error": null
     },
     {
@@ -9496,7 +9496,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "passed",
-     "durationMs": 5939,
+     "durationMs": 6100,
      "error": null
     },
     {
@@ -9506,7 +9506,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "passed",
-     "durationMs": 7058,
+     "durationMs": 6040,
      "error": null
     },
     {
@@ -9516,7 +9516,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "failed",
-     "durationMs": 9910,
+     "durationMs": 9133,
      "error": "AssertionError: Around bug fp-7eaae27b (The steps done twice in a row): 2 problem(s)\n\n[fp-701dbfcd] Cart maths: Total is negative: -10.00\nTotal is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}\n\n[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00\nCart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
     },
     {
@@ -9526,7 +9526,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "failed",
-     "durationMs": 7598,
+     "durationMs": 8311,
      "error": "AssertionError: Around bug fp-7eaae27b (Refresh, then go back, after the steps): 2 problem(s)\n\n[fp-701dbfcd] Cart maths: Total is negative: -10.00\nTotal is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}\n\n[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00\nCart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
     },
     {
@@ -9536,8 +9536,8 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "failed",
-     "durationMs": 10468,
-     "error": "AssertionError: Around bug fp-7eaae27b (The same steps with every check watching): 6 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input[type=\"email\"]: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:51500/cart/update → 500 Internal Server Error\nRequest body: handle=linen-apron&quantity=100\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:51500/shipping returned 404. Linked from http://127.0.0.1:51500/about.\n\n[fp-701dbfcd] Cart maths: Total is negative: -10.00\nTotal is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}\n\n[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00\nCart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
+     "durationMs": 14518,
+     "error": "AssertionError: Around bug fp-7eaae27b (The same steps with every check watching): 6 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input[type=\"email\"]: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-6d537183] Server error 500 on POST /cart/update\nPOST http://127.0.0.1:56993/cart/update → 500 Internal Server Error\nRequest body: handle=linen-apron&quantity=100\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:56993/shipping returned 404. Linked from http://127.0.0.1:56993/about.\n\n[fp-701dbfcd] Cart maths: Total is negative: -10.00\nTotal is negative: -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}\n\n[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00\nCart is empty but total is -10.00\nCart state (/cart.js): {\"item_count\": 0, \"items\": [], \"items_subtotal_price\": 0, \"cart_level_discount_applications\": [{\"title\": \"SAVE10\", \"total_allocated_amount\": 1000}], \"total_discount\": 1000, \"total_price\": -1000, \"currency\": \"GBP\"}"
     },
     {
      "id": "found/demo-shop/test_fp_b69492be.py::test_fp_b69492be",
@@ -9546,8 +9546,8 @@
      "fingerprint": "fp-b69492be",
      "aroundOf": null,
      "outcome": "failed",
-     "durationMs": 4457,
-     "error": "AssertionError: Bug fp-b69492be is still present: Broken link: /shipping returns 404\n\nBroken link: /shipping returns 404\nNavigation to http://127.0.0.1:51500/shipping returned 404. Linked from http://127.0.0.1:51500/about."
+     "durationMs": 6719,
+     "error": "AssertionError: Bug fp-b69492be is still present: Broken link: /shipping returns 404\n\nBroken link: /shipping returns 404\nNavigation to http://127.0.0.1:56993/shipping returned 404. Linked from http://127.0.0.1:56993/about."
     },
     {
      "id": "found/demo-shop/test_fp_b69492be_around.py::test_fp_b69492be_around_repeated",
@@ -9556,8 +9556,8 @@
      "fingerprint": null,
      "aroundOf": "fp-b69492be",
      "outcome": "failed",
-     "durationMs": 4498,
-     "error": "AssertionError: Around bug fp-b69492be (The steps done twice in a row): 1 problem(s)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:51500/shipping returned 404. Linked from http://127.0.0.1:51500/about."
+     "durationMs": 5359,
+     "error": "AssertionError: Around bug fp-b69492be (The steps done twice in a row): 1 problem(s)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:56993/shipping returned 404. Linked from http://127.0.0.1:56993/about."
     },
     {
      "id": "found/demo-shop/test_fp_b69492be_around.py::test_fp_b69492be_around_refresh_and_back",
@@ -9566,8 +9566,8 @@
      "fingerprint": null,
      "aroundOf": "fp-b69492be",
      "outcome": "failed",
-     "durationMs": 5793,
-     "error": "AssertionError: Around bug fp-b69492be (Refresh, then go back, after the steps): 1 problem(s)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:51500/shipping returned 404. Linked from http://127.0.0.1:51500/about."
+     "durationMs": 4821,
+     "error": "AssertionError: Around bug fp-b69492be (Refresh, then go back, after the steps): 1 problem(s)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:56993/shipping returned 404. Linked from http://127.0.0.1:56993/about."
     },
     {
      "id": "found/demo-shop/test_fp_b69492be_around.py::test_fp_b69492be_around_every_check",
@@ -9576,16 +9576,16 @@
      "fingerprint": null,
      "aroundOf": "fp-b69492be",
      "outcome": "failed",
-     "durationMs": 4546,
-     "error": "AssertionError: Around bug fp-b69492be (The same steps with every check watching): 3 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:51500/about:2:117)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:51500/shipping returned 404. Linked from http://127.0.0.1:51500/about."
+     "durationMs": 4408,
+     "error": "AssertionError: Around bug fp-b69492be (The same steps with every check watching): 3 problem(s)\n\n[fp-59cf6203] Accessibility (critical): Form elements must have labels\nEnsure every form element has a label\nWCAG: wcag2a, wcag412\nHelp: https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI\nElements:\n  input: Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute   Element has no placeholder attribute   Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"\n\n[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')\nTypeError: Cannot read properties of undefined (reading 'render')\n    at HTMLDocument.<anonymous> (http://127.0.0.1:56993/about:2:117)\n\n[fp-b69492be] Broken link: /shipping returns 404\nNavigation to http://127.0.0.1:56993/shipping returned 404. Linked from http://127.0.0.1:56993/about."
     }
    ]
   },
   {
    "kind": "regression",
    "id": "demo-regression-2",
-   "startedAt": "2026-12-19T12:59:47+00:00",
-   "finishedAt": "2026-12-19T13:02:21+00:00",
+   "startedAt": "2026-12-19T13:21:45+00:00",
+   "finishedAt": "2026-12-19T13:25:08+00:00",
    "summary": {
     "total": 37,
     "passed": 36,
@@ -9601,7 +9601,7 @@
      "fingerprint": "fp-09d9869d",
      "aroundOf": null,
      "outcome": "passed",
-     "durationMs": 3775,
+     "durationMs": 4156,
      "error": null
     },
     {
@@ -9611,7 +9611,7 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "skipped",
-     "durationMs": 7270,
+     "durationMs": 7470,
      "error": "Not applicable: the page did not offer a step of this variant (Locator.fill: Timeout 5000ms exceeded.)"
     },
     {
@@ -9621,7 +9621,7 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "passed",
-     "durationMs": 2631,
+     "durationMs": 3070,
      "error": null
     },
     {
@@ -9631,7 +9631,7 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "passed",
-     "durationMs": 2698,
+     "durationMs": 3150,
      "error": null
     },
     {
@@ -9641,7 +9641,7 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "passed",
-     "durationMs": 2536,
+     "durationMs": 3011,
      "error": null
     },
     {
@@ -9651,7 +9651,7 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "passed",
-     "durationMs": 2723,
+     "durationMs": 3607,
      "error": null
     },
     {
@@ -9661,7 +9661,7 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "passed",
-     "durationMs": 2653,
+     "durationMs": 3600,
      "error": null
     },
     {
@@ -9671,7 +9671,7 @@
      "fingerprint": null,
      "aroundOf": "fp-09d9869d",
      "outcome": "passed",
-     "durationMs": 3115,
+     "durationMs": 4083,
      "error": null
     },
     {
@@ -9681,7 +9681,7 @@
      "fingerprint": "fp-59cf6203",
      "aroundOf": null,
      "outcome": "passed",
-     "durationMs": 2514,
+     "durationMs": 3122,
      "error": null
     },
     {
@@ -9691,7 +9691,7 @@
      "fingerprint": null,
      "aroundOf": "fp-59cf6203",
      "outcome": "passed",
-     "durationMs": 2294,
+     "durationMs": 4659,
      "error": null
     },
     {
@@ -9701,7 +9701,7 @@
      "fingerprint": null,
      "aroundOf": "fp-59cf6203",
      "outcome": "passed",
-     "durationMs": 2579,
+     "durationMs": 4883,
      "error": null
     },
     {
@@ -9711,7 +9711,7 @@
      "fingerprint": "fp-6d537183",
      "aroundOf": null,
      "outcome": "passed",
-     "durationMs": 2668,
+     "durationMs": 3771,
      "error": null
     },
     {
@@ -9721,7 +9721,7 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "passed",
-     "durationMs": 2937,
+     "durationMs": 3906,
      "error": null
     },
     {
@@ -9731,7 +9731,7 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "passed",
-     "durationMs": 2439,
+     "durationMs": 3769,
      "error": null
     },
     {
@@ -9741,7 +9741,7 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "passed",
-     "durationMs": 2502,
+     "durationMs": 3895,
      "error": null
     },
     {
@@ -9751,7 +9751,7 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "passed",
-     "durationMs": 2723,
+     "durationMs": 3178,
      "error": null
     },
     {
@@ -9761,7 +9761,7 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "passed",
-     "durationMs": 2805,
+     "durationMs": 3616,
      "error": null
     },
     {
@@ -9771,7 +9771,7 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "passed",
-     "durationMs": 2468,
+     "durationMs": 6165,
      "error": null
     },
     {
@@ -9781,7 +9781,7 @@
      "fingerprint": null,
      "aroundOf": "fp-6d537183",
      "outcome": "passed",
-     "durationMs": 2958,
+     "durationMs": 7437,
      "error": null
     },
     {
@@ -9791,7 +9791,7 @@
      "fingerprint": "fp-701dbfcd",
      "aroundOf": null,
      "outcome": "passed",
-     "durationMs": 4701,
+     "durationMs": 9000,
      "error": null
     },
     {
@@ -9801,7 +9801,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "passed",
-     "durationMs": 4596,
+     "durationMs": 10004,
      "error": null
     },
     {
@@ -9811,7 +9811,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "passed",
-     "durationMs": 4713,
+     "durationMs": 7941,
      "error": null
     },
     {
@@ -9821,7 +9821,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "passed",
-     "durationMs": 4577,
+     "durationMs": 6549,
      "error": null
     },
     {
@@ -9831,7 +9831,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "passed",
-     "durationMs": 7371,
+     "durationMs": 8444,
      "error": null
     },
     {
@@ -9841,7 +9841,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "passed",
-     "durationMs": 6711,
+     "durationMs": 5511,
      "error": null
     },
     {
@@ -9851,7 +9851,7 @@
      "fingerprint": null,
      "aroundOf": "fp-701dbfcd",
      "outcome": "passed",
-     "durationMs": 5615,
+     "durationMs": 6024,
      "error": null
     },
     {
@@ -9861,7 +9861,7 @@
      "fingerprint": "fp-7eaae27b",
      "aroundOf": null,
      "outcome": "passed",
-     "durationMs": 6038,
+     "durationMs": 6734,
      "error": null
     },
     {
@@ -9871,7 +9871,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "passed",
-     "durationMs": 4806,
+     "durationMs": 5973,
      "error": null
     },
     {
@@ -9881,7 +9881,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "passed",
-     "durationMs": 5089,
+     "durationMs": 5632,
      "error": null
     },
     {
@@ -9891,7 +9891,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "passed",
-     "durationMs": 5020,
+     "durationMs": 5547,
      "error": null
     },
     {
@@ -9901,7 +9901,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "passed",
-     "durationMs": 7163,
+     "durationMs": 8810,
      "error": null
     },
     {
@@ -9911,7 +9911,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "passed",
-     "durationMs": 4764,
+     "durationMs": 5407,
      "error": null
     },
     {
@@ -9921,7 +9921,7 @@
      "fingerprint": null,
      "aroundOf": "fp-7eaae27b",
      "outcome": "passed",
-     "durationMs": 5311,
+     "durationMs": 6607,
      "error": null
     },
     {
@@ -9931,7 +9931,7 @@
      "fingerprint": "fp-b69492be",
      "aroundOf": null,
      "outcome": "passed",
-     "durationMs": 2557,
+     "durationMs": 4272,
      "error": null
     },
     {
@@ -9941,7 +9941,7 @@
      "fingerprint": null,
      "aroundOf": "fp-b69492be",
      "outcome": "passed",
-     "durationMs": 2560,
+     "durationMs": 3493,
      "error": null
     },
     {
@@ -9951,7 +9951,7 @@
      "fingerprint": null,
      "aroundOf": "fp-b69492be",
      "outcome": "passed",
-     "durationMs": 2316,
+     "durationMs": 2892,
      "error": null
     },
     {
@@ -9961,7 +9961,7 @@
      "fingerprint": null,
      "aroundOf": "fp-b69492be",
      "outcome": "passed",
-     "durationMs": 2933,
+     "durationMs": 3831,
      "error": null
     }
    ]

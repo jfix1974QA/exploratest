@@ -221,7 +221,11 @@ class _Page:
                 + "".join(f"<li>{escape(str(r[1]))}</li>" for r in rows)
                 + "</ol></div><div><b>Expected result</b><ul>"
                 + "".join(f"<li>{escape(e)}</li>" for e in expected[:8])
-                + ("<li>…</li>" if len(expected) > 8 else "")
+                + (
+                    f'<li class="muted">And {len(expected) - 8} more: see "Steps executed in this run" below</li>'
+                    if len(expected) > 8
+                    else ""
+                )
                 + "</ul></div></div>"
             )
             marks = {"As expected": ("ok", "✓"), "Unexpected": ("ko", "✗"), "Unclear": ("unclear", "?")}
