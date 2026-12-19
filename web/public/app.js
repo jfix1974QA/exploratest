@@ -426,6 +426,21 @@ async function runsView() {
 
 // ---------- Run detail ----------
 
+const VERDICT = { 'as-expected': 'As expected', unexpected: 'Unexpected', unclear: 'Unclear' };
+
+// One step of the testing loop: the opportunity analysed, the action, and actual compared with expected behaviour.
+function stepItem(s) {
+  const e = s.evaluation;
+  return h(
+    'li',
+    {},
+    h('code', {}, s.code),
+    s.opportunity ? h('span', { class: 'meta' }, `Opportunity: ${s.opportunity}`) : null,
+    s.action.expected ? h('span', { class: 'meta' }, `Expected: ${s.action.expected}`) : null,
+    e ? h('span', { class: `meta verdict-${e.verdict}` }, `Actual (${VERDICT[e.verdict] ?? e.verdict}, judged by ${e.by === 'ai' ? 'AI' : 'rules'}): ${e.actual}`) : null,
+  );
+}
+
 function findingDetails(runId, f, regressionTest) {
   const file = (p) => `/api/runs/${encodeURIComponent(runId)}/files/${p.split('/').map(encodeURIComponent).join('/')}`;
   return h(
@@ -455,7 +470,7 @@ function findingDetails(runId, f, regressionTest) {
     h('h3', {}, 'What happened'),
     h('pre', {}, f.detail),
     h('h3', {}, `Steps to reproduce (${f.steps.length})`),
-    f.steps.length ? h('ol', { class: 'steps' }, f.steps.map((s) => h('li', {}, h('code', {}, s.code)))) : h('p', {}, 'Found on the first page, before any step.'),
+    f.steps.length ? h('ol', { class: 'steps' }, f.steps.map(stepItem)) : h('p', {}, 'Found on the first page, before any step.'),
     f.screenshot ? [h('h3', {}, 'Screenshot'), h('a', { href: file(f.screenshot) }, h('img', { src: file(f.screenshot), alt: `Full page screenshot taken when this problem was found: ${f.title}`, loading: 'lazy', width: '1280' }))] : null,
     f.trace ? h('p', {}, h('a', { href: file(f.trace), download: `${f.fingerprint}-trace.zip` }, 'Download the Playwright trace'), ' (open with: uv run playwright show-trace)') : null,
   );
@@ -596,12 +611,21 @@ async function runView(id) {
               'table',
               {},
               h('caption', {}, 'One exploratory session per charter'),
-              h('thead', {}, h('tr', {}, ['Charter', 'Status', 'Steps', 'Duration'].map((c) => h('th', { scope: 'col' }, c)))),
+              h('thead', {}, h('tr', {}, ['Charter', 'Status', 'Why it stopped', 'Steps', 'Duration', 'Session log'].map((c) => h('th', { scope: 'col' }, c)))),
               h(
                 'tbody',
                 {},
                 result.sessions.map((s) =>
-                  h('tr', {}, h('th', { scope: 'row' }, s.charterId), h('td', {}, s.status + (s.error ? `: ${s.error}` : '')), h('td', {}, String(s.steps.length)), h('td', {}, `${Math.round(s.durationMs / 1000)} s`)),
+                  h(
+                    'tr',
+                    {},
+                    h('th', { scope: 'row' }, s.charterId),
+                    h('td', {}, s.status),
+                    h('td', {}, s.stopReason || s.error || ''),
+                    h('td', {}, String(s.steps.length)),
+                    h('td', {}, `${Math.round(s.durationMs / 1000)} s`),
+                    h('td', {}, s.log ? h('a', { href: `/api/runs/${encodeURIComponent(id)}/files/${s.log.split('/').map(encodeURIComponent).join('/')}`, download: `${s.charterId}-session.log` }, h('span', { class: 'visually-hidden' }, `${s.charterId} `), 'Download') : '—'),
+                  ),
                 ),
               ),
             ),

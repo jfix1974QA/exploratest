@@ -7,9 +7,12 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 
+from exploratest.analysis import ANALYSE_PROMPT, EVALUATE_PROMPT
+from exploratest.deciders import SYSTEM_PROMPT
 from exploratest.harvest import harvest_run_dir
 from exploratest.regression import list_regression_tests, run_regression
 from exploratest.run import RunResult, run_exploration
@@ -108,41 +111,126 @@ def test_reports_nothing_on_the_fixed_shop(scratch: SimpleNamespace) -> None:
 
 
 class ScriptedOpenAI:
-    """A stand-in for the OpenAI client that explores like a model would: visit About, then stop."""
+    """
+    A stand-in for the OpenAI client that plays all three AI stages of the loop like a model would:
+    analyse (name an opportunity), generate (visit Cart, then About, then stop) and evaluate (judge the Cart page wrong).
+    """
 
     def __init__(self) -> None:
-        self.calls = 0
+        self.calls = {"analyse": 0, "generate": 0, "evaluate": 0}
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
 
     def create(self, **kwargs: Any) -> Any:
-        self.calls += 1
-        prompt = kwargs["messages"][1]["content"]
-        if "CURRENT PAGE: http" in prompt and "/about" not in prompt.split("CURRENT PAGE: ")[1].split(" ")[0]:
-            ref = next(line.split("]")[0][1:] for line in prompt.splitlines() if line.startswith("[") and '"About"' in line)
-            reply = {"type": "click", "ref": int(ref), "reason": "the About page has not been explored"}
+        system, prompt = kwargs["messages"][0]["content"], kwargs["messages"][1]["content"]
+        if system == ANALYSE_PROMPT:
+            self.calls["analyse"] += 1
+            reply: dict = {"opportunity": "Check every page in the main navigation renders without errors"}
+        elif system == EVALUATE_PROMPT:
+            self.calls["evaluate"] += 1
+            on_cart = "AFTER: http" in prompt and prompt.split("AFTER: ")[1].split(" ")[0].endswith("/cart")
+            reply = {"verdict": "as-expected", "actual": "The page opened", "reason": "fine", "bug": None}
+            if on_cart:
+                reply = {
+                    "verdict": "unexpected",
+                    "actual": "The empty cart gives no way back to the products",
+                    "reason": "An empty cart should offer a link to keep shopping",
+                    "bug": {
+                        "title": "Empty cart has no continue-shopping link",
+                        "severity": "sev-low",
+                        "detail": "Open the cart with nothing in it.",
+                    },
+                }
         else:
-            reply = {"type": "done", "reason": "seen enough"}
+            assert system == SYSTEM_PROMPT
+            self.calls["generate"] += 1
+            path = urlsplit(prompt.split("CURRENT PAGE: ")[1].split(" ")[0]).path
+            wanted = {"/": '"Cart"', "/cart": '"About"'}.get(path)
+            if wanted:
+                ref = next(line.split("]")[0][1:] for line in prompt.splitlines() if line.startswith("[") and f"link {wanted}" in line)
+                reply = {
+                    "type": "click",
+                    "ref": int(ref),
+                    "reason": f"{wanted} not explored yet",
+                    "expected": "The page opens without errors",
+                }
+            else:
+                reply = {"type": "done", "reason": "seen enough"}
         return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(reply)))])
 
 
-def test_the_openai_decider_drives_the_browser(scratch: SimpleNamespace) -> None:
+def test_the_ai_runs_the_whole_testing_loop(scratch: SimpleNamespace) -> None:
     client = ScriptedOpenAI()
     env = {**scratch.env, "DEMO_SHOP_BUGS": "on", "OPENAI_API_KEY": "test-key-not-used", "EXPLORATEST_MODEL": "test-model"}
+    out = scratch.base / "run-llm"
     result = run_exploration(
         target="demo-shop",
         mode="short",
         charters=["landmark-navigation"],
         decider="llm",
-        out_dir=scratch.base / "run-llm",
+        out_dir=out,
         root=ROOT,
         env=env,
         log=quiet,
-        harvest=False,
+        harvest=True,
         client=client,
     )
-    assert result.decider == "llm" and client.calls == 2
-    assert result.sessions[0].status == "stopped-by-agent"
-    assert [f.oracle for f in result.findings] == ["page-errors"]  # B3, on the About page the model chose to visit
+    assert result.decider == "llm"
+    assert client.calls == {"analyse": 3, "generate": 3, "evaluate": 2}  # two steps, then the agent stops
+    session = result.sessions[0]
+    assert session.status == "stopped-by-agent" and session.stop_reason.startswith("The agent decided it was done")
+    cart, about = session.steps
+    assert cart.opportunity == "Check every page in the main navigation renders without errors"
+    assert cart.action.expected == "The page opens without errors"
+    assert cart.evaluation is not None and (cart.evaluation.verdict, cart.evaluation.by) == ("unexpected", "ai")
+    # B3 on About is a deterministic finding; the AI's judgement of the Cart page is a finding for review
+    by_oracle = {f.oracle: f for f in result.findings}
+    assert sorted(by_oracle) == ["ai-judge", "page-errors"]
+    ai = by_oracle["ai-judge"]
+    assert not ai.deterministic and ai.title == "Empty cart has no continue-shopping link" and ai.screenshot
+    assert about.evaluation is not None and about.evaluation.verdict == "as-expected"
+    # only deterministic bugs become regression tests: an AI judgement needs a human first
+    assert [t.fingerprint for t in result.regression_tests] == [by_oracle["page-errors"].fingerprint]
+    log = (out / session.log).read_text(encoding="utf-8")
+    for stage in ("analyse", "generate", "execute", "evaluate", "record", "stop"):
+        assert f" {stage} " in log
+
+
+def test_a_session_stops_when_its_time_budget_is_used(scratch: SimpleNamespace) -> None:
+    from playwright.sync_api import sync_playwright
+
+    from exploratest.browser import launch_browser
+    from exploratest.config import load_catalog, load_profile, plan_charters, resolve_inputs
+    from exploratest.deciders import HeuristicDecider
+    from exploratest.demo_shop import start_demo_shop
+    from exploratest.session import run_session
+
+    shop = start_demo_shop(bugs=False)
+    ticks = iter([0.0, 0.0, 1e9])  # start, then after step 1 still in time, after step 2 far past the budget
+    try:
+        profile = load_profile("demo-shop", ROOT, {"EXPLORATEST_BASE_URL": shop.url})
+        catalog, inputs = load_catalog(ROOT)
+        charter = next(c for c in plan_charters(catalog, profile, "short", ["landmark-navigation"]))
+        with sync_playwright() as pw:
+            browser = launch_browser(pw)
+            try:
+                session = run_session(
+                    browser=browser,
+                    profile=profile,
+                    charter=charter,
+                    decider=HeuristicDecider(1),
+                    inputs=resolve_inputs(charter, inputs, profile),
+                    out_dir=scratch.base / "run-time",
+                    env={},
+                    clock=lambda: next(ticks),
+                )
+            finally:
+                browser.close()
+    finally:
+        shop.shutdown()
+        shop.server_close()
+    assert session.status == "out-of-time" and len(session.steps) == 2
+    assert session.stop_reason == f"Time budget used ({charter.max_minutes:g} min)."
+    assert all(s.evaluation is not None and s.evaluation.by == "rules" for s in session.steps)
 
 
 def test_refuses_to_overwrite_a_folder_that_is_not_an_exploratest_output(scratch: SimpleNamespace) -> None:

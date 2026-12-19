@@ -6,6 +6,7 @@ import os
 import secrets
 import shutil
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -13,6 +14,7 @@ from typing import Any, Literal
 from playwright.sync_api import sync_playwright
 
 from .allure_results import write_session_result
+from .analysis import Analyser, Evaluator, LlmAnalyser, LlmEvaluator, RuleAnalyser, RuleEvaluator
 from .browser import launch_browser
 from .config import ConfigError, Mode, load_catalog, load_profile, plan_charters, resolve_inputs
 from .deciders import Decider, HeuristicDecider, LlmDecider, hash_seed
@@ -36,12 +38,14 @@ class SessionSummary(Model):
     charter_id: str
     decider: str
     status: str
+    stop_reason: str = ""
     error: str | None = None
     steps: list[Step] = []
     blocked_requests: list[str] = []
     duration_ms: int
     trace: str
     har: str
+    log: str = ""
 
 
 class RunResult(Model):
@@ -73,11 +77,19 @@ def prepare_out_dir(out_dir: Path) -> None:
     out_dir.mkdir(parents=True)
 
 
-def make_decider(choice: DeciderChoice, seed: int, env: Mapping[str, str], log: Log, client: Any = None) -> Decider:
-    heuristic = HeuristicDecider(seed)
+@dataclass
+class LoopAi:
+    """The AI behind the loop's analyse, generate and evaluate stages, or their offline rules when there is no AI."""
+
+    analyser: Analyser
+    decider: Decider
+    evaluator: Evaluator
+
+
+def _openai(choice: DeciderChoice, env: Mapping[str, str], client: Any) -> tuple[Any, str] | None:
     use_llm = choice == "llm" or (choice == "auto" and bool(env.get("OPENAI_API_KEY")))
     if not use_llm:
-        return heuristic
+        return None
     if client is None:
         if not env.get("OPENAI_API_KEY"):
             raise ConfigError("--decider llm needs OPENAI_API_KEY")
@@ -87,7 +99,28 @@ def make_decider(choice: DeciderChoice, seed: int, env: Mapping[str, str], log: 
     model = env.get("EXPLORATEST_MODEL")
     if not model:
         raise ConfigError("Set EXPLORATEST_MODEL to the OpenAI model to use for exploration")
-    return LlmDecider(client, model, heuristic, lambda r: log(f"  ↪ LLM reply unusable ({r}); heuristic step used"))
+    return client, model
+
+
+def make_decider(choice: DeciderChoice, seed: int, env: Mapping[str, str], log: Log, client: Any = None) -> Decider:
+    return make_loop_ai(choice, seed, env, log, client).decider
+
+
+def make_loop_ai(choice: DeciderChoice, seed: int, env: Mapping[str, str], log: Log, client: Any = None) -> LoopAi:
+    heuristic, rules_analyser, rules_evaluator = HeuristicDecider(seed), RuleAnalyser(), RuleEvaluator()
+    ai = _openai(choice, env, client)
+    if ai is None:
+        return LoopAi(rules_analyser, heuristic, rules_evaluator)
+    client, model = ai
+
+    def fallback(stage: str) -> Callable[[str], None]:
+        return lambda reason: log(f"  ↪ LLM reply unusable ({reason}); {stage} by rules for this step")
+
+    return LoopAi(
+        LlmAnalyser(client, model, rules_analyser, fallback("analysis")),
+        LlmDecider(client, model, heuristic, lambda r: log(f"  ↪ LLM reply unusable ({r}); heuristic step used")),
+        LlmEvaluator(client, model, rules_evaluator, fallback("evaluation")),
+    )
 
 
 def run_exploration(
@@ -158,7 +191,8 @@ def _explore(
         browser = launch_browser(pw, headless=not headed)
         try:
             for charter in plan:
-                decider = make_decider(decider_choice, hash_seed(seed, charter.id), env, log, client)
+                ai = make_loop_ai(decider_choice, hash_seed(seed, charter.id), env, log, client)
+                decider = ai.decider
                 decider_name = decider.name
                 persona = profile.personas[hash_seed(seed, charter.id, "persona") % len(profile.personas)] if profile.personas else None
                 m = charter.mission
@@ -175,12 +209,14 @@ def _explore(
                     env=env,
                     persona=persona,
                     log=log,
+                    analyser=ai.analyser,
+                    evaluator=ai.evaluator,
                 )
                 (out / "sessions" / charter.id / "session.json").write_text(
                     session.model_dump_json(by_alias=True, indent=2), encoding="utf-8"
                 )
                 write_session_result(out / "allure-results", out, target, charter, session, persona)
-                log(f"  → {session.status}, {len(session.steps)} steps, {len(session.findings)} finding(s)")
+                log(f"  → {session.status}: {session.stop_reason} {len(session.steps)} steps, {len(session.findings)} finding(s)")
                 sessions.append(session)
         finally:
             browser.close()

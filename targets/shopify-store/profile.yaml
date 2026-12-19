@@ -19,6 +19,6 @@ oracles: [http-5xx, page-errors, console-errors, broken-links, accessibility, ca
 test_data:
   discount_codes: []
 budgets:
-  short: { charters: 2, steps_per_charter: 15 }
-  medium: { charters: 4, steps_per_charter: 25 }
-  full: { charters: 99, steps_per_charter: 50 }
+  short: { charters: 2, steps_per_charter: 15, minutes_per_charter: 5 }
+  medium: { charters: 4, steps_per_charter: 25, minutes_per_charter: 10 }
+  full: { charters: 99, steps_per_charter: 50, minutes_per_charter: 20 }

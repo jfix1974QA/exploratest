@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from exploratest.allure_results import write_session_result
 from exploratest.cli import load_dotenv, parser
 from exploratest.config import load_catalog, load_profile, plan_charters
-from exploratest.models import Back, Finding, Step
+from exploratest.models import Back, Evaluation, Finding, Step
 from exploratest.run import new_run_id, prepare_out_dir
 from exploratest.session import SessionResult
 from exploratest.web.launcher import browser_command, find_chrome, probe
@@ -104,7 +104,15 @@ def test_exploration_sessions_become_allure_results(tmp_path: Path) -> None:
     shot = tmp_path / "sessions" / "x" / "shot.png"
     shot.parent.mkdir(parents=True)
     shot.write_bytes(b"\x89PNG")
-    s = Step(index=1, action=Back(reason="r"), code="page.go_back()", url_before="http://a/", url_after="http://a/")
+    s = Step(
+        index=1,
+        action=Back(reason="r", expected="The previous page is shown"),
+        code="page.go_back()",
+        url_before="http://a/",
+        url_after="http://a/",
+        opportunity="go back after the cart changed",
+        evaluation=Evaluation(verdict="unexpected", actual="Broken", reason="checks reported it", by="rules"),
+    )
     f = Finding(oracle="broken-links", rule="404", severity="sev-medium", title="Broken", detail="d", url="http://a/x", fingerprint="fp-1a2b3c4d",
                 charter_id=charter.id, steps=[s], screenshot="sessions/x/shot.png")  # fmt: skip
     session = SessionResult(
@@ -117,13 +125,28 @@ def test_exploration_sessions_become_allure_results(tmp_path: Path) -> None:
         started_at_ms=1,
         trace="none.zip",
         har="h",
+        log="sessions/x/session.log",
     )
+    (tmp_path / "sessions" / "x" / "session.log").write_text("step 1 analyse ...", encoding="utf-8")
     write_session_result(tmp_path / "allure", tmp_path, "demo-shop", charter, session, "bargain-hunter")
     [result_file] = (tmp_path / "allure").glob("*-result.json")
     result = json.loads(result_file.read_text(encoding="utf-8"))
     assert result["status"] == "failed" and result["fullName"] == "exploration.demo-shop.landmark-navigation"
-    assert [st["status"] for st in result["steps"]] == ["passed", "failed"]
-    assert result["steps"][1]["attachments"][0]["type"] == "image/png"
+    # each step is one turn of the loop: analyse, generate, execute, evaluate, record
+    [turn] = result["steps"]
+    assert turn["status"] == "failed" and turn["name"] == "1. page.go_back()"
+    stages = [(st["name"], st["status"]) for st in turn["steps"]]
+    assert stages == [
+        ("Analyse", "passed"),
+        ("Generate test action", "passed"),
+        ("Playwright executes", "passed"),
+        ("Evaluate results", "failed"),
+        ("Record findings", "failed"),
+    ]
+    assert {"name": "expected", "value": "The previous page is shown"} in turn["parameters"]
+    [bug] = turn["steps"][4]["steps"]
+    assert bug["attachments"][0]["type"] == "image/png"
+    assert [a["name"] for a in result["attachments"]] == ["Session log (stage by stage)"]  # no trace file in this test
     assert {"name": "severity", "value": "normal"} in result["labels"]
 
 

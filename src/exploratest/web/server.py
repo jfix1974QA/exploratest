@@ -31,7 +31,13 @@ STATIC_FILES = {
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
 }
-EVIDENCE_TYPES = {".png": "image/png", ".zip": "application/zip", ".har": "application/json", ".json": "application/json"}
+EVIDENCE_TYPES = {
+    ".png": "image/png",
+    ".zip": "application/zip",
+    ".har": "application/json",
+    ".json": "application/json",
+    ".log": "text/plain; charset=utf-8",
+}
 SECURITY_HEADERS = {
     "content-security-policy": "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; "
     "frame-ancestors 'none'; base-uri 'none'; form-action 'self'",

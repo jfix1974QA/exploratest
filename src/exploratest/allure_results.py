@@ -1,6 +1,7 @@
 """
-Allure results for exploration runs. Each charter session becomes one Allure test: its steps are the agent's
-actions, and each bug found is a failed step with the screenshot attached. (Regression tests report to Allure
+Allure results for exploration runs. Each charter session becomes one Allure test: each of its steps is one turn
+of the testing loop (analyse, generate, execute, evaluate, record), and each bug found is a failed step with the
+screenshot attached. (Regression tests report to Allure
 through allure-pytest.) Generate the report with: allure generate <out>/allure-results
 """
 
@@ -61,19 +62,48 @@ def write_session_result(
     steps = bug_steps(0, start)
     for i, s in enumerate(session.steps, start=1):
         t = start + i * per_step
+        e = s.evaluation
+        stages = [
+            ("Analyse", s.opportunity, "passed"),
+            ("Generate test action", f"{s.action.reason}\nExpected: {s.action.expected or '(not stated)'}", "passed"),
+            ("Playwright executes", s.code + (f"\n{s.error}" if s.error else ""), "passed" if s.ok else "broken"),
+            (
+                "Evaluate results",
+                f"{e.verdict} (judged by {e.by}): {e.actual}\n{e.reason}" if e else None,
+                "failed" if e and e.verdict == "unexpected" else "skipped" if e and e.verdict == "unclear" else "passed",
+            ),
+        ]
+        bugs = bug_steps(i, t)
         steps.append(
             {
-                "name": s.code,
-                "status": "passed" if s.ok else "broken",
+                "name": f"{i}. {s.code}",
+                "status": "broken" if not s.ok else "failed" if bugs else "passed",
                 "stage": "finished",
-                "statusDetails": {"message": f"{s.action.reason}" + (f"\n{s.error}" if s.error else "")},
+                "statusDetails": {"message": s.action.reason + (f"\n{s.error}" if s.error else "")},
                 "start": t - per_step,
                 "stop": t,
                 "attachments": [],
-                "steps": [],
+                "parameters": [
+                    {"name": "expected", "value": s.action.expected or ""},
+                    {"name": "actual", "value": e.actual if e else ""},
+                    {"name": "verdict", "value": e.verdict if e else ""},
+                ],
+                "steps": [
+                    {
+                        "name": name,
+                        "status": status,
+                        "stage": "finished",
+                        "statusDetails": {"message": text},
+                        "start": t - per_step,
+                        "stop": t,
+                        "steps": [],
+                    }
+                    for name, text, status in stages
+                    if text
+                ]
+                + [{"name": "Record findings", "status": "failed", "stage": "finished", "start": t, "stop": t, "steps": bugs}] * bool(bugs),
             }
         )
-        steps.extend(bug_steps(i, t))
 
     severities = [_ALLURE_SEVERITY[f.severity] for f in session.findings]
     severity = min(severities, key=_ORDER.index) if severities else "normal"
@@ -82,9 +112,16 @@ def write_session_result(
     elif session.findings:
         status, message = "failed", f"{len(session.findings)} bug(s) found: " + "; ".join(f.title for f in session.findings)
     else:
-        status, message = "passed", f"No bugs found ({session.status}, {len(session.steps)} steps)"
+        status, message = "passed", f"No bugs found ({session.status}, {len(session.steps)} steps). {session.stop_reason}"
     full_name = f"exploration.{target}.{charter.id}"
-    attachments = [a for a in [_attach(results, out_dir / session.trace, "Playwright trace", "application/zip")] if a]
+    attachments = [
+        a
+        for a in [
+            _attach(results, out_dir / session.trace, "Playwright trace", "application/zip"),
+            _attach(results, out_dir / session.log, "Session log (stage by stage)", "text/plain") if session.log else None,
+        ]
+        if a
+    ]
     result = {
         "uuid": str(uuid.uuid4()),
         "historyId": hashlib.md5(full_name.encode(), usedforsecurity=False).hexdigest(),

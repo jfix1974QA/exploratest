@@ -31,6 +31,8 @@ class DecideInput:
     steps_left: int
     findings: list[Finding] = field(default_factory=list)
     persona: str | None = None
+    opportunity: str | None = None
+    """The testing opportunity the analyse stage identified, for the decider to pursue."""
 
 
 class Decider(Protocol):
@@ -250,15 +252,17 @@ class HeuristicDecider:
 
 
 SYSTEM_PROMPT = """You are Exploratest, an expert exploratory software tester driving a real browser.
-Follow the charter's mission. Think like a skilled tester: boundary values, invalid input, unusual orders of actions,
+Follow the charter's mission and pursue the TESTING OPPORTUNITY you are given. Think like a skilled tester: boundary values, invalid input, unusual orders of actions,
 state changes (add, change, empty, refill), going back, repeating actions. Prefer actions likely to reveal bugs over
 re-visiting the same pages. Deterministic oracles watch for server errors, script errors, broken links, accessibility
 problems and wrong cart maths after every step, so you do not need to judge those yourself.
 Rules: only use element refs from the current page; never enter real personal data, passwords or real card numbers;
 stay on the site (goto only accepts paths starting with "/"); stop with "done" if a CAPTCHA appears.
+Also state the behaviour you EXPECT from the action, as a correct application would behave; it is checked afterwards.
 Reply with ONE JSON object:
-{"type":"click","ref":N,"reason":"..."} | {"type":"fill","ref":N,"value":"...","reason":"..."} |
-{"type":"goto","path":"/...","reason":"..."} | {"type":"back","reason":"..."} | {"type":"done","reason":"..."}"""
+{"type":"click","ref":N,"reason":"...","expected":"..."} | {"type":"fill","ref":N,"value":"...","reason":"...","expected":"..."} |
+{"type":"goto","path":"/...","reason":"...","expected":"..."} | {"type":"back","reason":"...","expected":"..."} |
+{"type":"done","reason":"..."}"""
 
 
 def _describe(e: PageElement) -> str:
@@ -298,6 +302,7 @@ Suggested test inputs by set:
 {inputs}
 Steps left: {input.steps_left}
 Problems already found this session: {found}
+TESTING OPPORTUNITY: {input.opportunity or "(none identified)"}
 
 RECENT STEPS:
 {recent}

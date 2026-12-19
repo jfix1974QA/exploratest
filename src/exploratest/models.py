@@ -51,6 +51,8 @@ class Click(Model):
     type: Literal["click"] = "click"
     ref: int
     reason: str
+    expected: str | None = None
+    """What a tester expects to happen when the action is done; the evaluate stage compares it with what happened."""
 
 
 class Fill(Model):
@@ -58,25 +60,45 @@ class Fill(Model):
     ref: int
     value: str
     reason: str
+    expected: str | None = None
+    """What a tester expects to happen when the action is done; the evaluate stage compares it with what happened."""
 
 
 class Goto(Model):
     type: Literal["goto"] = "goto"
     path: str
     reason: str
+    expected: str | None = None
+    """What a tester expects to happen when the action is done; the evaluate stage compares it with what happened."""
 
 
 class Back(Model):
     type: Literal["back"] = "back"
     reason: str
+    expected: str | None = None
+    """What a tester expects to happen when the action is done; the evaluate stage compares it with what happened."""
 
 
 class Done(Model):
     type: Literal["done"] = "done"
     reason: str
+    expected: str | None = None
+    """What a tester expects to happen when the action is done; the evaluate stage compares it with what happened."""
 
 
 Action = Annotated[Click | Fill | Goto | Back | Done, Field(discriminator="type")]
+
+
+Verdict = Literal["as-expected", "unexpected", "unclear"]
+
+
+class Evaluation(Model):
+    """The evaluate stage's judgement of one step: actual behaviour compared with the expected behaviour."""
+
+    verdict: Verdict
+    actual: str
+    reason: str
+    by: Literal["ai", "rules"]
 
 
 class Step(Model):
@@ -88,6 +110,9 @@ class Step(Model):
     url_after: str
     ok: bool = True
     error: str | None = None
+    opportunity: str | None = None
+    """The testing opportunity the analyse stage chose for this step."""
+    evaluation: Evaluation | None = None
 
 
 class Detection(Model):

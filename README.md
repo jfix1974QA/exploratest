@@ -42,6 +42,7 @@ _No builds yet. Stats appear here after the first CI run on `main`._
 - [Overview](#-overview)
 - [Key features](#-key-features)
 - [Web app](#-web-app)
+- [The exploratory testing loop](#-the-exploratory-testing-loop)
 - [Architecture](#-architecture)
 - [Tech stack](#-tech-stack)
 - [The AI element](#-the-ai-element)
@@ -66,8 +67,8 @@ Scripted automation only checks what someone thought to write down. **Explorator
 **Exploratest automates exploratory testing with AI agents** and closes the loop:
 
 1. **Plan:** pick exploratory *charters* from a catalogue of proven techniques (tours, heuristics, boundary values, personas), ranked by risk and by what changed in the latest commit.
-2. **Explore:** an agent drives a real browser (Playwright) and probes the API, deciding its next action from what it observes.
-3. **Judge:** every observation passes through **oracles**: deterministic checks first (console errors, 5xx, accessibility, business invariants), then an LLM judge for subjective issues.
+2. **Explore:** an agent runs the [exploratory testing loop](#-the-exploratory-testing-loop): the AI analyses the application, chooses a test action and the behaviour it expects, and Playwright carries it out in a real browser.
+3. **Judge:** after every action, deterministic checks run first (console errors, 5xx, accessibility, business invariants), then the AI compares the actual behaviour with the expected behaviour.
 4. **Prove:** every finding is turned into a **deterministic pytest + Playwright test** that reproduces it.
 5. **Report:** the bug is filed in the issue tracker with a trace, screenshots, HAR and the repro test, deduplicated by fingerprint.
 6. **Regress:** stable, human-approved tests are promoted into the **regression pack**, which gates future merges.
@@ -80,6 +81,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 
 | Feature | Description |
 |---|---|
+| 🔁 **Exploratory testing loop** | Analyse → generate test action → Playwright executes → AI evaluates expected vs actual → record findings, until a step or time budget or another stopping condition is reached |
 | 🧭 **Charter-driven exploration** | Session-based exploratory testing with missions, time and step budgets, and personas |
 | 📚 **Heuristic catalogue** | Whittaker tours, SFDIPOT, FEW HICCUPPS and RCRCRC encoded as data (`catalog/*.yaml`) |
 | 🎯 **Risk-based planning** | Prioritises recently changed code, historically buggy areas, money and authentication flows |
@@ -88,7 +90,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 | ♿ **Accessibility** | axe-core scans and keyboard-only sessions |
 | ⚡ **Performance** | Lighthouse budgets on key pages |
 | 🌐 **Network chaos** | Throttling, dropped and malformed responses via Playwright route interception |
-| 🧪 **AI-assisted test generation** | Findings and explored journeys become deterministic Playwright regression tests |
+| 🧪 **AI-assisted test generation** | Findings and explored journeys become deterministic pytest + Playwright regression tests |
 | 🐞 **Automatic defect filing** | Deduplicated issues with full evidence and confidence labels |
 | 🔁 **Self-growing regression pack** | Every bug an exploration run finds becomes a pytest test that fails while the bug is present; nothing else goes in the pack |
 | 🖥️ **Accessible web app** | Start runs, watch them live and review evidence in the browser, built to WCAG 2.2 AA |
@@ -99,7 +101,7 @@ Scripted automation only checks what someone thought to write down. **Explorator
 
 ## 💻 Web app
 
-`uv run exploratest serve` starts the Exploratest web app at **http://127.0.0.1:4500**. Choose a target and depth, tick the exploratory testing approaches to run (one at a time or **Select all**), follow the live log, and review each finding with its reproduction steps, screenshot and Playwright trace.
+`uv run exploratest serve` starts the Exploratest web app at **http://127.0.0.1:4500**. Choose a target and depth, tick the exploratory testing approaches to run (one at a time or **Select all**), follow the live log, and review each finding with its reproduction steps (each with its testing opportunity, expected and actual behaviour), screenshot and Playwright trace. AI-judged findings are marked *needs review*.
 
 The **Regression pack** page lists one test for **every bug the exploration runs have found**, and nothing else. Tick the tests you want (or **Select all**) and run them; each test's result, duration and failure message appear on the run page. Each finding on a run page links to its regression test.
 
@@ -137,6 +139,68 @@ Double-click it to start Exploratest and open it in **Google Chrome** (if Chrome
 
 ---
 
+## 🔁 The exploratory testing loop
+
+Every charter runs as one **session**: a LangGraph loop of five stages, repeated until a stopping condition is reached.
+Playwright gives the AI the ability to interact with the website; the AI decides what to test, what should happen, and whether it did.
+
+```mermaid
+flowchart TB
+    A["<b>1. AI analyses application</b><br/>Identifies the next testing opportunity"]
+    G["<b>2. Generate test action</b><br/>Selects an exploratory test action and states the expected behaviour"]
+    E["<b>3. Playwright executes</b><br/>Interacts with the application"]
+    V["<b>4. AI evaluates results</b><br/>Compares actual behaviour with expected behaviour"]
+    R["<b>5. Record findings</b><br/>Defects, screenshots, logs and reproduction steps"]
+    S{{"Stopping condition reached?"}}
+    A --> G --> E --> V --> R --> S
+    S -- no --> A
+    S -- yes --> END(["Session ends"])
+```
+
+| Stage | What happens | With an OpenAI key | Without a key (offline, reproducible) | Code |
+|---|---|---|---|---|
+| **1. Analyse** | Reads the page (interactive elements by role and name, visible text) and identifies the most valuable next thing to test for the charter | The model names the opportunity: an untested feature, input, state change or risky area | Rules: untested inputs on this page first, then pages not yet visited, then state changes (back, repeat, change amounts) | `analysis.py`: `LlmAnalyser`, `RuleAnalyser` |
+| **2. Generate test action** | Chooses one action (click, fill, go to a page, go back, or stop) that pursues the opportunity, and states the behaviour a correct application would show | The model returns the action and its `expected` behaviour as JSON | The seeded heuristic decider (boundary values, invalid input, charter-matched input sets) chooses by its own strategy; the expected behaviour comes from rules, e.g. *"Opens /about without errors."* | `deciders.py`, `analysis.expected_for` |
+| **3. Playwright executes** | Carries the action out in a real browser, with locators scoped to page regions, and records it as replayable Python Playwright code | Same | Same | `browser_agent.py` |
+| **4. Evaluate results** | The deterministic checks run (console errors, page errors, HTTP 5xx, broken links, axe, cart maths), then the actual behaviour is compared with the expected behaviour: **as expected**, **unexpected** or **unclear** | The model compares the page before and after with the expectation, and may report a bug the checks cannot see (wrong data, lost input, misleading message) | Rules compare facts the browser reports: what the checks found, where a link led, what a field holds | `oracles.py`, `analysis.py`: `LlmEvaluator`, `RuleEvaluator` |
+| **5. Record findings** | Each new problem becomes a finding with a fingerprint, a full-page screenshot, the steps that reproduce it, the Playwright trace and the network log (HAR). Every stage is written to the session log | Same | Same | `session.py` |
+
+**Stopping conditions.** A session ends when the first of these happens. The reason is shown in the web app, the run log and the Allure report.
+
+| Status | Stopping condition |
+|---|---|
+| `completed` | Step budget used (`steps_per_charter` in the target profile) |
+| `out-of-time` | Time budget used (`minutes_per_charter`) |
+| `stopped-by-agent` | The AI decided the charter was covered |
+| `stuck` | 5 actions in a row could not be done |
+| `blocked-captcha` | A CAPTCHA appeared: testing never bypasses bot protection |
+| `error` | The session failed; the run goes on with the next charter |
+
+**Two kinds of finding.**
+- **Deterministic findings** come from the checks. They are reproducible, so each one is turned into a pytest regression test automatically.
+- **AI-judged findings** (oracle `ai-judge`) come from the evaluate stage. They are labelled *AI judgement, needs review*, include the expected and actual behaviour, and **never** enter the regression pack automatically: a human confirms them first. When a check already explains a problem, the AI does not report it again.
+
+**Fallbacks.** If an OpenAI reply is unusable (an API error, invalid JSON, an unknown element, an off-site link), that stage uses its offline rules for that step and the run log says so. Offline runs (no API key) use rules for every stage and are fully reproducible with `--seed`. With a key, each step makes three model calls: analyse, generate and evaluate.
+
+**Where to see each turn of the loop**
+
+- **Web app:** each reproduction step shows its *Opportunity*, *Expected* and *Actual* (with the verdict, and whether AI or rules judged it). The Sessions table shows why each session stopped and links to its session log.
+- **Allure report:** every step is one turn of the loop, with *Analyse*, *Generate test action*, *Playwright executes*, *Evaluate results* and *Record findings* as sub-steps, and expected, actual and verdict as parameters. The session log is attached.
+- **Session log:** `sessions/<charter>/session.log` in the run folder, one line per stage:
+
+```text
+[    0.5s] step   1 analyse  http://127.0.0.1:4400/ — Untested input on / ("unnamed field"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    0.5s] step   1 generate click: visit unexplored link "About" — expected: Opens /about without errors.
+[    0.5s] step   1 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    0.7s] step   1 evaluate unexpected (rules): Uncaught TypeError: Cannot read properties of undefined (reading 'render') — The deterministic checks reported a problem after this step.
+[    0.8s] step   1 record   defect fp-09d9869d sev-medium Uncaught TypeError: Cannot read properties of undefined (reading 'render'); screenshot sessions/landmark-navigation/screenshots/fp-09d9869d.png
+[   13.8s] step  60 stop     Step budget used (60 steps).
+```
+
+This excerpt is from an offline run, where the rules' analysis is advice only: the seeded decider keeps its own strategy so benchmark runs stay reproducible, and here it chose a link rather than the input the analysis pointed at. With an OpenAI key, the decider is given the opportunity and pursues it.
+
+---
+
 ## 🏗️ Architecture
 
 ### System overview
@@ -153,11 +217,12 @@ flowchart TB
     subgraph Orchestrator["LangGraph orchestrator"]
         PLAN[Planner<br/>risk-ranked charters]
         Q[(Charter queue)]
-        subgraph Session["Exploration session (loop)"]
-            OBS[Observe<br/>a11y tree · DOM · network]
-            DEC[Decide next action]
-            ACT[Act]
-            ORA[Oracles<br/>code checks → LLM judge]
+        subgraph Session["Exploratory testing loop (one session per charter)"]
+            OBS[1. Analyse<br/>next testing opportunity]
+            DEC[2. Generate test action<br/>+ expected behaviour]
+            ACT[3. Playwright executes]
+            ORA[4. Evaluate<br/>checks → AI expected vs actual]
+            REC[5. Record findings]
         end
     end
 
@@ -176,13 +241,14 @@ flowchart TB
     MEM[(Memory &<br/>coverage store)]
 
     CAT & PROF & MAP & DIFF --> PLAN --> Q --> OBS
-    OBS --> DEC --> ACT --> ORA
-    ORA -- budget left --> OBS
+    OBS --> DEC --> ACT --> ORA --> REC
+    REC -- no stopping condition --> OBS
     ACT <--> PW <--> AUT
     PLAN -.-> LLM
+    OBS -.-> LLM
     DEC -.-> LLM
     ORA -.-> LLM
-    ORA -- finding --> EVD --> MIN
+    REC -- finding --> EVD --> MIN
     MIN --> BUG
     MIN --> REG
     MIN --> REP
@@ -234,14 +300,15 @@ flowchart TB
 
 ## 🤖 The AI element
 
-AI is used in **four places**. Each one has guardrails so the output is trustworthy.
+AI is used in **five places**. Three of them are stages of the [exploratory testing loop](#-the-exploratory-testing-loop), which runs today; each has offline rules as a fallback, and guardrails so the output is trustworthy.
 
 | Where | What the AI does | Guardrail |
 |---|---|---|
-| **1. Planning** | Turns the app map, git diff and catalogue into risk-ranked charters (*"Explore X with Y to discover Z"*) | Fixed catalogue; budgets per session; allowed-host list |
-| **2. Exploration** | Reads the accessibility tree and chooses the next action, like a human tester | Action allow-list; never enters real credentials; stops on CAPTCHA |
-| **3. Judging** | Evaluates subjective problems: unclear errors, spec mismatches, UX inconsistencies (FEW HICCUPPS) | Must cite evidence; labelled `needs-triage` until a human confirms |
-| **4. Test generation** | Converts findings and explored journeys into deterministic pytest + Playwright tests | 5× stability runs, dedupe and human review before entering the regression pack |
+| **1. Planning** *(roadmap)* | Turns the app map, git diff and catalogue into risk-ranked charters (*"Explore X with Y to discover Z"*) | Fixed catalogue; budgets per session; allowed-host list |
+| **2. Analysis** (loop stage 1) | Reads the page and what has been tried, and identifies the next testing opportunity | Bounded by the charter's mission and its step and time budgets |
+| **3. Test action generation** (loop stage 2) | Chooses the next action, like a human tester, and states the behaviour it expects | Action allow-list; only elements on the page; stays on allowed hosts; never enters real credentials; stops on CAPTCHA |
+| **4. Evaluation** (loop stage 4) | Compares actual behaviour with expected behaviour and judges subjective problems: wrong data, misleading messages, broken flows (FEW HICCUPPS) | Deterministic checks run first and take precedence; AI findings are labelled *needs review* and never enter the regression pack without a human |
+| **5. Test generation** | Converts findings into deterministic pytest + Playwright tests | Only deterministic findings; one test per fingerprint; never overwrites a reviewed test; new tests arrive as a PR |
 
 ### Example from the project
 
@@ -254,38 +321,43 @@ AI is used in **four places**. Each one has guardrails so the output is trustwor
 
 **🔍 Agent reasoning (abridged)**
 ```text
-[obs]   Cart: 1 × "Canvas Tote" £20.00. Discount field visible.
-[think] Code SAVE10 is a fixed £10 discount. Boundary idea: does the discount persist
-        if quantity drops below the minimum spend?
-[act]   apply_code("SAVE10") → subtotal £10.00 ✔
-[act]   set_quantity(line=1, qty=2) → subtotal £30.00 ✔
-[act]   set_quantity(line=1, qty=0) → line removed
-[obs]   Cart empty, but discount banner still says "SAVE10 applied −£10.00"
-[act]   add_to_cart("Canvas Tote") → subtotal shows £10.00
-[check] cart-math oracle: expected max(0, 20.00 − 10.00) with min-spend £25 → £20.00
-        actual £10.00 → ❌ INVARIANT VIOLATION
+[analyse]  Cart: 1 × "Canvas Tote" £20.00, discount field untested. SAVE10 is a fixed £10 discount:
+           does it survive the cart dropping below the minimum spend?
+[generate] fill "Discount code" = "SAVE10", click "Apply"      expected: subtotal £10.00
+[evaluate] as expected
+[generate] fill "Quantity" = "0"                                expected: cart empties, discount removed
+[evaluate] unexpected: cart empty, but the banner still says "SAVE10 applied −£10.00"
+[generate] go to /products/canvas-tote, click "Add to cart"     expected: subtotal £20.00 (below min spend)
+[evaluate] cart-math check: expected £20.00, actual £10.00 → ❌ INVARIANT VIOLATION
+[record]   finding fp-3c91a2, screenshot, trace, 6 reproduction steps
 ```
 
 **🐞 Finding**: `sev-high` · oracle `cart-math` (deterministic) · fingerprint `fp-3c91a2`
 > Discount below its minimum spend stays applied after the cart is emptied and refilled.
 
 **🧪 Generated regression test**
-```ts
-import { test, expect } from '@playwright/test';
+```python
+BUG = Bug(
+    fingerprint="fp-3c91a2",
+    title="Discount below its minimum spend stays applied after the cart is emptied and refilled",
+    target="shopify-store",
+    oracle="cart-math",
+    rule="discount-min-spend",
+    severity="sev-high",
+    start="/products/canvas-tote",
+)
 
-// Generated by Exploratest from finding fp-3c91a2. Linked issue: #42
-test.fail('discount is removed when cart falls below minimum spend @area-cart @sev-high @source-ai', async ({ page }) => {
-  await page.goto('/products/canvas-tote');
-  await page.getByRole('button', { name: 'Add to cart' }).click();
-  await page.goto('/cart');
-  await page.getByLabel('Discount code').fill('SAVE10');
-  await page.getByRole('button', { name: 'Apply' }).click();
-  await page.getByLabel('Quantity').fill('0');
-  await page.goto('/products/canvas-tote');
-  await page.getByRole('button', { name: 'Add to cart' }).click();
-  await page.goto('/cart');
-  await expect(page.getByTestId('cart-subtotal')).toHaveText('£20.00');
-});
+
+@pytest.mark.bug(fingerprint="fp-3c91a2", severity="sev-high", oracle="cart-math", target="shopify-store")
+def test_fp_3c91a2() -> None:
+    with bug_replay(BUG) as page:
+        page.get_by_role("main").get_by_role("button", name="Add to cart", exact=True).click()
+        page.goto("/cart")
+        page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("SAVE10")
+        page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+        page.get_by_role("main").get_by_role("spinbutton", name="Quantity", exact=True).fill("0")
+        page.goto("/products/canvas-tote")
+        page.get_by_role("main").get_by_role("button", name="Add to cart", exact=True).click()
 ```
 <!-- EXPLORATEST:AI-EXAMPLE:END -->
 
@@ -499,9 +571,10 @@ exploratest/
 │   ├── cli.py                    # exploratest explore | harvest | regression | history | serve | app | demo-shop
 │   ├── run.py                    # plans charters, runs sessions, merges findings, records the run
 │   ├── config.py                 # pydantic models and loaders for catalogue and profiles
-│   ├── session.py                # LangGraph loop: observe → decide → act → check
+│   ├── session.py                # LangGraph testing loop: analyse → generate → execute → evaluate → record
+│   ├── analysis.py               # analyse and evaluate stages (OpenAI, with offline rules), expected behaviour
 │   ├── browser_agent.py          # observation, replayable locators, actions, host guard, sign-in
-│   ├── deciders.py               # heuristic (offline, seeded) and OpenAI deciders
+│   ├── deciders.py               # generate stage: heuristic (offline, seeded) and OpenAI deciders
 │   ├── oracles.py                # console, page errors, HTTP 5xx, broken links, axe, cart maths
 │   ├── harvest.py                # bug → pytest regression test
 │   ├── regression.py             # runs the regression pack with pytest
@@ -529,8 +602,9 @@ exploratest/
 | Suite | Command | What it proves |
 |---|---|---|
 | Lint and types | `uv run ruff check` and `uv run mypy` | Style, common bugs and security lint; static types across the package |
-| Unit | `uv run pytest tests/unit` | Config validation, planner, every oracle against real browser scenarios, deciders (including LLM fallbacks with a fake client), host guard, CAPTCHA detection, demo shop behaviour |
-| Integration: agent benchmark | `uv run pytest tests/integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, its 6 generated tests fail with the bugs on and pass with them fixed, the fixed shop gives **no** findings (no false positives), and the OpenAI decider drives a session (with a scripted client) |
+| Unit | `uv run pytest tests/unit` | Config validation, planner, every oracle against real browser scenarios, deciders, the analyse and evaluate stages (including OpenAI fallbacks with a fake client), Allure results per loop stage, host guard, CAPTCHA detection, demo shop behaviour |
+| Integration: agent benchmark | `uv run pytest tests/integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, its 6 generated tests fail with the bugs on and pass with them fixed, and the fixed shop gives **no** findings (no false positives) |
+| Integration: testing loop | `uv run pytest tests/integration` | With a scripted OpenAI client, the AI runs every stage of the loop: it names opportunities and states expected behaviour, and its evaluation records an AI-judged finding for review that does **not** become a regression test. A session stops when its time budget is used |
 | Integration: web app | `uv run pytest tests/integration` | axe WCAG 2.2 AA scans of every view in light and dark mode, keyboard-only run from skip link to results, error summary, 320 px reflow, API security (cross-origin, path traversal, one run at a time) |
 | Regression pack | `uv run exploratest regression` | One test per bug found by exploration; each fails while its bug is present |
 
@@ -599,10 +673,10 @@ load_tests: false
 captcha_policy: stop_and_flag    # never bypass
 payments: test_mode_only
 oracles: [http-5xx, page-errors, console-errors, broken-links, accessibility, cart-math]
-budgets:
-  short: { charters: 2, steps_per_charter: 15 }
-  medium: { charters: 4, steps_per_charter: 25 }
-  full: { charters: 99, steps_per_charter: 50 }
+budgets:                         # stopping conditions for each session of the testing loop
+  short: { charters: 2, steps_per_charter: 15, minutes_per_charter: 5 }
+  medium: { charters: 4, steps_per_charter: 25, minutes_per_charter: 10 }
+  full: { charters: 99, steps_per_charter: 50, minutes_per_charter: 20 }
 ```
 
 Profiles are validated on load: the base URL's host must be in `allowed_hosts`, and `captcha_policy` can only be `stop_and_flag`.

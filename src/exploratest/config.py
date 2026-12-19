@@ -28,6 +28,8 @@ class _Model(BaseModel):
 class Budget(_Model):
     charters: int = Field(gt=0)
     steps_per_charter: int = Field(gt=0)
+    minutes_per_charter: float = Field(default=10, gt=0)
+    """Time budget: a session stops when it has run this long, even with steps left."""
 
 
 class Budgets(_Model):
@@ -212,6 +214,7 @@ def resolve_inputs(charter: Charter, inputs: InputSets, profile: Profile) -> lis
 
 class PlannedCharter(Charter):
     max_steps: int
+    max_minutes: float = 10
 
 
 def plan_charters(charters: list[Charter], profile: Profile, mode: Mode, only: list[str] | None = None) -> list[PlannedCharter]:
@@ -231,4 +234,7 @@ def plan_charters(charters: list[Charter], profile: Profile, mode: Mode, only: l
     picked.sort(key=lambda c: (-c.priority, c.id))
     if not only:
         picked = picked[: budget.charters]
-    return [PlannedCharter(**c.model_dump(by_alias=True), max_steps=budget.steps_per_charter) for c in picked]
+    return [
+        PlannedCharter(**c.model_dump(by_alias=True), max_steps=budget.steps_per_charter, max_minutes=budget.minutes_per_charter)
+        for c in picked
+    ]
