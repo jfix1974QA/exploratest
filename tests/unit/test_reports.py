@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from exploratest import charts
-from exploratest.report_site import PAGES, write_site, write_target_reports
+from exploratest.report_site import APP_LINKS, PAGES, write_site, write_target_reports
 from exploratest.reports import (
     FILES,
     all_targets,
@@ -216,6 +216,12 @@ def test_html_report_pages_in_the_qa_reports_layout(runs: Path, tmp_path: Path) 
         assert html.count("<h1>") == 1 and 'href="qa-reports.css"' in html
         for chart in re.findall(r'src="(charts/[^"]+)"', html):
             assert (out / chart).is_file(), chart
+    # the same header links as the app's own pages; none on GitHub Pages, where there is no app to open
+    app_page = (Path(__file__).parents[2] / "web" / "public" / "index.html").read_text(encoding="utf-8")
+    app_nav = [(h if h.startswith("/") else f"/{h}", t) for h, t in re.findall(r'<li><a href="([^"]+)"[^>]*>([^<]+)</a>', app_page)]
+    assert app_nav == APP_LINKS and all(f'<a href="{h}"' in index for h, _ in APP_LINKS)
+    write_site(report, tmp_path / "github")
+    assert "/#/" not in (tmp_path / "github" / "index.html").read_text(encoding="utf-8")
     defects = (out / PAGES["defects"]).read_text(encoding="utf-8")
     assert 'id="def-0000abcd"' in defects.lower() and 'class="badge sev-High"' in defects
     assert 'src="evidence/fp-0000abcd.png"' in defects and "Acceptance criteria for closure" in defects
@@ -286,6 +292,14 @@ def test_each_target_has_its_own_reports(runs: Path, tmp_path: Path) -> None:
     write_target_reports(reports, out, names, back_link="/#/new")
     index = (out / "index.html").read_text(encoding="utf-8")
     assert 'href="demo-shop/index.html"' in index and 'href="shopify-store/4-defect-and-qa-summary.html"' in index
+    # the Target box: every configured target, the first chosen
+    assert re.findall(r'<input type="radio" name="target" id="target-([a-z-]+)"[^>]*?( checked)?>', index) == [
+        ("demo-shop", " checked"),
+        ("shopify-store", ""),
+        ("third", ""),
+    ]
+    assert all(f"#target-{t}:checked) .for-{t}" in (out / "qa-reports.css").read_text(encoding="utf-8") for t in names)
+    assert "2 exploration runs, 3 regression runs" in index and "1 exploration run, 1 regression run" in index
     assert "Not run" in index and not (out / "third").exists()
     page = (out / "shopify-store" / PAGES["defects"]).read_text(encoding="utf-8")
     assert f'href="../demo-shop/{PAGES["defects"]}"' in page and 'href="../index.html"' in page

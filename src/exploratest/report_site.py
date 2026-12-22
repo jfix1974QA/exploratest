@@ -57,14 +57,21 @@ LONG_FIELDS = {
 
 CSS = """:root{
   --ink:#0b0b0b; --ink-2:#52514e; --good:#0a7d0a; --critical:#c62f2f; --blocked:#b04a14; --flaky:#8a5300;
-  --s1:#1f6fcf; --bg:#f4f4f2; --header:#fbdce6; --card:#ffffff; --line:#e4e3df}
+  --s1:#1f6fcf; --bg:#f4f4f2; --header:#fbdce6; --card:#ffffff; --line:#e4e3df; --tab:#ffffff; --tab-line:#1d4ed8; --edge:#6b7280}
 @media (prefers-color-scheme:dark){:root{
   --ink:#f0efec; --ink-2:#c3c2b7; --good:#3fc93f; --critical:#f06b6b; --blocked:#f0915c; --flaky:#f2b84b;
-  --s1:#6aa8f0; --bg:#121211; --header:#4a2030; --card:#1a1a19; --line:#2e2e2b}}
+  --s1:#6aa8f0; --bg:#121211; --header:#4a2030; --card:#1a1a19; --line:#2e2e2b; --tab:#111318; --tab-line:#8ab4f8; --edge:#8b93a1}}
 *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 header.site{background:var(--header);border-bottom:1px solid var(--line)}
-.brand{display:block;max-width:1080px;margin:0 auto;padding:10px 16px;font-size:2.5rem;font-weight:700;line-height:1.2;color:var(--ink);text-decoration:none}
-@media(min-width:640.1px){.brand{position:relative} .brand span{position:absolute;right:calc(100% - 16px);margin-right:8px}}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:64px;max-width:1080px;margin:0 auto;padding:0 16px}
+.brand{padding:8px 0;font-size:2.5rem;font-weight:700;line-height:1.2;color:var(--ink);text-decoration:none}
+@media(min-width:640.1px){.brand{position:relative} .brand span{position:absolute;right:100%;margin-right:8px}}
+.site nav{margin:0;font-size:1rem;line-height:1.5} .nav-list{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0} .nav-list li{margin:0}
+.nav-list a{display:inline-block;padding:10px 16px;min-height:44px;text-decoration:none;border-radius:4px;color:var(--ink)}
+fieldset{border:1px solid var(--edge);border-radius:4px;padding:12px 16px 4px;margin:20px 0;font-size:1rem;line-height:1.5} legend{font-weight:600;padding:0 4px}
+.choice{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px} .choice input{width:24px;height:24px;margin:2px 0 0;flex:none;accent-color:var(--tab-line)}
+.choice .title{font-weight:600;display:block} .choice input:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+.nav-list a[aria-current]{background:var(--tab);box-shadow:inset 0 -3px 0 var(--tab-line)}
 main{max-width:1080px;margin:0 auto;padding:28px 16px 80px;overflow-wrap:break-word} h1{font-size:26px;margin:0 0 4px}
 h2{font-size:19px;margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:15px;margin:0}
 .sub{color:var(--ink-2);overflow-wrap:anywhere} nav{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:13px}
@@ -101,7 +108,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--s1);outline-offset
 @media(max-width:1200px){th,td{padding:7px 6px} td .badge{white-space:normal}}
 @media(max-width:1000px){main>table{display:block;overflow-x:auto}}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)} .steps td{min-width:7em} .steps td.num{min-width:0} table{display:block;overflow-x:auto} main{padding-top:20px;padding-bottom:60px} .kpis{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:640.1px) and (max-width:1200px){.brand,main{padding-left:72px} .brand span{right:calc(100% - 72px)}}
+@media(min-width:640.1px) and (max-width:1200px){.bar,main{padding-left:72px}}
 """
 
 
@@ -329,6 +336,16 @@ class _Page:
         return ""
 
 
+# The app's own header links (web/public/index.html), shown when the reports are opened in the app.
+APP_LINKS = [
+    ("/#/new", "New run"),
+    ("/#/regression", "Regression pack"),
+    ("/#/schedules", "Schedules"),
+    ("/#/runs", "Runs"),
+    ("/qa-reports/", "Reports"),
+]
+
+
 def _layout(title: str, current: str, sub: str, body: str, back_link: str | None, switch: str = "") -> str:
     links = [("index", "index.html", "Index")] + [(k, PAGES[k], NAV[k]) for k in PAGES]
     nav = "".join(f'<a href="{href}"{' aria-current="page"' if key == current else ""}>{escape(label)}</a>' for key, href, label in links)
@@ -336,7 +353,11 @@ def _layout(title: str, current: str, sub: str, body: str, back_link: str | None
     # the app's name and logo, as in the app: back to the app there, to the project on GitHub Pages
     home = back_link or REPO_URL
     label = "Exploratest: back to the app" if back_link else "Exploratest on GitHub"
-    brand = f'<header class="site"><a class="brand" href="{escape(home)}" aria-label="{label}"><span aria-hidden="true">🧭</span> Exploratest</a></header>'
+    items = "".join(
+        f'<li><a href="{href}"{' aria-current="page"' if text == "Reports" else ""}>{text}</a></li>' for href, text in APP_LINKS
+    )
+    app_nav = f'<nav aria-label="Primary"><ul class="nav-list">{items}</ul></nav>' if back_link else ""
+    brand = f'<header class="site"><div class="bar"><a class="brand" href="{escape(home)}" aria-label="{label}"><span aria-hidden="true">🧭</span> Exploratest</a>{app_nav}</div></header>'
     return f"""<!DOCTYPE html>
 <html lang="en-GB">
 <head>
@@ -410,18 +431,39 @@ def write_target_reports(
     for target, report in reports.items():
         written += write_markdown(report, out / target, pack_dir)
         written += write_site(report, out / target, back_link, targets=labels, target=target)
-    cards = "".join(
-        f'<section class="card"><h2><a href="{t}/index.html">{escape(labels[t])}</a></h2>{_tiles(report)}<ul class="links">'
+    # The Target box of the app's Regression pack page. The page has no script: the stylesheet shows the chosen target's reports.
+    every = {t: target_label(t, names) for t in dict.fromkeys([*reports, *names])}
+
+    def runs(t: str) -> str:
+        if t not in reports:
+            return "No runs yet"
+        counts = [(reports[t]["sources"]["explorations"], "exploration run"), (reports[t]["sources"]["regressions"], "regression run")]
+        return ", ".join(f"{n} {what}{'' if n == 1 else 's'}" for n, what in counts)
+
+    choices = "".join(
+        f'<div class="choice"><input type="radio" name="target" id="target-{t}" value="{t}"{" checked" if i == 0 else ""}>'
+        f'<label for="target-{t}"><span class="title">{escape(label)}</span>{runs(t)}</label></div>'
+        for i, (t, label) in enumerate(every.items())
+    )
+    chosen = "".join(f"main:has(#target-{t}:checked) .for-{t}{{display:block}}\n" for t in every)
+    cards = f"<fieldset><legend>Target</legend>{choices}</fieldset>" if every else ""
+    cards += "".join(
+        f'<section class="card for-target for-{t}"><h2><a href="{t}/index.html">{escape(labels[t])}</a></h2>{_tiles(report)}<ul class="links">'
         + "".join(f'<li><a href="{t}/{PAGES[k]}">{escape(NAV[k])}</a></li>' for k in PAGES)
         + "</ul></section>"
         for t, report in reports.items()
     )
     none_yet = [target_label(t, names) for t in names if t not in reports]
-    cards += "".join(f'<section class="card"><h2>{escape(label)}</h2><p class="muted">No runs yet.</p></section>' for label in none_yet)
+    cards += "".join(
+        f'<section class="card for-target for-{t}"><h2>{escape(label)}</h2><p class="muted">No runs yet, so there are no reports.</p></section>'
+        for t, label in every.items()
+        if t not in reports
+    )
     for label, url in (links or {}).items():
         cards += f'<section class="card"><h2><a href="{escape(url)}">{escape(label)}</a></h2></section>'
-    sub = "Each target has its own set of four reports."
-    (out / "qa-reports.css").write_text(CSS, encoding="utf-8")
+    sub = "Each target has its own set of four reports. Choose a target to see its reports."
+    # a browser too old for :has() shows every target's reports
+    (out / "qa-reports.css").write_text(f"{CSS}@supports selector(:has(a)){{\n.for-target{{display:none}}\n{chosen}}}\n", encoding="utf-8")
     (out / "index.html").write_text(_layout("QA Reports", "targets", sub, cards, back_link), encoding="utf-8")
     lines = [
         "# QA reports",

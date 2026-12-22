@@ -541,8 +541,17 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
     expect(page).to_have_url(re.compile(r"/qa-reports/$"))
     expect(page.get_by_role("heading", level=1, name="QA Reports")).to_be_visible()
     expect(page.get_by_text("QA verdict")).to_be_visible()
-    expect(page.get_by_text("No runs yet.")).to_be_visible()  # the Shopify store has none in this app
     expect_accessible(page, "reports index")
+    # the Target box chooses whose reports are shown, with no script; the Shopify store has none in this app
+    demo, store = page.locator(".for-demo-shop"), page.locator(".for-shopify-store")
+    expect(page.get_by_role("radio", name=re.compile("^Demo Shop"))).to_be_checked()
+    expect(demo).to_be_visible()
+    expect(store).to_be_hidden()
+    page.get_by_role("radio", name=re.compile("^Shopify QA store")).check()
+    expect(demo).to_be_hidden()
+    expect(store).to_contain_text("No runs yet")
+    expect_accessible(page, "reports index, target with no runs")
+    page.get_by_role("radio", name=re.compile("^Demo Shop")).check()
     page.get_by_role("link", name=re.compile("^Demo Shop")).click()
     expect(page).to_have_url(re.compile(r"/qa-reports/demo-shop/index\.html$"))
     expect(page.get_by_text(re.compile(r"^Target: Demo Shop"))).to_be_visible()
@@ -565,6 +574,11 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
         page.set_viewport_size({"width": 320, "height": 800})
         assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), name
         page.set_viewport_size({"width": 1280, "height": 900})
+    primary = page.get_by_role("navigation", name="Primary")  # the app's header links are on the report pages too
+    expect(primary.get_by_role("link", name="Reports")).to_have_attribute("aria-current", "page")
+    primary.get_by_role("link", name="Schedules").click()
+    expect(page.get_by_role("heading", level=1, name="Schedules")).to_be_visible()
+    page.go_back()
     page.get_by_role("link", name="Exploratest: back to the app").click()
     expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
     assert errors == []
