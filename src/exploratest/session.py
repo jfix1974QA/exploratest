@@ -41,7 +41,7 @@ from .investigation import (
     unusual_behaviour,
     write_candidate,
 )
-from .models import Action, AppState, Detection, Done, Finding, Goto, Model, Observation, Step, fingerprint_of
+from .models import Action, AppState, Detection, Done, Finding, Goto, Hypothesis, Model, Observation, Step, fingerprint_of
 from .oracles import OracleContext, create_oracles, is_platform_noise
 
 SessionStatus = Literal["completed", "out-of-time", "stopped-by-agent", "stuck", "blocked-captcha", "error"]
@@ -73,6 +73,8 @@ class State(TypedDict):
     observation: Observation | None
     """The page as the next analyse stage sees it (the evaluate stage's 'after' view)."""
     opportunity: str | None
+    hypothesis: Hypothesis | None
+    """The suspected problem that the action tries, when the decider states one."""
     risks: list[str]
     """Risky areas on the current page."""
     lead: Lead | None
@@ -253,7 +255,7 @@ def run_session(
             recovery = recovery.model_copy(update={"expected": expected_for(recovery, s["observation"])})
             note(n, "recover", f"{recovery.path}: {recovery.reason}")
             blocked_here = 0 if off_site(url) else 1
-            return {"action": recovery, "recoveries": s["recoveries"] + blocked_here}
+            return {"action": recovery, "hypothesis": None, "recoveries": s["recoveries"] + blocked_here}
         action = decider.decide(
             DecideInput(
                 charter=charter,
@@ -271,14 +273,20 @@ def run_session(
             return {"action": action, **stop("stopped-by-agent", f"The agent decided it was done: {action.reason}", n)}
         if not action.expected:
             action = action.model_copy(update={"expected": expected_for(action, s["observation"])})
+        hypothesis: Hypothesis | None = getattr(decider, "hypothesis", None)
+        if hypothesis:
+            pack = f" [{hypothesis.test_id}]" if hypothesis.test_id else ""
+            if hypothesis != s["hypothesis"]:
+                log(f"  💡 Hypothesis{pack}: {hypothesis.statement}")
+            note(n, "suppose", f"{hypothesis.statement}{pack}")
         note(n, "generate", f"{action.type}: {action.reason} — expected: {action.expected}")
-        return {"action": action}
+        return {"action": action, "hypothesis": hypothesis}
 
     def execute_node(s: State) -> dict:
         assert s["action"] is not None and s["observation"] is not None
         evidence.step = len(s["steps"]) + 1  # network and console activity from now on belongs to this step
         step = execute(page, s["action"], s["observation"], evidence.step, profile.base_url)
-        step = step.model_copy(update={"opportunity": s["opportunity"], "risks": s["risks"]})
+        step = step.model_copy(update={"opportunity": s["opportunity"], "hypothesis": s["hypothesis"], "risks": s["risks"]})
         log(f"  {step.index}. {'✓' if step.ok else '✗'} {step.code}{'' if step.ok else f' ({step.error})'}")
         note(step.index, "execute", f"{'ok' if step.ok else 'FAILED'} {step.code}{'' if step.ok else f' ({step.error})'}")
         return {
@@ -314,6 +322,8 @@ def run_session(
         leads = add_lead(s["leads"], lead_from(step, steps, unusual))
         if evaluation.verdict != "as-expected":
             log(f"     ↳ {evaluation.verdict}: {evaluation.actual}")
+        if evaluation.hypothesis in ("confirmed", "ruled-out"):
+            log(f"     ↳ hypothesis {evaluation.hypothesis.replace('-', ' ')}: {evaluation.actual}")
         note(step.index, "evaluate", f"{evaluation.verdict} ({evaluation.by}): {evaluation.actual} — {evaluation.reason}")
         if changes:
             note(step.index, "state", "; ".join(changes))
@@ -360,6 +370,7 @@ def run_session(
         initial: State = {
             "observation": start,
             "opportunity": None,
+            "hypothesis": None,
             "risks": [],
             "lead": None,
             "leads": [],

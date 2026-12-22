@@ -111,6 +111,20 @@ class Evaluation(Model):
     actual: str
     reason: str
     by: Literal["ai", "rules"]
+    hypothesis: Literal["confirmed", "ruled-out", "unclear"] | None = None
+    """Whether the step's hypothesis, a suspected problem, was seen."""
+    pack_test: Literal["met", "not-met", "not-tested"] | None = None
+    """Whether the step showed the expected result of the test pack's test."""
+
+
+class Hypothesis(Model):
+    """A problem that may exist, stated before the action that tries it."""
+
+    statement: str
+    test_id: str | None = None
+    """The test of the target's exploratory test pack that it serves, with its title and expected result."""
+    test: str | None = None
+    expected_result: str | None = None
 
 
 class Step(Model):
@@ -124,6 +138,7 @@ class Step(Model):
     error: str | None = None
     opportunity: str | None = None
     """The testing opportunity the analyse stage chose for this step."""
+    hypothesis: Hypothesis | None = None
     risks: list[str] = []
     """Risks and unusual behaviour the analyse stage saw before this step."""
     evaluation: Evaluation | None = None

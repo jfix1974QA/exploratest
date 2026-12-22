@@ -271,6 +271,7 @@ def defect_candidate(f: Finding, target: str, session_files: dict[str, str]) -> 
     from .reports import describe_step
 
     sev = {"sev-critical": "Critical", "sev-high": "High", "sev-medium": "Medium", "sev-low": "Low"}[f.severity]
+    idea = f.steps[-1].hypothesis if f.steps else None
     lines = [
         f"# Defect candidate: {f.title}",
         "",
@@ -285,6 +286,8 @@ def defect_candidate(f: Finding, target: str, session_files: dict[str, str]) -> 
         f"| **Business rule broken** | {_md(f.business_rule or 'none named')} |",
         f"| **Expected** | {_md(f.expected or '—')} |",
         f"| **Actual** | {_md(f.actual or f.title)} |",
+        *([f"| **Hypothesis** | {_md(idea.statement)} |"] if idea else []),
+        *([f"| **Test pack** | {_md(f'{idea.test_id} {idea.test}: {idea.expected_result}')} |"] if idea and idea.test_id else []),
         "",
         "## Steps to reproduce",
         "",

@@ -10,7 +10,7 @@ from pathlib import Path
 from .config import MODES, ConfigError
 
 DESCRIPTION = "Exploratest: agentic AI exploratory testing"
-ENV_HELP = "Environment: OPENAI_API_KEY, EXPLORATEST_MODEL, EXPLORATEST_BASE_URL, SHOPIFY_STOREFRONT_PASSWORD, PARABANK_USERNAME, PARABANK_PASSWORD (see README). A .env file in the current folder is loaded automatically."
+ENV_HELP = "Environment: OPENAI_API_KEY, EXPLORATEST_MODEL, ANTHROPIC_API_KEY (ParaBank), EXPLORATEST_BASE_URL, SHOPIFY_STOREFRONT_PASSWORD, PARABANK_USERNAME, PARABANK_PASSWORD (see README). A .env file in the current folder is loaded automatically."
 
 
 def load_dotenv(path: Path = Path(".env")) -> None:

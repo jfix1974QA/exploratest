@@ -120,6 +120,7 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           EXPLORATEST_MODEL: ${{ vars.EXPLORATEST_MODEL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # used for the ParaBank target only
           SHOPIFY_STOREFRONT_PASSWORD: ${{ secrets.SHOPIFY_STOREFRONT_PASSWORD }}
           PARABANK_USERNAME: ${{ secrets.PARABANK_USERNAME }}
           PARABANK_PASSWORD: ${{ secrets.PARABANK_PASSWORD }}

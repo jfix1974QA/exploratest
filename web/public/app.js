@@ -184,6 +184,7 @@ async function newRunView() {
   );
   const targetSelect = { get value() { return targetRadios.find((r) => r.checked)?.value ?? ''; } };
   const secretNotice = h('div', { class: 'notice warning', id: 'secret-notice', hidden: true });
+  const aiNotice = h('p', { class: 'notice', id: 'ai-notice', hidden: true });
   const modeFieldset = h('fieldset', { 'aria-describedby': 'mode-hint' });
   const chartersFieldset = h('fieldset', { 'aria-describedby': 'charters-hint' });
   const deciderSelect = h(
@@ -203,6 +204,8 @@ async function newRunView() {
     secretNotice.hidden = !t.needsSecret;
     secretNotice.textContent = t.needsSecret ? secretMessage(t.needsSecret) : '';
     submit.disabled = !!t.needsSecret;
+    aiNotice.hidden = !t.ai;
+    aiNotice.textContent = t.ai ? aiMessage(t.ai) : '';
     setChildren(modeFieldset, 
       h('legend', {}, 'Depth'),
       h('p', { class: 'hint', id: 'mode-hint' }, 'How many approaches the planner picks when none are ticked, and how many steps each may take.'),
@@ -308,6 +311,7 @@ async function newRunView() {
       { novalidate: true, onsubmit: onSubmit },
       targetFieldset,
       secretNotice,
+      aiNotice,
       modeFieldset,
       chartersFieldset,
       h(
@@ -332,6 +336,12 @@ const secretMessage = (names) => {
   const several = names.includes(' and ');
   return `This target needs the ${names} environment variable${several ? 's' : ''} on the server. Set ${several ? 'them' : 'it'} in the .env file, then restart the web app.`;
 };
+
+/** Which AI reasons for a target that has its own, and what it needs when it is off. */
+const aiMessage = (ai) =>
+  ai.ready
+    ? `${ai.name} (${ai.model}) plans each step, states a hypothesis and compares the result with the test pack. Each run is charged to your ${ai.name} API account.`
+    : `${ai.name} is off, so built-in rules choose the steps. To turn it on, set ${ai.key} in the .env file, then restart the web app.`;
 
 /** One exploratory test pack for each target, in sections: choose a target to see its tests and run the agent's part. */
 async function testPacksView() {
@@ -439,6 +449,7 @@ function showTestPack(body, pack) {
     body,
     heading,
     pack.needsSecret ? h('p', { class: 'notice warning' }, `The tests can be read now. To run the agent: ${secretMessage(pack.needsSecret)}`) : null,
+    pack.ai ? h('p', { class: 'notice' }, aiMessage(pack.ai)) : null,
     errorSummary,
     h(
       'form',
@@ -1143,6 +1154,8 @@ async function runsView() {
 
 // ---------- Run detail ----------
 
+const HYPOTHESIS = { confirmed: 'problem seen', 'ruled-out': 'ruled out', unclear: 'unclear' };
+const PACK_RESULT = { met: 'met', 'not-met': 'not met', 'not-tested': 'not tested by this step' };
 const VERDICT = { 'as-expected': 'As expected', unexpected: 'Unexpected', unclear: 'Unclear' };
 
 // One step of the testing loop: the opportunity analysed, the action, and actual compared with expected behaviour.
@@ -1153,8 +1166,10 @@ function stepItem(s) {
     {},
     h('code', {}, s.code),
     s.opportunity ? h('span', { class: 'meta' }, `Opportunity: ${s.opportunity}`) : null,
+    s.hypothesis ? h('span', { class: 'meta' }, `Hypothesis${e?.hypothesis ? ` (${HYPOTHESIS[e.hypothesis]})` : ''}: ${s.hypothesis.statement}`) : null,
     s.action.expected ? h('span', { class: 'meta' }, `Expected: ${s.action.expected}`) : null,
     e ? h('span', { class: `meta verdict-${e.verdict}` }, `Actual (${VERDICT[e.verdict] ?? e.verdict}, judged by ${e.by === 'ai' ? 'AI' : 'rules'}): ${e.actual}`) : null,
+    s.hypothesis?.testId ? h('span', { class: 'meta' }, `Test pack ${s.hypothesis.testId}, expected result${e?.packTest ? ` (${PACK_RESULT[e.packTest]})` : ''}: ${s.hypothesis.expectedResult}`) : null,
     s.signals?.length ? h('span', { class: 'meta' }, `Unusual: ${s.signals.join('; ')}`) : null,
   );
 }

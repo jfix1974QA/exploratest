@@ -10,6 +10,8 @@ import zipfile
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 from urllib.parse import parse_qs, quote_plus
 
 import pytest
@@ -18,6 +20,7 @@ from playwright.sync_api import sync_playwright
 from exploratest.browser import launch_browser
 from exploratest.browser_agent import AuthError, authenticate, observe, path_blocker, sign_in
 from exploratest.config import load_profile
+from exploratest.reports import compact_exploration
 from exploratest.run import RunResult, run_exploration
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -105,7 +108,7 @@ def bank() -> Iterator[Bank]:
 
 def env_for(bank: Bank, **extra: str) -> dict[str, str]:
     url = f"http://127.0.0.1:{bank.server_address[1]}"
-    env = {k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY"}
+    env = {k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY")}
     return {**env, "PARABANK_BASE_URL": url, "PARABANK_USERNAME": USER, "PARABANK_PASSWORD": SECRET, **extra}
 
 
@@ -139,6 +142,66 @@ def test_explores_the_bank_and_finds_the_money_bugs_without_recording_the_sign_i
         parts = [zipfile.ZipFile(f).read(n) for n in zipfile.ZipFile(f).namelist()] if f.suffix == ".zip" else [f.read_bytes()]
         assert not any(s in p for s in secrets for p in parts), f"{f.name} holds the password"
     assert not any("jsessionid" in s.url_after for session in result.sessions for s in session.steps)
+
+
+class ScriptedClaude:
+    """Fills in the amount, sends the form, and suspects a problem that no automatic check looks for. No request leaves the computer."""
+
+    def __init__(self) -> None:
+        self.prompts: list[str] = []
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
+
+    def create(self, **kwargs: Any) -> Any:
+        prompt = kwargs["messages"][0]["content"]
+        self.prompts.append(kwargs["system"][0]["text"] + prompt)
+        if "Plan the next step." in prompt:
+            field, send = re.search(r'\[(\d+)\] textbox "amount"([^\n]*)', prompt), re.search(r'\[(\d+)\] button "Transfer"', prompt)
+            action: dict[str, Any] = {
+                "type": "goto",
+                "ref": None,
+                "value": None,
+                "path": "/parabank/transfer.htm",
+                "reason": "r",
+                "expected": "e",
+            }
+            if field and send:
+                filled = 'value="25"' in field[2]
+                action |= {"type": "click", "ref": int(send[1])} if filled else {"type": "fill", "ref": int(field[1]), "value": "25"}
+                action["path"] = None
+            reply: dict[str, Any] = {
+                "opportunity": "Transfer money",
+                "hypothesis": "The balances may not change",
+                "test_id": "TRF-05",
+                "action": action,
+            }
+        else:
+            sent = "has been transferred" in prompt
+            bug = {"title": "Balances do not change", "severity": "sev-high", "detail": "Same as before.", "business_rule": "both-sides"}
+            reply = {"verdict": "unexpected" if sent else "unclear", "actual": "Balances are the same." if sent else "Not sent yet.", "reason": "r",
+                     "hypothesis": "confirmed" if sent else "unclear", "pack_test": "not-met" if sent else "not-tested", "bug": bug if sent else None}  # fmt: skip
+        usage = SimpleNamespace(input_tokens=1, cache_creation_input_tokens=0, cache_read_input_tokens=0, output_tokens=1)
+        return SimpleNamespace(content=[SimpleNamespace(type="text", text=json.dumps(reply))], stop_reason="end_turn", usage=usage)
+
+
+def test_claude_states_hypotheses_and_compares_the_bank_with_the_test_pack(bank: Bank, tmp_path: Path) -> None:
+    claude, lines = ScriptedClaude(), []
+    env = env_for(bank, EXPLORATEST_DB=str(tmp_path / "h.db"), EXPLORATEST_REGRESSION_DIR=str(tmp_path / "pack"))
+    result = run_exploration(
+        target="parabank", mode="short", charters=["bank-transfer-boundaries"], decider="llm", seed=2, out_dir=tmp_path / "run", root=ROOT, env=env,
+        log=lines.append, client=claude,
+    )  # fmt: skip
+    [session] = result.sessions
+    assert result.decider == "claude" and session.status == "completed"
+    assert any(s.hypothesis and s.hypothesis.test_id == "TRF-05" for s in session.steps)
+    [bug] = [f for f in result.findings if f.oracle == "ai-judge"]
+    assert not bug.deterministic and bug.business_rule and "takes the same amount" in bug.business_rule
+    report = (tmp_path / "run" / str(bug.candidate)).read_text(encoding="utf-8")
+    assert "| **Hypothesis** | The balances may not change |" in report and "| **Test pack** | TRF-05" in report
+    assert not any(t.fingerprint == bug.fingerprint for t in result.regression_tests)  # a person confirms it first
+    [compared] = compact_exploration(json.loads((tmp_path / "run" / "run.json").read_text(encoding="utf-8")))["sessions"][0]["hypotheses"]
+    assert (compared["result"], compared["packTest"]) == ("confirmed", "not-met")
+    assert any("💡 Hypothesis [TRF-05]" in line for line in lines) and any("requests" in line and "tokens" in line for line in lines)
+    assert not any(secret in p for p in claude.prompts for secret in (SECRET, "signed-in", "jsessionid"))
 
 
 def test_a_session_that_is_signed_out_is_an_error_not_a_pass(bank: Bank, tmp_path: Path) -> None:

@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from pydantic import Field, TypeAdapter, ValidationError
 
+from ..claude_engine import KEY as CLAUDE_KEY
 from ..config import (
     CATEGORIES,
     ConfigError,
@@ -264,6 +265,9 @@ class WebApp:
                         "areas": p.areas,
                         "budgets": p.budgets.model_dump(),
                         "needsSecret": needs,
+                        "ai": {"name": "Claude", "model": p.ai.model, "key": CLAUDE_KEY, "ready": bool(self.env.get(CLAUDE_KEY))}
+                        if p.ai
+                        else None,
                     }
                 )
             except ConfigError as err:
@@ -285,6 +289,7 @@ class WebApp:
                     "target": t["id"],
                     "targetLabel": target_label(t["id"], names),
                     "needsSecret": t.get("needsSecret"),
+                    "ai": t.get("ai"),
                     "approaches": used,
                     "sections": sections,
                     "reference": read_reference(self.root, t["id"]),

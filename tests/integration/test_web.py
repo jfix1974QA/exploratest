@@ -635,6 +635,11 @@ def test_each_target_has_an_exploratory_test_pack_section(app: RunningApp, brows
     expect(table.get_by_role("row", name=re.compile("^TRF-02"))).to_contain_text("One falls by $10.00")
     expect_accessible(page, "test packs (section open)")
 
+    # ParaBank has its own AI: the page says whether it is on, and never shows the key
+    assert bank["ai"]["name"] == "Claude" and set(bank["ai"]) == {"name", "model", "key", "ready"}
+    assert all(p["ai"] is None for p in packs if p["target"] != "parabank")
+    expect(page.get_by_text(re.compile("^Claude is off" if not bank["ai"]["ready"] else r"^Claude \(claude-opus-5-6\)"))).to_be_visible()
+
     # the button runs the ticked tests' approaches, each once; without the bank's sign-in it is off, and the page says what is needed
     button = page.get_by_role("button", name="Run selected tests")
     if bank["needsSecret"]:

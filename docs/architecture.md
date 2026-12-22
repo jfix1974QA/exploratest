@@ -72,6 +72,33 @@ business_rules:
 
 **Fallbacks.** If an OpenAI reply is unusable (an API error, invalid JSON, an unknown element, an off-site link), that stage uses its offline rules for that step and the run log says so. Offline runs (no API key) use rules for every stage and are fully reproducible with `--seed`. With a key, each step makes three model calls: analyse, generate and evaluate.
 
+### Claude for ParaBank
+
+A target can name its own AI in its profile. ParaBank does; the Demo Shop and the Shopify store use the default above.
+
+```yaml
+ai:
+  provider: claude
+  model: claude-opus-5-6
+  effort: medium
+```
+
+```mermaid
+flowchart LR
+  L["Test pack<br/>docs/parabank-exploratory-test-pack.md"] --> C["Claude<br/>opportunity, hypothesis, action"]
+  C --> P["Playwright<br/>carries it out"] --> D["Checks, then Claude<br/>actual against expected"] --> R["QA reports"]
+  D -- next step --> C
+```
+
+- **Two model calls a step** (`claude_engine.py`): one plans (opportunity, hypothesis, pack test and action), one evaluates.
+- **Hypothesis:** one problem that may exist, stated before the action. The evaluate stage marks it *problem seen*, *ruled out* or *unclear*.
+- **Test pack:** Claude is given the steps and expected results of the pack's tests for the approach. It names the test a step serves, and says whether its expected result was met.
+- **Where to see it:** *Hypothesis* and *Test pack* lines on each step in the web app, `suppose` lines in the session log, the defect candidate, and the *Hypotheses tested by the AI* table in the exploratory report.
+- **Findings** are `ai-judge` findings, as above: marked for review, never regression tests by themselves. The automatic checks still run first.
+- **Fallbacks:** an unusable reply means the rules do that step. After 3 failed requests in a row the rest of the session uses the rules. The key and the model name are checked, free of charge, before the run starts.
+- **What is sent to Anthropic:** the text and controls of the bank's pages, the steps taken and the test pack. The sign-in and session ids are not sent.
+- **Refusals:** the API's server-side fallback is on, so if a safety check declines a testing request, another Claude model answers it.
+
 **Where to see each turn of the loop**
 
 - **Web app:** each reproduction step shows its *Opportunity*, *Expected*, *Actual* (with the verdict, and whether AI or rules judged it) and any *Unusual* behaviour. Each finding shows the business rule broken, expected and actual, the application state, the network and console lines of the step, and a download of the defect candidate report. The Sessions table shows why each session stopped and links to its session log.
@@ -170,7 +197,7 @@ flowchart TB
 |---|---|
 | Language | **Python** 3.12+ (managed with uv, typed with pydantic and mypy) |
 | Browser automation | **Playwright** for Python: gives the AI the ability to interact with the website (it reads each page, then clicks, types and navigates for the agent), plus tracing, HAR capture and route interception |
-| AI reasoning and decisions | **OpenAI API** (JSON-mode chat completions, validated with pydantic; offline heuristic fallback) |
+| AI reasoning and decisions | **OpenAI API** (JSON-mode chat completions, validated with pydantic; offline heuristic fallback). **Claude API** for the ParaBank target (structured outputs) |
 | Agent workflow | **LangGraph**: a `StateGraph` session loop of observe → decide → act → check |
 | Test execution | **pytest**: the regression pack, the unit and integration suites, and the plugin that runs them from the CLI and web app |
 | Test history and findings | **SQLite**: every run, finding, bug and regression result, with each bug's history across builds |

@@ -16,12 +16,15 @@ from playwright.sync_api import sync_playwright
 from .allure_results import write_session_result
 from .analysis import Analyser, Evaluator, LlmAnalyser, LlmEvaluator, RuleAnalyser, RuleEvaluator
 from .browser import launch_browser
+from .claude_engine import KEY as CLAUDE_KEY
+from .claude_engine import ClaudeEngine, connect, pack_tests_for
 from .config import ConfigError, Mode, load_catalog, load_profile, plan_charters, resolve_inputs
 from .deciders import Decider, HeuristicDecider, LlmDecider, hash_seed
 from .harvest import HarvestedTest, harvest_findings
 from .models import SEVERITY_ORDER, Finding, Model, Step
 from .session import SessionResult, run_session
 from .store import Store, db_path, now
+from .testpack import read_test_pack
 
 DeciderChoice = Literal["auto", "heuristic", "llm"]
 Log = Callable[[str], None]
@@ -187,6 +190,17 @@ def _explore(
     started_at = now()
     log(f"Exploratest: {len(plan)} charter(s) against {profile.name} ({profile.base_url}), mode {mode}")
 
+    claude, pack = None, []
+    if profile.ai:  # this target reasons with Claude or the offline rules, never the default AI
+        if decider_choice == "llm" or (decider_choice == "auto" and env.get(CLAUDE_KEY)):
+            claude = client or connect(profile.ai, env)
+            pack = read_test_pack(root, target, catalog)
+            log(f"Claude ({profile.ai.model}) plans and judges each step")
+        else:
+            why = f"no {CLAUDE_KEY}" if decider_choice == "auto" else "chosen for this run"
+            log(f"The offline rules choose the steps ({why})")
+        decider_choice = "heuristic"
+
     sessions: list[SessionResult] = []
     decider_name = "heuristic"
     with sync_playwright() as pw:
@@ -194,6 +208,14 @@ def _explore(
         try:
             for charter in plan:
                 ai = make_loop_ai(decider_choice, hash_seed(seed, charter.id), env, log, client)
+                charter_inputs = resolve_inputs(charter, inputs, profile)
+                engine: ClaudeEngine | None = None
+                if claude is not None and profile.ai:
+                    tests = pack_tests_for(pack, charter.id)
+                    engine = ClaudeEngine(
+                        claude, profile.ai, charter, ai.decider, inputs=charter_inputs, rules=profile.business_rules, tests=tests, log=log
+                    )
+                    ai = LoopAi(engine, engine, engine)
                 decider = ai.decider
                 decider_name = decider.name
                 persona = profile.personas[hash_seed(seed, charter.id, "persona") % len(profile.personas)] if profile.personas else None
@@ -206,7 +228,7 @@ def _explore(
                     profile=profile,
                     charter=charter,
                     decider=decider,
-                    inputs=resolve_inputs(charter, inputs, profile),
+                    inputs=charter_inputs,
                     out_dir=out,
                     env=env,
                     persona=persona,
@@ -219,6 +241,8 @@ def _explore(
                 )
                 write_session_result(out / "allure-results", out, target, charter, session, persona)
                 log(f"  → {session.status}: {session.stop_reason} {len(session.steps)} steps, {len(session.findings)} finding(s)")
+                if engine:
+                    log(f"  → {engine.usage()}")
                 sessions.append(session)
         finally:
             browser.close()

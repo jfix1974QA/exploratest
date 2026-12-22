@@ -2,7 +2,7 @@
 
 <p align="center">
 An AI agent that explores a web application like a tester, records evidence for every bug it finds,
-and turns each one into a regression test. Built with Python, Playwright, LangGraph and the OpenAI API,
+and turns each one into a regression test. Built with Python, Playwright, LangGraph, OpenAI and Claude,
 with QA reports for every target.
 </p>
 
@@ -11,6 +11,7 @@ with QA reports for every target.
   <a href="https://playwright.dev/python/"><img alt="Playwright" src="https://img.shields.io/badge/Playwright-Python-2EAD33?logo=playwright&logoColor=white"></a>
   <a href="#ai-in-this-framework"><img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-Agent_workflow-1C3C3C?logo=langchain&logoColor=white"></a>
   <a href="#ai-in-this-framework"><img alt="OpenAI API" src="https://img.shields.io/badge/OpenAI-API-412991?logo=openai&logoColor=white"></a>
+  <a href="#ai-in-this-framework"><img alt="Claude API" src="https://img.shields.io/badge/Claude-ParaBank_target-D97757?logo=claude&logoColor=white"></a>
   <a href="#test-strategy"><img alt="pytest" src="https://img.shields.io/badge/pytest-Regression_pack-0A9EDC?logo=pytest&logoColor=white"></a>
   <a href="#getting-started"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-Test_history-003B57?logo=sqlite&logoColor=white"></a>
   <a href="#metrics"><img alt="Allure" src="https://img.shields.io/badge/Allure-Reports-FF6F00"></a>
@@ -94,7 +95,7 @@ manual, hard to repeat, and its findings rarely become automated tests. Explorat
 |---|---|
 | Language | Python 3.12+, uv, pydantic, mypy (types), ruff (lint) |
 | Browser automation | Playwright: how the AI reads and interacts with the website |
-| AI | OpenAI API for reasoning and decisions, with seeded offline rules when there is no key |
+| AI | Reasoning and decisions by the OpenAI API, or by the Claude API for ParaBank, with seeded offline rules when there is no key |
 | Agent workflow | LangGraph |
 | Test execution | pytest |
 | Test history | SQLite |
@@ -124,7 +125,7 @@ flowchart LR
     QA[QA reports<br/>Allure]
   end
 
-  AI[[OpenAI API<br/>or offline rules]]
+  AI[[OpenAI API, Claude for ParaBank,<br/>or offline rules]]
   CAT & PROF --> A
   A & G & V -.-> AI
   E <--> PW[Playwright<br/>Chromium] <--> SITE[(Shopify · ParaBank · Demo Shop)]
@@ -151,6 +152,11 @@ More detail: [docs/architecture.md](docs/architecture.md).
 | **Analyse** | Reads the page and names the most valuable thing to test next | Rules: untested inputs, then unvisited pages, then state changes |
 | **Generate** | Chooses the action and states what a correct application would do | A seeded, repeatable decider using boundary values and input sets |
 | **Evaluate** | Compares actual with expected behaviour and the target's business rules | The automatic checks alone |
+
+**Claude for ParaBank.** The ParaBank target reasons with Claude instead. Before each action Claude states a *hypothesis* (a problem that
+may exist, such as "a negative transfer may be accepted") and the test of the [ParaBank test pack](docs/parabank-exploratory-test-pack.md)
+it serves. Afterwards it says whether the problem was seen, and whether the pack's expected result was met. The report lists every
+hypothesis. Its findings are AI judgements: a person confirms them, and they never become regression tests by themselves.
 
 ### Example
 
@@ -236,7 +242,7 @@ flowchart LR
 | Harvest | New bugs become regression tests, kept with the build as the `new-regression-tests` download for a person to review |
 | Publish | QA reports are committed to `main`, and the Allure report is kept with the build; the badges and [Build results](#build-results) update themselves |
 
-**Secrets:** `OPENAI_API_KEY`, `SHOPIFY_STOREFRONT_PASSWORD`, `PARABANK_USERNAME` and `PARABANK_PASSWORD` (repository secrets).
+**Secrets:** `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` (ParaBank only), `SHOPIFY_STOREFRONT_PASSWORD`, `PARABANK_USERNAME` and `PARABANK_PASSWORD` (repository secrets).
 Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ---
@@ -354,7 +360,7 @@ tests/
 
 ---
 
-<p align="center">Built by <a href="https://github.com/jfix1974QA">James</a> · Python · Playwright · LangGraph · OpenAI · GitHub Actions</p>
+<p align="center">Built by <a href="https://github.com/jfix1974QA">James</a> · Python · Playwright · LangGraph · OpenAI · Claude · GitHub Actions</p>
 
 <!-- EXPLORATEST:UPDATED:START -->
 <sub>Live sections last updated automatically by CI on 2026-12-22T13:16:57Z (build #43, commit `a142da5`).</sub>

@@ -168,6 +168,7 @@ Results are written to `exploratest-out/` (CLI) or `exploratest-runs/<run id>/` 
 |---|---|
 | `OPENAI_API_KEY` | Enables the AI decider (`--decider auto` uses it when set) |
 | `EXPLORATEST_MODEL` | OpenAI model name for the AI decider (required with an API key) |
+| `ANTHROPIC_API_KEY` | Enables Claude for the ParaBank target, the only target that uses it. **Never commit it.** Runs are charged to your Claude API account |
 | `SHOPIFY_STOREFRONT_PASSWORD` | Storefront password for the Shopify QA store. **Never commit it.** |
 | `PARABANK_USERNAME`, `PARABANK_PASSWORD` | Your ParaBank sign-in. **Never commit them.** Use a password you use nowhere else |
 | `PARABANK_BASE_URL` | Test your own copy of ParaBank instead of the public site, such as `http://localhost:8080` |

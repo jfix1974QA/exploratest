@@ -81,6 +81,14 @@ class BusinessRule(_Model):
         return any(c == oracle or c == f"{oracle}:{rule}" for c in self.checked_by)
 
 
+class AiSettings(_Model):
+    """The AI that reasons for this target, when it is not the default (OpenAI, set in the environment)."""
+
+    provider: Literal["claude"]
+    model: str = Field(default="claude-opus-5-6", min_length=1)
+    effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+
+
 class Profile(_Model):
     name: str = Field(min_length=1)
     base_url: str
@@ -98,6 +106,7 @@ class Profile(_Model):
     oracles: list[str] = Field(min_length=1)
     test_data: dict[str, list[str]] = {}
     budgets: Budgets
+    ai: AiSettings | None = None
     state: dict[str, str] = {}
     """Application state to observe after every step: a name and a same-site path that returns JSON (cart: /cart.js)."""
     business_rules: list[BusinessRule] = []

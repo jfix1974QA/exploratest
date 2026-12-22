@@ -124,7 +124,7 @@ IMPACT = {
     "accessibility": "Shoppers using screen readers, keyboards or magnification cannot use the element, which also breaks WCAG 2.2 AA and creates legal risk (European Accessibility Act, ADA).",
     "bank-math": "Customers see wrong balances, or money moves the wrong way, which loses money and trust and may have to be reported to the regulator.",
     "cart-math": "Customers are charged the wrong amount (or shown a total that cannot be paid), which loses money or trust and can breach consumer-protection rules on price display.",
-    "ai-judge": "Depends on the behaviour: the AI judged it would mislead a shopper or break the flow. Confirm the impact when reviewing it.",
+    "ai-judge": "Depends on the behaviour: the AI judged it would mislead a customer or break the flow. Confirm the impact when reviewing it.",
 }
 POSSIBLE_CAUSE = {
     "page-errors": "Often a script reading data that is missing on this page. The stack in the details shows where to look.",
@@ -280,6 +280,38 @@ def _run_folders(paths: list[Path]) -> list[Path]:
     return out
 
 
+def _hypotheses(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each hypothesis the session stated, once, with its clearest result: later steps can settle what earlier ones could not."""
+
+    def rank(result: str | None) -> int:
+        return {"confirmed": 2, "not-met": 2, "ruled-out": 1, "met": 1}.get(result or "", 0)
+
+    out: dict[str, dict[str, Any]] = {}
+    for st in steps:
+        idea, ev = st.get("hypothesis"), st.get("evaluation") or {}
+        if not idea:
+            continue
+        h = out.setdefault(
+            idea["statement"],
+            {
+                "statement": idea["statement"],
+                "testId": None,
+                "test": None,
+                "expected": None,
+                "actual": "",
+                "result": "unclear",
+                "packTest": None,
+            },
+        )
+        if idea.get("testId"):
+            h |= {"testId": idea["testId"], "test": idea.get("test"), "expected": idea.get("expectedResult")}
+        if rank(ev.get("hypothesis")) >= rank(h["result"]):
+            h |= {"result": ev.get("hypothesis") or "unclear", "actual": ev.get("actual") or ""}
+        if rank(ev.get("packTest")) > rank(h["packTest"]):
+            h["packTest"] = ev["packTest"]
+    return list(out.values())
+
+
 def compact_exploration(run: dict[str, Any], run_dir: Path | None = None) -> dict[str, Any]:
     sessions = []
     for s in run.get("sessions", []):
@@ -296,6 +328,7 @@ def compact_exploration(run: dict[str, Any], run_dir: Path | None = None) -> dic
                 "verdicts": dict(verdicts),
                 "pages": sorted({_path(st.get("urlAfter", "")) for st in steps}),
                 "stepDetail": [_compact_step(st) for st in steps[:25]],
+                **({"hypotheses": found} if (found := _hypotheses(steps)) else {}),
             }
         )
     findings = []
@@ -904,6 +937,7 @@ def _exploratory(
                 if s["status"] != "completed"
             ],
         ),
+        *_hypothesis_blocks(sessions, charters),
         _h("Tests added to the regression pack, by run"),
         _p(
             "Every deterministic bug a run finds becomes a pytest regression test, plus tests around it for what the bug or its fix "
@@ -942,13 +976,52 @@ def _exploratory(
                     ", ".join(map(_target, targets)) or "—",
                     f"{len(runs)} run(s): depth {', '.join(sorted({r['mode'] for r in runs if r.get('mode')})) or '—'}; "
                     f"decision maker {', '.join(sorted({r['decider'] for r in runs if r.get('decider')})) or '—'}",
-                    "Python, Playwright, LangGraph, OpenAI API (offline: seeded heuristics), pytest, SQLite, Allure",
+                    f"Python, Playwright, LangGraph, {'Claude' if any(r.get('decider') == 'claude' for r in runs) else 'OpenAI'} API "
+                    "(offline: seeded heuristics), pytest, SQLite, Allure",
                     "Chromium (Playwright), desktop viewport",
                 ]
             ],
         ),
     ]
     return blocks
+
+
+def _hypothesis_blocks(
+    sessions: list[tuple[dict[str, Any], dict[str, Any]]], charters: Mapping[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """The AI's hypotheses and how they compare with the test pack; nothing for targets whose runs state none."""
+    rows = [(r, s, h) for r, s in sessions for h in s.get("hypotheses", [])]
+    if not rows:
+        return []
+    result = {"confirmed": "Problem seen", "ruled-out": "Ruled out", "unclear": "Unclear"}
+    pack = {"met": "Met", "not-met": "Not met"}
+    count = Counter(h["result"] for _, _, h in rows)
+    tested = {h["testId"] for _, _, h in rows if h["packTest"] in pack}
+    return [
+        _h("Hypotheses tested by the AI"),
+        _p(
+            f"Before each action the AI states a problem that may exist, then judges whether it was seen. {len(rows)} hypotheses: "
+            f"{count['confirmed']} seen, {count['ruled-out']} ruled out, {count['unclear']} unclear. {len(tested)} test(s) of the exploratory "
+            "test pack were compared with their expected result. These are AI judgements: confirm them before relying on them."
+        ),
+        _table(
+            "Hypotheses, compared with the test pack",
+            ["Run", "Approach", "Hypothesis", "Result", "Test pack test", "Expected result", "Actual result", "Expected result met?"],
+            [
+                [
+                    _run_link(r["id"]),
+                    charters.get(s["charterId"], {}).get("title") or s["charterId"],
+                    h["statement"],
+                    result.get(h["result"], h["result"]),
+                    f"{h['testId']} {h['test']}" if h["testId"] else "—",
+                    h["expected"] or "—",
+                    h["actual"] or "—",
+                    pack.get(h["packTest"], "Not tested") if h["testId"] else "—",
+                ]
+                for r, s, h in rows
+            ],
+        ),
+    ]
 
 
 def _slowest(sessions: list[tuple[dict[str, Any], dict[str, Any]]], n: int = 10) -> list[tuple[dict[str, Any], dict[str, Any]]]:

@@ -65,6 +65,7 @@ def write_session_result(
         e = s.evaluation
         stages = [
             ("Analyse", s.opportunity, "passed"),
+            ("State a hypothesis", s.hypothesis.statement if s.hypothesis else None, "passed"),
             ("Generate test action", f"{s.action.reason}\nExpected: {s.action.expected or '(not stated)'}", "passed"),
             ("Playwright executes", s.code + (f"\n{s.error}" if s.error else ""), "passed" if s.ok else "broken"),
             (
