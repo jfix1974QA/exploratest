@@ -229,7 +229,7 @@ jobs:
           destination_dir: builds/latest
           keep_files: true
 
-      - name: Update the QA reports (reports/: HTML pages and Markdown, with charts)
+      - name: "Update the QA reports (reports/: HTML pages and Markdown, with charts)"
         # Adds this build's runs to reports/data/history.json, so the reports keep their trends across builds.
         run: |
           uv sync --locked
