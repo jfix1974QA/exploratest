@@ -162,7 +162,7 @@ jobs:
 
   publish:
     name: Build the reports and update README
-    needs: [regression, explore]
+    needs: [checks, regression, explore]
     if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
@@ -183,6 +183,7 @@ jobs:
           java-version: '21'
 
       - uses: actions/download-artifact@v4
+        continue-on-error: true # an empty regression pack has no results
         with:
           name: regression-results
           path: results
@@ -213,7 +214,7 @@ jobs:
 
       - name: Update README live sections and build history
         env:
-          BUILD_STATUS: ${{ needs.regression.result == 'success' && 'passed' || 'failed' }}
+          BUILD_STATUS: ${{ needs.checks.result == 'success' && needs.regression.result == 'success' && 'passed' || 'failed' }}
         run: uv run --no-project python scripts/update_readme.py
 
       - name: Commit the reports, README and build history to main (GitHub Pages can serve them from there)

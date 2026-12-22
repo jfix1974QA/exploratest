@@ -219,6 +219,7 @@ async function newRunView() {
     setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 'charters-hint' }, 'Loading approaches…'));
     try {
       const charters = byCategory(await api(`/api/charters?target=${encodeURIComponent(t.id)}`));
+      if (targetSelect.value !== t.id) return; // another target was chosen while this one's list was loading
       const boxes = charters.map((c) => h('input', { type: 'checkbox', name: 'charter', id: `charter-${c.id}`, value: c.id }));
       const count = h('p', { class: 'hint count', id: 'charters-count', 'aria-live': 'polite' });
       const budget = () => t.budgets[document.querySelector('input[name="mode"]:checked')?.value ?? 'short'];
@@ -246,6 +247,7 @@ async function newRunView() {
       );
       all.sync();
     } catch (err) {
+      if (targetSelect.value !== t.id) return;
       setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 'charters-hint' }, `Could not load approaches: ${err.message}`));
     }
   }
@@ -863,6 +865,7 @@ async function scheduleFormView(id) {
     setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 's-charters-hint' }, 'Loading approaches…'));
     try {
       const charters = byCategory(await api(`/api/charters?target=${encodeURIComponent(t.id)}`));
+      if (targetSelect.value !== t.id) return; // another target was chosen while this one's list was loading
       const chosen = new Set(t.id === run.target ? (run.charters ?? []) : []);
       const boxes = charters.map((c) => h('input', { type: 'checkbox', name: 's-charter', id: `s-charter-${c.id}`, value: c.id, checked: chosen.has(c.id) }));
       const all = selectAll('s-charters-all', `Select all ${boxes.length} approaches`, boxes);
@@ -875,6 +878,7 @@ async function scheduleFormView(id) {
       );
       all.sync();
     } catch (err) {
+      if (targetSelect.value !== t.id) return;
       setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 's-charters-hint' }, `Could not load approaches: ${err.message}`));
     }
   }

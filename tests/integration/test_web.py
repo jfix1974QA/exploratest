@@ -651,3 +651,25 @@ def test_each_target_has_an_exploratory_test_pack_section(app: RunningApp, brows
     page.get_by_role("radio", name=re.compile("^Shopify QA store")).check()
     expect(page.get_by_text("No test pack has been written for this target yet.")).to_be_visible()
     context.close()
+
+
+@pytest.mark.parametrize("path", ["new", "schedules/new"])
+def test_a_slow_list_never_replaces_the_chosen_targets_approaches(app: RunningApp, browser: Browser, path: str) -> None:
+    page = browser.new_page()
+    # Hold back the first target's approaches until another target has been chosen and its approaches are shown.
+    held: list[Any] = []
+    page.route("**/api/charters?target=demo-shop", lambda route: held.append(route))
+    with page.expect_request("**/api/charters?target=demo-shop"):
+        page.goto(f"{app.url}/#/{path}")
+    if path == "new":
+        page.get_by_role("radio", name=re.compile("^ParaBank demo bank")).check()
+    else:
+        page.get_by_label("Target", exact=True).select_option("parabank")
+    bank = page.get_by_role("checkbox", name=re.compile("Money transfer boundaries"))
+    expect(bank).to_be_visible()
+    with page.expect_response("**/api/charters?target=demo-shop"):
+        held[0].continue_()
+    page.wait_for_timeout(500)  # time for the late response to be drawn, if it were going to be
+    expect(bank).to_be_visible()
+    expect(page.get_by_role("checkbox", name=re.compile("Discount code lifecycle"))).to_have_count(0)
+    page.close()
