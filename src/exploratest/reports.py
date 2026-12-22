@@ -22,7 +22,7 @@ import json
 import re
 import shutil
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -40,12 +40,21 @@ def _target(target: str | None) -> str:
     return target_label(target, _TARGET_NAMES)
 
 
+def _run_target_list(run: Mapping[str, Any]) -> list[str]:
+    if run.get("target"):
+        return [_target(run["target"])]
+    found = sorted({t for t in (target_of_test(x["id"]) for x in run.get("tests", [])) if t})
+    return [_target(t) for t in found] or ["Unknown target"]
+
+
 def run_targets(run: Mapping[str, Any]) -> str:
     """The target(s) of an exploration or regression run, as shown in the reports."""
-    if run.get("target"):
-        return _target(run["target"])
-    found = sorted({t for t in (target_of_test(x["id"]) for x in run.get("tests", [])) if t})
-    return ", ".join(map(_target, found)) or "Unknown target"
+    return ", ".join(_run_target_list(run))
+
+
+def all_targets(runs: Iterable[Mapping[str, Any]]) -> list[str]:
+    """Every target the runs cover, each named once even when a run covers several."""
+    return sorted({t for r in runs for t in _run_target_list(r)})
 
 
 REPORTS = {
@@ -435,7 +444,7 @@ def build_reports(
     return {
         "generatedAt": generated,
         "sources": {"explorations": len(explorations), "regressions": len(regressions)},
-        "targets": sorted({run_targets(r) for r in explorations + regressions}),
+        "targets": all_targets(explorations + regressions),
         "reports": {
             "exploratory": _exploratory(explorations, charters, target_areas or {}),
             "regression": _regression(regressions, defects, pack_tests),
@@ -1092,7 +1101,7 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
             ["Targets", "Pack", "Runs", "Tooling", "Browser"],
             [
                 [
-                    ", ".join(sorted({run_targets(r) for r in runs})) or "—",
+                    ", ".join(all_targets(runs)) or "—",
                     "tests/regression/found/<target>/ (one file per bug, one around it)",
                     f"{len(runs)} run(s), latest {_date(latest['startedAt']) if latest else '—'}",
                     "pytest, Playwright, allure-pytest, SQLite history",

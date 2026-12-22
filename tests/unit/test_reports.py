@@ -10,7 +10,7 @@ import pytest
 
 from exploratest import charts
 from exploratest.report_site import PAGES, write_site
-from exploratest.reports import FILES, build_reports, chart_blocks, describe_step, load_history, render_chart, write_markdown
+from exploratest.reports import FILES, all_targets, build_reports, chart_blocks, describe_step, load_history, render_chart, write_markdown
 
 CHARTERS = [
     {
@@ -237,3 +237,9 @@ def test_steps_are_described_in_plain_words() -> None:
     )
     assert describe_step({"action": {"type": "goto", "path": "/cart"}, "code": ""}) == "Go to /cart"
     assert describe_step({"action": {"type": "back"}, "code": ""}) == "Go back to the previous page"
+
+
+def test_a_target_is_named_once_when_a_run_covers_several() -> None:
+    both = {"tests": [{"id": "found/demo-shop/test_a.py"}, {"id": "found/shopify-store/test_b.py"}]}
+    names = all_targets([{"target": "demo-shop"}, both, {"target": "shopify-store"}])
+    assert len(names) == 2 and all(", " not in n for n in names)
