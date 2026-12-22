@@ -1,37 +1,47 @@
-# Exploratory test pack: financial services (ParaBank)
-
-An exploratory test pack for a retail banking site, written for [ParaBank](https://parabank.parasoft.com/parabank/index.htm), Parasoft's public practice bank. The sections and risks apply to most online banks.
+# ParaBank: Financial Services Exploratory Testing Pack
 
 [← Back to the README](../README.md)
 
+| | |
+|---|---|
+| **Application** | [ParaBank](https://parabank.parasoft.com/parabank/index.htm) |
+| **Application type** | Online Retail Banking Simulator |
+| **Testing approach** | Risk-based Exploratory Testing |
+| **Testing style** | Manual, AI-assisted and automated |
+| **Environment** | ParaBank demonstration environment |
+| **Primary objective** | Assess the functional integrity, usability, security and reliability of key retail banking journeys |
+
+**114 tests** in 12 sections. Expected results describe how a bank should behave. ParaBank is a practice site and may not meet them all: each difference is a finding to record.
+
 ## Contents
 
-| Section | Main risk | Tests |
+| Section | IDs | Tests |
 |---|---|---:|
-| [1. Sign-in and sessions](#1-sign-in-and-sessions) | Someone else gets into an account | 6 |
-| [2. Accounts and balances](#2-accounts-and-balances) | Customers see the wrong money | 6 |
-| [3. Opening accounts](#3-opening-accounts) | Money is created, lost or misplaced | 4 |
-| [4. Money transfers](#4-money-transfers) | Money moves wrongly, or twice | 8 |
-| [5. Bill payments](#5-bill-payments) | Money goes to the wrong payee | 7 |
-| [6. Loans](#6-loans) | Lending that should be refused | 5 |
-| [7. Transaction history and search](#7-transaction-history-and-search) | The record does not match what happened | 6 |
-| [8. Customer details and privacy](#8-customer-details-and-privacy) | Personal data is exposed or damaged | 5 |
-| [9. Navigation, accessibility and mobile](#9-navigation-accessibility-and-mobile) | Customers cannot use the bank | 6 |
-| [10. Resilience and errors](#10-resilience-and-errors) | Failures leave money in doubt | 5 |
+| [1. Customer Registration and Onboarding](#1-customer-registration-and-onboarding) | REG-01 to REG-08 | 8 |
+| [2. Login and Authentication](#2-login-and-authentication) | AUTH-01 to AUTH-09 | 9 |
+| [3. Account Overview and Account Management](#3-account-overview-and-account-management) | ACC-01 to ACC-08 | 8 |
+| [4. Open New Account](#4-open-new-account) | OPEN-01 to OPEN-08 | 8 |
+| [5. Funds Transfer](#5-funds-transfer) | TRF-01 to TRF-12 | 12 |
+| [6. Bill Payment](#6-bill-payment) | PAY-01 to PAY-11 | 11 |
+| [7. Transaction History and Search](#7-transaction-history-and-search) | TXN-01 to TXN-10 | 10 |
+| [8. Loan Applications](#8-loan-applications) | LOAN-01 to LOAN-10 | 10 |
+| [9. Customer Profile and Personal Information](#9-customer-profile-and-personal-information) | PRO-01 to PRO-09 | 9 |
+| [10. Security and Access Control](#10-security-and-access-control) | SEC-01 to SEC-09 | 9 |
+| [11. Usability, Accessibility and Compatibility](#11-usability-accessibility-and-compatibility) | UX-01 to UX-10 | 10 |
+| [12. Reliability, Data Integrity and Non-Functional Testing](#12-reliability-data-integrity-and-non-functional-testing) | REL-01 to REL-10 | 10 |
 
-**58 tests.** Expected results describe how a bank should behave. ParaBank is a practice site and may not meet them all: each difference is a finding to record.
+Also: [execution template](#exploratory-testing-execution-template), [defect classification](#defect-classification), [exit criteria](#exit-criteria) and [final QA deliverables](#final-qa-deliverables).
 
 ## Before you start
 
 | Rule | Why |
 |---|---|
-| Use made-up details only: name, address, phone and social security number | The site is public and shared |
+| Use made-up details only: name, address, phone and SSN | The site is public and shared |
 | Use a password you use nowhere else | The same reason |
+| Only perform security testing against the authorised demonstration environment, using customers you registered yourself | Other testers' records are not yours to open |
+| Try injection patterns (SEC-08) and heavy traffic only on a copy of ParaBank on your own computer | The public site is shared, and belongs to someone else |
 | Never open the **Admin Page** | It can clear the database and change settings for everyone |
-| Do not send attack strings (SQL injection, scripts) or heavy traffic to the public site | It belongs to someone else. Use a copy running on your own computer |
-| Look only at your own accounts | Other testers' records are not yours to open |
 | Write down every balance before you begin | You need it to prove that money moved correctly |
-| Expect your customer to disappear at times | The shared database can be reset. Register again and note it in the session |
 
 ## How to read the grids
 
@@ -40,177 +50,287 @@ An exploratory test pack for a retail banking site, written for [ParaBank](https
 - **Run by:**
   - **Agent:** Exploratest runs it, using the approach named, and its checks can spot the problem.
   - **Agent + you:** the agent explores this area, but a person must judge the result or do the steps it cannot.
-  - **You:** a person runs it.
+  - **You:** a person runs it by hand.
 
 ---
 
-## 1. Sign-in and sessions
+## 1. Customer Registration and Onboarding
 
-**Mission:** explore signing in and out with wrong, missing and repeated details, to discover ways into an account that should be closed.
+**Objective:** Explore customer registration, validation and account creation.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Duplicate customer records; Incorrect customer data; Weak validation; Exposure of personal information; Registration failures.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| AUTH-01 | Valid sign-in | 1. Enter your username and password. 2. Select Log In. | The accounts overview opens and shows your name. | P1 | Functional | You |
-| AUTH-02 | Wrong details | 1. Right username, wrong password. 2. Wrong username, right password. | Both are refused with the same message, so it does not reveal which one was wrong. | P1 | Security | You |
-| AUTH-03 | Missing or altered details | 1. Leave each field empty in turn. 2. Add spaces before and after. 3. Change the capital letters. | Empty fields get a clear message. The password must match exactly. | P2 | Boundary | You |
-| AUTH-04 | Sign out, then go back | 1. Sign in and open an account. 2. Log out. 3. Use the browser's Back button, then refresh. | No account data can be loaded. You are asked to sign in. | P1 | Security | You |
-| AUTH-05 | Open a page without signing in | 1. Copy the address of the accounts page. 2. Log out. 3. Paste the address. | You are asked to sign in. No balances are shown. | P1 | Security | You |
-| AUTH-06 | Idle session | 1. Sign in. 2. Leave the page idle for 30 minutes. 3. Try a transfer. | The session has ended, you are told why, and no money moves. | P2 | Resilience | You |
+| REG-01 | Register a new customer using valid information | 1. Open Register. 2. Fill in every field with made-up details. 3. Select Register. | The customer is created once, a welcome message shows the username, and you are signed in. | P1 | Functional | You |
+| REG-02 | Attempt registration with missing mandatory fields | 1. Submit the empty form. 2. Fill in everything, then clear one mandatory field at a time and submit. | Each missing field has its own message. No customer is created. | P2 | Boundary | You |
+| REG-03 | Explore username uniqueness and duplicate registration | 1. Register a customer. 2. Register again with the same username. 3. Try the same username in capital letters. | The repeat is refused with a clear message, and the first customer is unchanged. | P1 | Boundary | You |
+| REG-04 | Explore password complexity and confirmation | 1. Enter two different passwords. 2. Try a one-letter password. 3. Try a long password with symbols. | Different passwords are refused. Weak passwords are refused or warned about. The long one works at sign-in. | P1 | Security | You |
+| REG-05 | Test invalid address and contact information | 1. Enter letters in Zip Code and Phone. 2. Enter only spaces in Address. 3. Submit. | Each invalid value is refused with a message beside its field. | P2 | Boundary | You |
+| REG-06 | Explore special characters and unusually long inputs | 1. Register as Zoë O'Brien-Smith. 2. Register with a 500-letter first name. | Accents, apostrophes and hyphens are kept exactly. Too-long input is refused clearly, with no server error. | P2 | Boundary | You |
+| REG-07 | Attempt registration with invalid SSN values | 1. Use made-up values only. 2. Try letters. 3. Try too few digits. 4. Try all zeros. | Each is refused with a clear message. The value is never repeated back in full. | P2 | Boundary | You |
+| REG-08 | Investigate error messages and field-level validation | 1. Cause several errors at once. 2. Read each message. 3. Correct one field and submit again. | Each message names the field and how to fix it. What you typed is kept, except the passwords. | P2 | Navigation | You |
 
-## 2. Accounts and balances
+## 2. Login and Authentication
 
-**Mission:** explore balances and totals before and after money moves, to discover figures that do not add up.
+**Objective:** Validate customer authentication and session handling.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Unauthorised account access; Session management failures; Authentication bypass; Information disclosure.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| ACC-01 | The total adds up | 1. Open Accounts Overview. 2. Add up the balances yourself. | The total equals the sum of the accounts. | P1 | Security | Agent: *Account balance integrity* |
-| ACC-02 | Balances are amounts | 1. Open the overview after several transfers. 2. Read every balance. | Every balance is money with two decimals. None is blank or shows an error such as NaN. | P1 | Security | Agent: *Account balance integrity* |
-| ACC-03 | Overview matches the account | 1. Note a balance on the overview. 2. Open that account. | The account number, balance and available amount agree. | P1 | Functional | You |
-| ACC-04 | Balance matches the history | 1. Open an account. 2. Start from its opening balance, add the credits and take off the debits. | The result equals the balance shown. | P1 | Security | You |
-| ACC-05 | Available amount | 1. Compare the balance with the available amount on each account, including any below zero. | The available amount is never more than the customer can spend. | P2 | Boundary | You |
-| ACC-06 | Refresh changes nothing | 1. Refresh the overview five times. 2. Open it in a second tab. | The balances stay the same in both tabs. | P2 | Resilience | You |
+| AUTH-01 | Login with valid credentials | 1. Enter your username and password. 2. Select Log In. | The accounts overview opens for the right customer. | P1 | Functional | You |
+| AUTH-02 | Login using an incorrect password | 1. Enter your username. 2. Enter a wrong password. 3. Select Log In. | Sign-in is refused. The message does not say which part was wrong. | P1 | Security | You |
+| AUTH-03 | Login using an unknown username | 1. Enter a username that does not exist. 2. Enter any password. 3. Select Log In. | Sign-in is refused with the same message as a wrong password. | P1 | Security | You |
+| AUTH-04 | Submit blank credentials | 1. Leave both fields empty and submit. 2. Leave only the password empty and submit. | A clear message asks for the missing details. Nobody is signed in. | P2 | Boundary | You |
+| AUTH-05 | Explore case sensitivity | 1. Sign in with the password in the wrong case. 2. Sign in with the username in the wrong case. | The password must match exactly. Usernames are treated the same way as at registration. | P2 | Boundary | You |
+| AUTH-06 | Test repeated failed login attempts | 1. Enter a wrong password five times for your own customer. 2. Sign in with the right password. | Repeated failures are slowed down, locked or reported. The right customer can still recover access. | P1 | Security | You |
+| AUTH-07 | Explore session expiry | 1. Sign in. 2. Leave the page idle for 30 minutes. 3. Try a transfer. | The session has ended, you are told why, and no money moves. | P1 | Resilience | You |
+| AUTH-08 | Use browser back and refresh after logout | 1. Open an account. 2. Log out. 3. Select Back, then refresh. | No account data can be loaded. You are asked to sign in. | P1 | Security | You |
+| AUTH-09 | Attempt access to authenticated pages without logging in | 1. Copy the address of the accounts overview. 2. Log out. 3. Paste the address. | You are asked to sign in. No balances are shown. | P1 | Security | You |
 
-## 3. Opening accounts
+## 3. Account Overview and Account Management
 
-**Mission:** explore opening accounts of each type and from each source, to discover money that is created, lost or put in the wrong place.
+**Objective:** Validate visibility and integrity of customer banking accounts.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Incorrect balances; Incorrect account ownership; Missing accounts; Data inconsistency.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| OPEN-01 | Checking and savings | 1. Open a checking account. 2. Open a savings account. | Each gets a new number and appears on the overview with the right type. | P2 | Functional | Agent + you: *Opening a new account* |
-| OPEN-02 | The opening deposit | 1. Note the source balance. 2. Open an account from it. 3. Compare both. | The source falls by exactly the amount the new account receives. The overall total is unchanged. | P1 | Security | You |
-| OPEN-03 | Not enough money | 1. Choose a source with less than the minimum deposit. 2. Open an account. | It is refused with a clear reason, and no account is created. | P1 | Boundary | You |
-| OPEN-04 | Double-click | 1. Double-click Open New Account. 2. Check the overview. | Only one account is opened, and one deposit is taken. | P1 | Resilience | You |
+| ACC-01 | View account overview | 1. Open Accounts Overview. 2. Add up the balances yourself. | Every account is listed once, and the total equals the sum of the balances. | P1 | Security | Agent: *Account balance integrity* |
+| ACC-02 | Open checking and savings accounts | 1. Open one checking account. 2. Open one savings account. 3. Open the details of each. | Each account opens and shows its own details. | P2 | Functional | Agent + you: *Opening a new account* |
+| ACC-03 | Explore multiple accounts under one customer | 1. Hold at least three accounts. 2. Compare the overview with the accounts you opened. | All your accounts are listed, and none belongs to anyone else. | P1 | Security | You |
+| ACC-04 | Verify account numbers and account types | 1. Note each number and type when you open it. 2. Open its details. | The number and type match everywhere they are shown. | P1 | Functional | You |
+| ACC-05 | Explore account balance presentation | 1. Read every balance on the overview. 2. Check an account below zero, if you have one. | Every balance is an amount with two decimals. Negative amounts are easy to recognise. | P2 | Security | Agent: *Account balance integrity* |
+| ACC-06 | Navigate between accounts | 1. Open one account. 2. Go back to the overview. 3. Open another. | The details always belong to the account you selected. | P2 | Navigation | Agent + you: *Landmark tour of the bank* |
+| ACC-07 | Investigate accounts with zero balances | 1. Move all the money out of one account. 2. Look at the overview and its details. | The account stays listed with a balance of $0.00 and its history. | P2 | Boundary | You |
+| ACC-08 | Explore account information after transactions | 1. Note the balances. 2. Make a transfer and a payment. 3. Open each account. | Each balance has changed by exactly the amount moved. | P1 | Functional | Agent + you: *Account balance integrity* |
 
-## 4. Money transfers
+## 4. Open New Account
 
-**Mission:** explore transfers with unusual amounts, accounts and timing, to discover money that moves wrongly.
+**Objective:** Explore new account creation and associated business rules.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Duplicate accounts; Incorrect account types; Incorrect opening balances; Account creation failures.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| TRF-01 | A normal transfer | 1. Note both balances. 2. Transfer $10.00 to another of your accounts. 3. Check both. | One account falls by $10.00 and the other rises by $10.00. The total is unchanged. | P1 | Functional | You |
-| TRF-02 | Zero and negative amounts | 1. Try 0. 2. Try -1. 3. Try -0.01. | Each is refused with a clear message. No balance changes. | P1 | Boundary | Agent: *Money transfer boundaries* |
-| TRF-03 | More than the balance | 1. Transfer one cent more than the available amount. 2. Try 999999999. | It is refused, or an agreed overdraft is explained first. | P1 | Boundary | Agent + you: *Money transfer boundaries* |
-| TRF-04 | Fractions of a cent | 1. Try 10.999. 2. Try 0.001. 3. Try 0.01. | More than two decimals is refused. If it is rounded, both accounts use the same figure. | P1 | Boundary | Agent + you: *Money transfer boundaries* |
-| TRF-05 | Badly written amounts | 1. Leave it empty. 2. Try "ten", 1e3, 1,000 and $10. | Each is accepted correctly or refused clearly. There is never a server error. | P2 | Boundary | Agent + you: *Money transfer boundaries* |
-| TRF-06 | Same account both sides | 1. Choose the same account for From and To. 2. Transfer $5.00. | It is refused, or changes nothing. | P2 | Boundary | You |
-| TRF-07 | Submitted twice | 1. Double-click Transfer. 2. Refresh the confirmation. 3. Go back and submit again. | Money moves only once for each transfer the customer means to make. | P1 | Resilience | Agent + you: *Repeated payments* |
-| TRF-08 | Two tabs at once | 1. Open the transfer page in two tabs. 2. In each, send more than half the balance. | The second is refused if there is not enough money left. | P1 | Resilience | You |
+| OPEN-01 | Open a new checking account | 1. Open New Account. 2. Choose checking and a source account. 3. Submit. | A new number is shown, and the account is a checking account. | P1 | Functional | Agent + you: *Opening a new account* |
+| OPEN-02 | Open a new savings account | 1. Open New Account. 2. Choose savings and a source account. 3. Submit. | A new number is shown, and the account is a savings account. | P1 | Functional | You |
+| OPEN-03 | Explore opening an account from different source accounts | 1. Note the balances. 2. Open an account from each source in turn. 3. Compare the balances. | Only the chosen source falls, by exactly the opening deposit. | P1 | Functional | You |
+| OPEN-04 | Attempt account creation with no eligible source account | 1. Leave less than the minimum deposit in every account. 2. Try to open an account. | It is refused with a clear reason. No account is created. | P1 | Boundary | You |
+| OPEN-05 | Submit repeated requests | 1. Double-click Open New Account. 2. Check the overview. | One account is opened and one deposit is taken. | P1 | Resilience | You |
+| OPEN-06 | Explore account creation during page refresh | 1. Submit the request. 2. Refresh at once. 3. Check the overview. | Either one account exists or none does. The deposit agrees with that. | P1 | Resilience | You |
+| OPEN-07 | Verify newly created account appears in the overview | 1. Open an account and note its number. 2. Open Accounts Overview. | The new account is listed with the right balance, and the total is unchanged. | P1 | Functional | Agent + you: *Account balance integrity* |
+| OPEN-08 | Investigate account numbering and duplicate records | 1. Open three accounts. 2. Compare their numbers. | Every number is different, and each account is listed once. | P2 | Security | You |
 
-## 5. Bill payments
+## 5. Funds Transfer
 
-**Mission:** explore bill payments with unusual payees, account numbers and amounts, to discover payments that should have been stopped.
+**Objective:** Explore the accuracy and integrity of internal money transfers.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Incorrect financial calculations; Duplicate transactions; Funds disappearing; Unauthorised overdrafts; Inconsistent account balances.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| PAY-01 | A normal payment | 1. Fill in every field. 2. Pay $20.00. 3. Check the balance and the history. | The confirmation names the payee, amount and account. The balance falls by $20.00 once. | P1 | Functional | You |
-| PAY-02 | Account numbers differ | 1. Enter different numbers in Account and Verify Account. | It is refused, with the message beside the field. | P1 | Boundary | You |
-| PAY-03 | Missing details | 1. Clear each field in turn and submit. | Each gets its own message. What you typed elsewhere is kept. | P2 | Boundary | Agent + you: *Bill payment inputs* |
-| PAY-04 | Zero and negative payments | 1. Try 0. 2. Try -20. | Both are refused, and no money moves in either direction. | P1 | Boundary | Agent: *Bill payment inputs* |
-| PAY-05 | More than the balance | 1. Pay more than the available amount. | It is refused with a clear reason. | P1 | Boundary | You |
-| PAY-06 | Unusual names | 1. Try O'Brien. 2. Try Zoë. 3. Try 李小龍. 4. Try a very long name. | The name is kept exactly as typed in the confirmation and the history. | P2 | Boundary | Agent + you: *Bill payment inputs* |
-| PAY-07 | Paid twice | 1. Double-click Send Payment. 2. Go back and send it again. | One click takes one payment. A repeat is clearly a new payment. | P1 | Resilience | Agent + you: *Repeated payments* |
+| TRF-01 | Transfer funds between checking and savings | 1. Note both balances. 2. Transfer $10.00 from checking to savings. 3. Transfer it back. | Each transfer moves exactly $10.00. Both accounts end where they began. | P1 | Functional | You |
+| TRF-02 | Transfer funds between two checking accounts | 1. Note both balances. 2. Transfer $10.00. | One falls by $10.00 and the other rises by $10.00. | P1 | Functional | You |
+| TRF-03 | Transfer funds between two savings accounts | 1. Note both balances. 2. Transfer $10.00. | One falls by $10.00 and the other rises by $10.00. | P1 | Functional | You |
+| TRF-04 | Attempt transfer of the full available balance | 1. Transfer the exact available amount. | The transfer succeeds and leaves $0.00 available. | P1 | Boundary | You |
+| TRF-05 | Attempt transfer exceeding available funds | 1. Transfer one cent more than the available amount. 2. Try 999999999. | It is refused, or an agreed overdraft is explained first. | P1 | Boundary | Agent + you: *Money transfer boundaries* |
+| TRF-06 | Attempt zero-value transfer | 1. Enter 0 and submit. 2. Enter 0.00 and submit. | It is refused with a clear message. No transaction is recorded. | P1 | Boundary | Agent: *Money transfer boundaries* |
+| TRF-07 | Attempt negative-value transfer | 1. Enter -1 and submit. 2. Enter -0.01 and submit. | It is refused with a clear message. No money moves in either direction. | P1 | Boundary | Agent: *Money transfer boundaries* |
+| TRF-08 | Enter alphabetic and special characters | 1. Try letters. 2. Try $10. 3. Try 1,000. 4. Leave the amount empty. | Each is accepted correctly or refused clearly. There is never a server error. | P2 | Boundary | Agent + you: *Money transfer boundaries* |
+| TRF-09 | Submit repeated transfers | 1. Double-click Transfer. 2. Go back and submit again. 3. Check the history. | Money moves once for each transfer the customer means to make. | P1 | Resilience | Agent + you: *Repeated payments* |
+| TRF-10 | Refresh or navigate away during submission | 1. Submit a transfer and refresh at once. 2. Submit another and open a different page. 3. Check both balances. | Each transfer happened fully or not at all, and never twice. | P1 | Resilience | You |
+| TRF-11 | Verify source and destination balances | 1. Note both balances. 2. Transfer $25.50. 3. Compare both accounts and the total. | The fall equals the rise, to the cent. The total is unchanged. | P1 | Functional | Agent + you: *Account balance integrity* |
+| TRF-12 | Verify transaction history | 1. Make a transfer. 2. Open the history of both accounts. | It appears once in each: a debit in one and a credit in the other, with the same amount and date. | P1 | Functional | You |
 
-## 6. Loans
+## 6. Bill Payment
 
-**Mission:** explore loan requests at and beyond sensible limits, to discover lending that should be refused.
+**Objective:** Explore payment processing, beneficiary information and transaction integrity.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Incorrect beneficiary; Duplicate payments; Incorrect payment amounts; Incorrect account debits; Missing payment records.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| LOAN-01 | A reasonable loan | 1. Ask for $100 with $20 down. 2. Check the overview. | A clear decision is given. If approved, the loan account appears and the down payment is taken once. | P2 | Functional | You |
-| LOAN-02 | Zero and negative | 1. Try a loan of 0, then -100. 2. Try a down payment of -20. | All are refused with a clear message. | P1 | Boundary | Agent + you: *Loan request limits* |
-| LOAN-03 | Down payment too large | 1. Put down more than the loan. 2. Put down more than the account holds. | Both are refused with the reason. | P1 | Boundary | You |
-| LOAN-04 | Very large loan | 1. Ask for 999999999. | It is refused. There is no server error. | P2 | Boundary | Agent + you: *Loan request limits* |
-| LOAN-05 | A refusal is explained | 1. Cause a refusal. 2. Read the message as a customer would. | It says why, in plain words. No account is created and no money is taken. | P2 | Navigation | You |
+| PAY-01 | Pay an existing payee | 1. Pay someone you have already paid. 2. Compare both payments in the history. | The payment goes to the same payee, and is recorded separately from the first. | P1 | Functional | You |
+| PAY-02 | Add a new payee | 1. Enter a made-up payee's name, address, phone and account number. 2. Pay $5.00. | The confirmation shows the new payee exactly as you typed it. | P1 | Functional | You |
+| PAY-03 | Submit payment using valid information | 1. Fill in every field. 2. Pay $20.00. | The payment is accepted once, and the confirmation names the payee, amount and account. | P1 | Functional | You |
+| PAY-04 | Attempt payment with missing beneficiary details | 1. Clear each field in turn and submit. | Each has its own message, and what you typed elsewhere is kept. No money moves. | P2 | Boundary | Agent + you: *Bill payment inputs* |
+| PAY-05 | Explore invalid account numbers | 1. Enter different numbers in Account and Verify Account. 2. Try letters. 3. Try a very long number. | Each is refused with a message beside the field. No money moves. | P1 | Boundary | Agent + you: *Bill payment inputs* |
+| PAY-06 | Explore different payment amounts | 1. Pay $0.01. 2. Pay $19.99. 3. Try 10.999. | Valid amounts are taken to the cent. More than two decimals is refused or rounded the same everywhere. | P1 | Boundary | Agent + you: *Bill payment inputs* |
+| PAY-07 | Attempt zero and negative payments | 1. Try 0. 2. Try -20. | Both are refused, and no money moves in either direction. | P1 | Boundary | Agent: *Bill payment inputs* |
+| PAY-08 | Explore payment exceeding available funds | 1. Pay one cent more than the available amount. | It is refused with a clear reason. The balance is unchanged. | P1 | Boundary | You |
+| PAY-09 | Submit repeated payments | 1. Double-click Send Payment. 2. Go back and send it again. 3. Check the history. | One click takes one payment. A repeat is clearly a new payment. | P1 | Resilience | Agent + you: *Repeated payments* |
+| PAY-10 | Verify payment confirmation | 1. Pay a bill. 2. Compare the confirmation with what you entered. | The payee, amount and source account all match. | P1 | Functional | You |
+| PAY-11 | Verify account balance and transaction history | 1. Note the balance. 2. Pay a bill. 3. Open the account. | The balance falls by the amount paid, and one matching debit is recorded. | P1 | Functional | Agent + you: *Account balance integrity* |
 
-## 7. Transaction history and search
+## 7. Transaction History and Search
 
-**Mission:** explore the history and every search, to discover records that are missing, duplicated or wrong.
+**Objective:** Validate transaction visibility, accuracy and filtering.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Missing transactions; Incorrect transaction amounts; Incorrect debit/credit classification; Inconsistent financial records.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| TXN-01 | Every movement is recorded | 1. Make one transfer and one payment. 2. Open the history of each account. | Each appears once, with the right date, amount and direction. | P1 | Functional | You |
-| TXN-02 | Search by amount | 1. Search for an amount you moved. 2. Try 0, -1 and "ten". | Only matching records are listed. Bad input gets a clear message. | P2 | Functional | Agent + you: *Transaction search* |
-| TXN-03 | Search by date | 1. Search for today. 2. Try 02-30-2026. 3. Try a future date. | The right records are listed. An impossible date is refused. | P2 | Boundary | Agent + you: *Transaction search* |
-| TXN-04 | Search by date range | 1. Use a range that starts and ends today. 2. Put the end before the start. | Both end dates are included. A backwards range gets a clear message. | P2 | Boundary | You |
-| TXN-05 | Search by transaction ID | 1. Search for a real ID of yours. 2. Try one that does not exist. | The right record is found. Otherwise the page says nothing was found. | P2 | Functional | Agent + you: *Transaction search* |
-| TXN-06 | Filter an account's activity | 1. Filter by month. 2. Filter by credit, then debit. | Credits and debits together make up the full list. | P3 | Functional | You |
+| TXN-01 | View account transaction history | 1. Open an account. 2. Read its activity list. | Every transaction you made is listed once, with its date, description and amount. | P1 | Functional | You |
+| TXN-02 | Search using a valid transaction date | 1. Open Find Transactions. 2. Search for a date on which you moved money. | Exactly the transactions from that date are listed. | P2 | Functional | You |
+| TXN-03 | Search using invalid date values | 1. Try 02-30-2026. 2. Try letters. 3. Leave it empty. 4. Put a range's end before its start. | Each gets a clear message. There is never a server error. | P2 | Boundary | Agent + you: *Transaction search* |
+| TXN-04 | Explore transactions across multiple accounts | 1. Search in one account. 2. Repeat the search in another. | Each search lists only the chosen account's transactions. | P2 | Functional | You |
+| TXN-05 | Verify debit and credit entries | 1. Transfer money between two accounts. 2. Open the history of each. | Money out is a debit and money in is a credit, never the other way round. | P1 | Functional | You |
+| TXN-06 | Verify transaction amounts | 1. Search for an amount you moved. 2. Compare it with your notes. | The right transactions are found, with amounts correct to the cent. | P1 | Functional | Agent + you: *Transaction search* |
+| TXN-07 | Explore transactions immediately after transfers | 1. Make a transfer. 2. Open the history straight away. | The transfer is already listed, and the balance includes it. | P1 | Functional | You |
+| TXN-08 | Explore empty transaction histories | 1. Filter by a month with no activity. 2. Search for an amount never used. | The page says that nothing was found. It is not blank or an error. | P3 | Boundary | Agent + you: *Transaction search* |
+| TXN-09 | Investigate sorting and ordering | 1. Make three transactions. 2. Look at their order. | The order is consistent and easy to follow, also within the same day. | P3 | Navigation | You |
+| TXN-10 | Compare transaction history against account balances | 1. Start from the opening balance. 2. Add the credits and take off the debits. | The result equals the balance shown. | P1 | Security | You |
 
-## 8. Customer details and privacy
+## 8. Loan Applications
 
-**Mission:** explore how personal details are collected, changed and shown, to discover data that is exposed or damaged.
+**Objective:** Explore loan application submission and decision processing.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Incorrect eligibility decisions; Incorrect loan calculations; Invalid application acceptance; Duplicate applications.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| CUST-01 | Registration checks | 1. Submit an empty form. 2. Use two different passwords. 3. Use a username that is taken. | Each problem has its own message. No customer is created. | P2 | Boundary | You |
-| CUST-02 | Change contact details | 1. Note your details. 2. Change the phone number. 3. Sign out and in. 4. Put it back. | The change is saved, and nothing else changes. | P2 | Functional | You |
-| CUST-03 | Clear required details | 1. Empty each field in Update Contact Info and save. | It is refused, and the old details are kept. | P2 | Boundary | You |
-| CUST-04 | Private data on the page | 1. Look for your social security number or password on every page, in the address bar and in the page title. | Neither is ever shown in full. | P1 | Security | You |
-| CUST-05 | Secure connection | 1. Check the padlock on every page. 2. Change https to http in the address. | Every page with personal data is served over https. | P1 | Security | You |
+| LOAN-01 | Submit an application using valid information | 1. Ask for $100 with $20 down. 2. Choose the source account. 3. Submit. | A clear decision is given, with the lender and the date. | P1 | Functional | You |
+| LOAN-02 | Explore different loan amounts | 1. Ask for $1. 2. Ask for $1,000. 3. Ask for 999999999. | Each gets a sensible decision. There is never a server error. | P2 | Boundary | Agent + you: *Loan request limits* |
+| LOAN-03 | Explore different down-payment values | 1. Ask for $100 with 0 down. 2. Repeat with $10. 3. Repeat with $100. | Decisions are consistent. A larger down payment never makes approval harder. | P2 | Boundary | Agent + you: *Loan request limits* |
+| LOAN-04 | Attempt zero or negative loan amounts | 1. Ask for 0. 2. Ask for -100. | Both are refused with a clear message. No loan account is created. | P1 | Boundary | Agent + you: *Loan request limits* |
+| LOAN-05 | Explore down payments exceeding loan amounts | 1. Ask for $100 with $200 down. | It is refused with the reason, and no money is taken. | P1 | Boundary | You |
+| LOAN-06 | Investigate insufficient account balances | 1. Choose an account that holds less than the down payment. 2. Submit. | It is refused with the reason, and the balance is unchanged. | P1 | Boundary | You |
+| LOAN-07 | Explore loan eligibility responses | 1. Cause an approval. 2. Cause a refusal. 3. Repeat each with the same values. | The same values always get the same decision. | P2 | Functional | You |
+| LOAN-08 | Submit repeated applications | 1. Double-click Apply Now. 2. Check the overview. | One application gives one decision, one loan account and one down payment. | P1 | Resilience | You |
+| LOAN-09 | Verify loan approval or rejection messages | 1. Read each decision as a customer would. | It says what was decided and why, in plain words. | P2 | Navigation | You |
+| LOAN-10 | Investigate loan application status | 1. Get a loan approved. 2. Look for it on the overview. 3. Open its details. | The loan account is listed with the right amount, and the down payment was taken once. | P1 | Functional | You |
 
-## 9. Navigation, accessibility and mobile
+## 9. Customer Profile and Personal Information
 
-**Mission:** explore every page with a mouse, a keyboard and a small screen, to discover customers who are shut out.
+**Objective:** Validate customer profile maintenance and data integrity.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Incorrect customer records; Data loss; Unauthorised profile changes; Personal data exposure.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| NAV-01 | Every link works | 1. Follow every menu, header and footer link except Admin Page. | Each opens the right page with no errors. | P2 | Navigation | Agent + you: *Landmark tour of the bank* |
-| NAV-02 | Automatic accessibility scan | 1. Scan the overview, transfer and bill payment pages. | No WCAG 2.2 AA problems. | P2 | Navigation | Agent: *Bank accessibility sweep* |
-| NAV-03 | Keyboard only | 1. Put the mouse away. 2. Sign in, transfer $1.00 and sign out. | Everything can be reached, in a sensible order, and you can always see where you are. | P1 | Navigation | You |
-| NAV-04 | Screen reader | 1. Turn on a screen reader. 2. Fill in the bill payment form with a mistake. | Every field has a name, and the error is read out. | P2 | Navigation | You |
-| NAV-05 | Small screen and zoom | 1. Use a phone-sized window. 2. Zoom to 200%. 3. Read the overview and make a transfer. | Nothing is cut off. Balances can be read without guessing which account they belong to. | P2 | Navigation | You |
-| NAV-06 | Other browsers | 1. Repeat TRF-01 in Firefox and Edge. | The result is the same. | P3 | Navigation | You |
+| PRO-01 | View customer profile | 1. Open Update Contact Info. 2. Compare it with what you registered. | Your own details are shown, and they match. | P2 | Functional | You |
+| PRO-02 | Update address | 1. Change the street, city, state and zip code. 2. Save. 3. Open the page again. | The new address is saved, and nothing else has changed. | P2 | Functional | You |
+| PRO-03 | Update telephone number | 1. Change the phone number. 2. Save. 3. Open the page again. | The new number is saved, and nothing else has changed. | P2 | Functional | You |
+| PRO-04 | Change personal information | 1. Change the first and last name. 2. Save. 3. Look at the welcome message. | The new name is saved and shown everywhere. | P2 | Functional | You |
+| PRO-05 | Submit invalid contact information | 1. Enter letters in Phone and Zip Code. 2. Save. | Each is refused with a message, and the old details are kept. | P2 | Boundary | You |
+| PRO-06 | Explore blank mandatory fields | 1. Clear each mandatory field in turn. 2. Save. | Each is refused with its own message, and the old details are kept. | P2 | Boundary | You |
+| PRO-07 | Explore special characters | 1. Save the name Zoë O'Brien-Smith. 2. Open the page again. | The name is kept and shown exactly as typed. | P2 | Boundary | You |
+| PRO-08 | Refresh after updating information | 1. Save a change. 2. Refresh the page. | The change is still there, and it is not sent twice. | P2 | Resilience | You |
+| PRO-09 | Logout and log back in to verify persistence | 1. Save a change. 2. Log out. 3. Sign in and open the page. | The change is still there. | P2 | Functional | You |
 
-## 10. Resilience and errors
+## 10. Security and Access Control
 
-**Mission:** explore what happens when things go wrong part-way, to discover money left in doubt.
+**Objective:** Explore security weaknesses and unauthorised access scenarios.
 
-| ID | Test | Steps | Expected result | Priority | Type | Run by |
+**Risk areas:** Broken access control; Customer data exposure; Session vulnerabilities; Injection vulnerabilities; Unauthorised transactions.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
-| RES-01 | Connection lost during a transfer | 1. Turn on offline mode in the browser's developer tools. 2. Select Transfer. 3. Go back online and check the balances. | You are told it did not go through. The balances agree with that message. | P1 | Resilience | You |
-| RES-02 | Slow connection | 1. Slow the network in the developer tools. 2. Pay a bill. | The page shows it is working, and the button cannot be used twice. | P1 | Resilience | You |
-| RES-03 | Signed out part-way | 1. Fill in a payment in one tab. 2. Log out in another. 3. Send the payment. | It is refused, you are asked to sign in, and no money moves. | P1 | Resilience | You |
-| RES-04 | Helpful error messages | 1. Collect every error message you meet in the other sections. | Each says what went wrong and what to do. None shows code or a technical fault. | P2 | Navigation | You |
-| RES-05 | No server or script errors | 1. Use every form with valid and invalid input. | There are no server errors (5xx) and no script errors. | P1 | Resilience | Agent: every banking approach |
+| SEC-01 | Attempt access to another customer's account | 1. Register two customers of your own. 2. Note an account number of the second. 3. Sign in as the first and try to open it. | Access is refused, and nothing about the account is shown. | P1 | Security | You |
+| SEC-02 | Modify account identifiers in URLs | 1. Open an account of your first customer. 2. Change the id in the address to your second customer's account. | Access is refused. An id that does not exist gets the same answer. | P1 | Security | You |
+| SEC-03 | Attempt unauthenticated access to banking functions | 1. Log out. 2. Open the transfer, bill payment and loan pages by address. | You are asked to sign in each time. No form can be used. | P1 | Security | You |
+| SEC-04 | Test session behaviour after logout | 1. Open two tabs. 2. Log out in one. 3. Try a transfer in the other. | It is refused, and no money moves. | P1 | Security | You |
+| SEC-05 | Explore direct navigation to protected pages | 1. Bookmark a signed-in page. 2. Close the browser. 3. Open the bookmark. | You are asked to sign in. No customer data appears first. | P1 | Security | You |
+| SEC-06 | Investigate password handling | 1. Watch the password field as you type. 2. Look for the password in the address bar and page source after signing in. | The password is hidden, sent only over https and never shown again. | P1 | Security | You |
+| SEC-07 | Explore sensitive information displayed in pages | 1. Visit every page. 2. Look for your SSN, password and full personal details. | Only what the page needs is shown, and the SSN is never shown in full. | P1 | Security | You |
+| SEC-08 | Test input handling against common injection patterns | 1. Run ParaBank on your own computer. 2. Try a quote mark and a script tag in each form there. 3. Read the results. | Input is shown as plain text or refused. No script runs and no database error is shown. | P1 | Security | You |
+| SEC-09 | Investigate browser session persistence | 1. Sign in. 2. Close the browser and open it again. 3. Open the accounts page. | You are asked to sign in, unless you chose to stay signed in. | P2 | Security | You |
+
+## 11. Usability, Accessibility and Compatibility
+
+**Objective:** Explore the overall customer experience.
+
+**Risk areas:** Poor customer experience; Inaccessible banking journeys; Navigation failures; Inconsistent presentation.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
+|---|---|---|---|---|---|---|
+| UX-01 | Navigate using menus and links | 1. Follow every menu, header and footer link except Admin Page. | Each opens the page its name promises. | P2 | Navigation | Agent + you: *Landmark tour of the bank* |
+| UX-02 | Explore browser back and forward navigation | 1. Open three pages. 2. Go back twice, then forward twice. | The right page shows each time, and no form is sent again. | P2 | Navigation | You |
+| UX-03 | Test page refresh behaviour | 1. Refresh each main page. 2. Refresh a confirmation page. | The page reloads the same, and no transaction is repeated. | P2 | Resilience | You |
+| UX-04 | Explore form error messages | 1. Submit each form with a mistake. 2. Read the messages. | Each message is beside its field and says how to fix it. | P2 | Navigation | Agent + you: *Bill payment inputs* |
+| UX-05 | Test keyboard navigation | 1. Put the mouse away. 2. Sign in, transfer $1.00 and log out. | Every control can be reached and used, and you can always see where you are. | P1 | Navigation | You |
+| UX-06 | Explore tab order | 1. Press Tab through each form. | The order follows the page, and nothing is skipped or trapped. | P2 | Navigation | You |
+| UX-07 | Test screen resizing | 1. Use a phone-sized window. 2. Zoom to 200%. | Nothing is cut off or overlaps, and tables can still be read. | P2 | Navigation | You |
+| UX-08 | Explore different browsers | 1. Repeat a transfer and a payment in Chrome, Edge and Firefox. | The pages look and work the same. | P3 | Navigation | You |
+| UX-09 | Investigate broken links and images | 1. Visit every page. 2. Look for missing images and links that fail. | Every link and image loads. | P2 | Navigation | Agent + you: *Landmark tour of the bank* |
+| UX-10 | Explore inconsistent page layouts | 1. Compare headings, menus, buttons and spacing across the pages. 2. Run an accessibility scan on each. | The pages share one layout and wording, and the scan finds no WCAG 2.2 AA problems. | P3 | Navigation | Agent + you: *Bank accessibility sweep* |
+
+## 12. Reliability, Data Integrity and Non-Functional Testing
+
+**Objective:** Assess application resilience and consistency.
+
+**Risk areas:** Data corruption; Transaction duplication; Application instability; Performance degradation; Inconsistent financial information.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
+|---|---|---|---|---|---|---|
+| REL-01 | Refresh pages during transactions | 1. Submit a transfer, a payment and a loan request. 2. Refresh straight after each. | Each happened once or not at all, and the balances agree. | P1 | Resilience | You |
+| REL-02 | Explore repeated submission behaviour | 1. Send the same transfer several times quickly. 2. Check the history. | Each deliberate request is recorded once, and the balances agree. | P1 | Resilience | Agent + you: *Repeated payments* |
+| REL-03 | Investigate browser timeout behaviour | 1. Slow the connection in the browser's developer tools. 2. Pay a bill. 3. Go offline before it finishes. | You are told what happened, and the balances agree with the message. | P1 | Resilience | You |
+| REL-04 | Explore concurrent sessions | 1. Sign in as the same customer in two browsers. 2. Transfer in one. 3. Refresh the other. | Both show the same balances after the refresh. | P2 | Resilience | You |
+| REL-05 | Open multiple browser tabs | 1. Open different accounts in several tabs. 2. Act in one, then another. | Each action applies to the account shown in its own tab. | P2 | Resilience | You |
+| REL-06 | Explore simultaneous account operations | 1. In two tabs, prepare transfers that each need more than half the balance. 2. Submit both. | The second is refused if there is not enough money left. | P1 | Resilience | You |
+| REL-07 | Investigate application response times | 1. Time each main page three times by hand. 2. Note the slowest. | Pages respond within 3 seconds on a normal connection. Slower pages are recorded. | P3 | Resilience | You |
+| REL-08 | Explore large transaction histories | 1. Open the account with the most transactions. 2. Filter and scroll through it. | The list stays quick to use, and is complete. | P3 | Resilience | You |
+| REL-09 | Investigate unexpected server responses | 1. Use every form with valid and unusual values. 2. Note any error page. | There are no server errors, and no page shows technical details. | P1 | Resilience | Agent + you: *Bill payment inputs* |
+| REL-10 | Compare account balances across different screens | 1. Compare the overview, the account details and the form lists. | The same account shows the same balance everywhere. | P1 | Security | Agent + you: *Account balance integrity* |
 
 ---
 
-## Suggested sessions
+## Exploratory Testing Execution Template
 
-Run the riskiest areas first. Leave time in each session to follow anything odd.
+For each charter, capture:
 
-| Session | Sections | Time | Why in this order |
-|---|---|---:|---|
-| 1 | 2 Accounts, 4 Transfers | 60 min | Wrong balances make every later result doubtful |
-| 2 | 5 Bill payments, 3 Opening accounts | 60 min | Money leaving the customer |
-| 3 | 1 Sign-in, 8 Customer details | 45 min | Access and personal data |
-| 4 | 6 Loans, 7 History and search | 60 min | Uses the records made in sessions 1 and 2 |
-| 5 | 10 Resilience | 45 min | Easier once you know normal behaviour |
-| 6 | 9 Navigation, accessibility and mobile | 60 min | Covers every page seen so far |
-
-**Short of time?** Run the P1 tests in sections 2, 4 and 5.
-
-## Session record
-
-Copy this for each session.
-
-| Field | Notes |
+| Field | Description |
 |---|---|
-| Session and tester | |
-| Date, browser and device | |
-| Sections and test IDs covered | |
-| Balances at the start | |
-| Balances at the end | |
-| Difference explained by your transactions? | Yes / No |
-| Findings (test ID, what happened, what you expected, screenshot) | |
-| Questions and ideas for another session | |
-| Not tested, and why | |
+| Charter ID | Unique identifier |
+| Section | Functional testing area |
+| Objective | What is being explored |
+| Test data | Input values and account details |
+| Actions | Steps performed |
+| Observations | Actual application behaviour |
+| Expected behaviour | Intended outcome |
+| Result | Pass / Fail / Observation |
+| Defect reference | Jira or defect ID |
+| Severity | Critical / High / Medium / Low |
+| Evidence | Screenshot, logs or recording |
+| Risk | Business and customer impact |
 
-**A finding needs:** the test ID, exact steps and values, balances before and after, the expected and actual result, and a screenshot without your password. Use the [defect report template](../.github/ISSUE_TEMPLATE/defect_report.yml).
+## Defect Classification
+
+| Severity | Meaning |
+|---|---|
+| Critical | Financial loss, unauthorised access or major financial data corruption |
+| High | Incorrect transaction processing or significant banking functionality failure |
+| Medium | Functional issue with a workaround |
+| Low | Cosmetic or minor usability issue |
+
+## Exit Criteria
+
+1. All critical banking workflows explored.
+2. High-risk financial transactions assessed.
+3. Account balance and transaction integrity investigated.
+4. Authentication and access control explored.
+5. Defects documented with reproducible evidence.
+6. Outstanding risks and testing limitations reported.
+
+## Final QA Deliverables
+
+- Exploratory testing charter pack.
+- Session-based testing records.
+- Defect reports.
+- Screenshots and supporting evidence.
+- Risk assessment.
+- Test execution summary.
+- Recommendations for further testing.
+
+---
 
 ## Running the agent's part
 
 1. Put `PARABANK_USERNAME` and `PARABANK_PASSWORD` in the `.env` file and restart the web app.
-2. On the **Test packs** page choose **ParaBank demo bank**, open a section and select **Run the agent**. Or tick the approaches named in the grids on the **New run** page.
-3. Read the results in **Reports**, then run the tests marked *You* and *Agent + you*.
+2. On the **Test packs** page choose **ParaBank demo bank**, tick the tests to run and select **Run selected tests**.
+3. Read the results in **Reports**, then do the tests marked *You* and *Agent + you* by hand.
 
-**What the agent cannot do yet:** choose from drop-down lists (it uses the accounts each form preselects), act as a second customer, go offline, or use a phone-sized screen.
+**What the agent cannot do yet:** register, sign out or change the profile (these pages are blocked, to protect its own sign-in), choose from drop-down lists (it uses the accounts each form preselects), act as a second customer, go offline, or use a phone-sized screen.

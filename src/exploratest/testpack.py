@@ -1,6 +1,6 @@
 """
 A target's exploratory test pack, read from docs/<target>-exploratory-test-pack.md: sections of tests, each with its
-steps, expected result, priority, category and who runs it. The document is the only copy, so the web app and GitHub agree.
+steps, expected result, priority, category and who runs it, then the reference tables and lists. The document is the only copy, so the web app and GitHub agree.
 """
 
 from __future__ import annotations
@@ -57,15 +57,30 @@ def read_test_pack(root: Path | str, target: str, charters: Iterable[Charter]) -
     ids = {c.title: c.id for c in charters}
     sections = []
     for number, title, body in _SECTION.findall(file.read_text(encoding="utf-8")):
-        mission = re.search(r"^\*\*Mission:\*\* (.+)$", body, re.M)
+        said = dict(re.findall(r"^\*\*(Objective|Risk areas):\*\* (.+)$", body, re.M))
         tests = [_test(m, ids) for m in _ROW.finditer(body)]
         sections.append(
             {
                 "number": int(number),
                 "title": title,
-                "mission": _plain(mission[1]) if mission else "",
+                "objective": _plain(said.get("Objective", "")),
+                "risks": [r.strip() for r in said.get("Risk areas", "").rstrip(".").split(";") if r.strip()],
                 "tests": tests,
                 "charters": list(dict.fromkeys(c for t in tests for c in t["charters"])),
             }
         )
     return sections
+
+
+def read_reference(root: Path | str, target: str) -> list[dict[str, Any]]:
+    """What follows the pack's sections: its execution template, defect classification, exit criteria and deliverables."""
+    file = test_pack_file(root, target)
+    parts = file.read_text(encoding="utf-8").split("\n---\n") if file.is_file() else []
+    if len(parts) < 3:
+        return []
+    out = []
+    for title, body in re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", parts[2], re.M | re.S):
+        rows = [[_plain(c) for c in r.split(" | ")] for r in re.findall(r"^\| (.+) \|$", body, re.M)]
+        items = [_plain(i) for i in re.findall(r"^(?:-|\d+\.) (.+)$", body, re.M)]
+        out.append({"title": title, "columns": rows[0] if rows else [], "rows": rows[1:], "items": items})
+    return out

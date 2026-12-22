@@ -153,6 +153,7 @@ td code { overflow-wrap: anywhere; }
 fieldset.category { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 0.5rem 0 0; margin: 0.75rem 0 0.5rem; }
 fieldset.category > legend { font-size: 1.0625rem; padding: 0 0.5rem 0 0; }
 /* test packs: a grid with room for the steps and expected results */
-.pack-section td, .pack-section th { border: 1px solid var(--border); }
-.pack-section .steps-cell { min-width: 14rem; }
-.pack-section ol { margin: 0; padding-left: 1.25rem; }
+.grid td, .grid th { border: 1px solid var(--border); }
+.grid .steps-cell { min-width: 14rem; }
+.grid ol { margin: 0; padding-left: 1.25rem; }
+.by-hand { padding-left: 2.125rem; } /* in line with the tests that have a tick box */

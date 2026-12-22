@@ -330,7 +330,7 @@ targets/                     one profile for each target: demo-shop, parabank, s
 docs/
   architecture.md            components, the testing loop, where AI is used
   test-strategy.md           scope, approaches, oracles, regression pack, defect management
-  parabank-exploratory-test-pack.md   58 banking tests in 10 sections
+  parabank-exploratory-test-pack.md   114 banking tests in 12 sections
   user-guide.md              web app, schedules, reports, settings
   roadmap.md                 what is built and what is planned
 qa/

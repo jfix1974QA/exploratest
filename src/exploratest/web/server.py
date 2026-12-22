@@ -49,7 +49,7 @@ from ..reports import build_target_reports, catalog_and_areas, chart_blocks, loa
 from ..run import new_run_id, run_exploration
 from ..schedules import ExploreRun, RegressionRun, Scheduler, ScheduleSpec, describe_when, next_run_at, parse_spec
 from ..store import Store, db_path, now
-from ..testpack import read_test_pack
+from ..testpack import read_reference, read_test_pack
 
 STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -287,6 +287,7 @@ class WebApp:
                     "needsSecret": t.get("needsSecret"),
                     "approaches": used,
                     "sections": sections,
+                    "reference": read_reference(self.root, t["id"]),
                 }
             )
         return out

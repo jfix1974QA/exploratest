@@ -350,7 +350,7 @@ async function testPacksView() {
   render(
     title,
     h('h1', {}, title),
-    h('p', {}, 'Each target can have its own pack of exploratory tests, in sections. Run the agent on a section, then do the tests marked You and Agent + you by hand.'),
+    h('p', {}, 'Each target can have its own pack of exploratory tests, in sections. Tick tests for the agent to run, then do the tests marked You and Agent + you by hand.'),
     h(
       'fieldset',
       { onchange: (ev) => ((chosenTestPack = ev.target.value), show()) },
@@ -369,74 +369,117 @@ async function testPacksView() {
   show();
 }
 
-/** Fills the page with one target's test pack: a folded grid for each section, with a button for the agent's part. */
+/** A bordered grid of text. rows: arrays of cells; the first cell of each is its heading. */
+const grid = (label, caption, columns, rows) =>
+  tableWrap(
+    label,
+    h(
+      'table',
+      { class: 'grid' },
+      h('caption', {}, caption),
+      h('thead', {}, h('tr', {}, columns.map((c) => h('th', { scope: 'col' }, c)))),
+      h('tbody', {}, rows.map(([first, ...rest]) => h('tr', {}, h('th', { scope: 'row' }, first), rest.map((c) => (c instanceof Node && c.tagName === 'TD' ? c : h('td', {}, c)))))),
+    ),
+  );
+
+/** Fills the page with one target's test pack, laid out like a regression pack: tests to tick in groups, and a button to run them. */
 function showTestPack(body, pack) {
   if (!pack) return;
   const heading = h('h2', {}, `${pack.targetLabel} test pack`);
   if (!pack.sections.length) {
     return setChildren(body, heading, h('p', { class: 'notice' }, 'No test pack has been written for this target yet. ', h('a', { href: '#/new' }, 'Start an exploration run'), ' to test it with the agent\'s approaches.'));
   }
-  const problem = h('p', { class: 'notice warning', role: 'alert', hidden: true });
-  const runButton = (section) => {
-    const button = h('button', { class: 'button go', type: 'button', disabled: !!pack.needsSecret }, `Run the agent on section ${section.number}`);
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      problem.hidden = true;
-      try {
-        const run = await api('/api/runs', { method: 'POST', body: JSON.stringify({ kind: 'explore', target: pack.target, mode: 'short', charters: section.charters }) });
-        location.hash = `#/runs/${run.id}`;
-      } catch (err) {
-        button.disabled = false;
-        problem.hidden = false;
-        problem.textContent = `The run could not start: ${err.message}`;
-        problem.scrollIntoView({ block: 'center' });
-      }
-    });
-    return button;
+  const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
+  const showError = (content) => {
+    errorSummary.hidden = false;
+    setChildren(errorSummary, h('h2', {}, 'There is a problem'), h('ul', {}, h('li', {}, content)));
+    errorSummary.focus();
+  };
+  const tests = pack.sections.flatMap((s) => s.tests);
+  // the agent runs approaches, and several tests can share one; the rest of the tests are done by hand
+  const runnable = tests.filter((t) => t.charters.length);
+  const boxOf = new Map(runnable.map((t) => [t.id, h('input', { type: 'checkbox', name: 'pack-test', id: `pack-test-${t.id}`, value: t.id, checked: true })]));
+  const chosen = () => [...new Set(runnable.filter((t) => boxOf.get(t.id).checked).flatMap((t) => t.charters))];
+  const count = h('p', { class: 'hint count', id: 'pack-tests-count', 'aria-live': 'polite' });
+  const all = selectAll('pack-tests-all', `Select all ${runnable.length} tests the agent can run`, [...boxOf.values()], (n) => {
+    const approaches = chosen().length;
+    count.textContent = `${n} of ${runnable.length} tests selected. They use ${approaches} of the agent's approaches.`;
+  });
+  const submit = h('button', { class: 'button', type: 'submit', disabled: !!pack.needsSecret }, 'Run selected tests');
+
+  async function onSubmit(event) {
+    event.preventDefault();
+    const charters = chosen();
+    if (!charters.length) {
+      return showError(h('a', { href: '#pack-tests-all', onclick: (ev) => (ev.preventDefault(), document.getElementById('pack-tests-all').focus()) }, 'Select at least one test to run'));
+    }
+    submit.disabled = true;
+    submit.textContent = 'Starting…';
+    try {
+      const run = await api('/api/runs', { method: 'POST', body: JSON.stringify({ kind: 'explore', target: pack.target, mode: 'short', charters }) });
+      location.hash = `#/runs/${run.id}`;
+    } catch (err) {
+      submit.disabled = false;
+      submit.textContent = 'Run selected tests';
+      showError(err.message);
+    }
+  }
+
+  let number = 0;
+  const choice = (t) => {
+    number += 1;
+    const title = h('span', { class: 'title' }, `${number}. ${t.test}`);
+    const meta = h('span', { class: 'meta' }, [t.id, t.priority, t.type, `Run by: ${t.runBy}`].join(' · '));
+    const box = boxOf.get(t.id);
+    return box
+      ? h('div', { class: 'choice' }, box, h('label', { for: box.id }, title, meta))
+      : h('div', { class: 'choice by-hand' }, h('div', {}, title, meta));
   };
   setChildren(
     body,
     heading,
     pack.needsSecret ? h('p', { class: 'notice warning' }, `The tests can be read now. To run the agent: ${secretMessage(pack.needsSecret)}`) : null,
-    problem,
-    pack.sections.map((s) =>
+    errorSummary,
+    h(
+      'form',
+      { novalidate: true, onsubmit: onSubmit },
       h(
-        'details',
-        { class: 'finding pack-section' },
-        h('summary', {}, h('span', {}, `${s.number}. ${s.title}`), h('span', { class: 'tag' }, `${s.tests.length} tests`)),
-        h('p', {}, h('strong', {}, 'Mission: '), s.mission),
-        tableWrap(
-          `${s.title} tests`,
+        'fieldset',
+        { 'aria-describedby': 'pack-tests-hint' },
+        h('legend', {}, `Tests (${tests.length})`),
+        h('p', { class: 'hint', id: 'pack-tests-hint' }, `Tick the tests for the agent to run. The ${tests.length - runnable.length} tests with no tick box are done by hand. Open a section's grid for the steps and expected results.`),
+        all.element,
+        pack.sections.map((s) =>
           h(
-            'table',
-            {},
-            h('caption', {}, `Tests in section ${s.number}`),
-            h('thead', {}, h('tr', {}, ['ID', 'Test', 'Steps', 'Expected result', 'Priority', 'Type', 'Run by'].map((c) => h('th', { scope: 'col' }, c)))),
+            'fieldset',
+            { class: 'category pack-section' },
+            h('legend', {}, `${s.number}. ${s.title} (${s.tests.length} tests)`),
+            s.objective ? h('p', { class: 'hint' }, h('strong', {}, 'Objective: '), s.objective) : null,
+            s.risks.length ? h('p', { class: 'hint' }, h('strong', {}, 'Risk areas: '), `${s.risks.join('; ')}.`) : null,
+            s.tests.map(choice),
             h(
-              'tbody',
+              'details',
               {},
-              s.tests.map((t) =>
-                h(
-                  'tr',
-                  {},
-                  h('th', { scope: 'row' }, t.id),
-                  h('td', {}, t.test),
-                  h('td', { class: 'steps-cell' }, h('ol', {}, t.steps.map((step) => h('li', {}, step)))),
-                  h('td', { class: 'steps-cell' }, t.expected),
-                  h('td', {}, t.priority),
-                  h('td', {}, t.type),
-                  h('td', {}, t.runBy),
-                ),
+              h('summary', {}, `Steps and expected results for section ${s.number}`),
+              grid(
+                `${s.title}: steps and expected results`,
+                `Tests in section ${s.number}`,
+                ['ID', 'Test case', 'Steps', 'Expected result', 'Priority', 'Type', 'Run by'],
+                s.tests.map((t) => [t.id, t.test, h('td', { class: 'steps-cell' }, h('ol', {}, t.steps.map((step) => h('li', {}, step)))), h('td', { class: 'steps-cell' }, t.expected), t.priority, t.type, t.runBy]),
               ),
             ),
           ),
         ),
-        s.charters.length
-          ? h('p', { class: 'form-actions' }, runButton(s), h('span', { class: 'hint' }, `Runs: ${s.charters.map((c) => pack.approaches[c]).join(', ')}.`))
-          : h('p', { class: 'hint' }, 'The agent has no approach for this section: run these tests by hand.'),
+        count,
       ),
+      submit,
     ),
+    pack.reference.map((r) => [
+      h('h2', {}, r.title),
+      r.rows.length ? grid(`${r.title} table`, r.title, r.columns, r.rows) : h('ul', {}, r.items.map((i) => h('li', {}, i))),
+    ]),
   );
+  all.sync();
 }
 
 // ---------- Regression pack ----------

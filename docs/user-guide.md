@@ -10,7 +10,7 @@ Using the web app, schedules and reports, with every setting.
 
 The **Regression pack** page lists one test for **every bug the exploration runs have found**, and nothing else. Tick the tests you want (or **Select all**) and run them; each test's result, duration and failure message appear on the run page. Each finding on a run page links to its regression test.
 
-The **Test packs** page shows a target's [exploratory test pack](parabank-exploratory-test-pack.md) in sections, with steps and expected results, and runs the agent's part of a section. To add one for another target, write `docs/<target>-exploratory-test-pack.md` in the same layout.
+The **Test packs** page shows a target's [exploratory test pack](parabank-exploratory-test-pack.md) in sections, with steps and expected results, and runs the tests you tick. To add one for another target, write `docs/<target>-exploratory-test-pack.md` in the same layout.
 
 The **Schedules** page runs explorations and the regression pack automatically, on chosen days at as many times a day as you like (see [Scheduled and manual runs](#-scheduled-and-manual-runs)).
 

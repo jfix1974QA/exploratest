@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from exploratest.config import load_catalog, load_profile, plan_charters
-from exploratest.testpack import read_test_pack
+from exploratest.testpack import _steps, read_reference, read_test_pack
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGES = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
@@ -43,15 +43,29 @@ def test_the_bank_test_pack_is_read_in_sections_with_the_agents_approaches() -> 
     plan = plan_charters(load_catalog(ROOT)[0], load_profile("parabank", ROOT, {}), "full")
     pack = read_test_pack(ROOT, "parabank", plan)
     text = (ROOT / "docs" / "parabank-exploratory-test-pack.md").read_text(encoding="utf-8")
-    assert [s["number"] for s in pack] == list(range(1, 11)) and all(s["mission"] for s in pack)
+    assert [s["number"] for s in pack] == list(range(1, 13)) and all(s["objective"] and len(s["risks"]) >= 4 for s in pack)
     tests = [t for s in pack for t in s["tests"]]
-    assert len(tests) == len({t["id"] for t in tests}) == 58 and f"**{len(tests)} tests.**" in text
+    assert len(tests) == len({t["id"] for t in tests}) == 114 and f"**{len(tests)} tests**" in text
     # the contents table gives each section's number of tests
     assert [int(n) for n in re.findall(r"(?m)^\| \[\d+\..*\| (\d+) \|$", text)] == [len(s["tests"]) for s in pack]
     assert all(t["steps"] and t["expected"] and t["priority"] in ("P1", "P2", "P3") for t in tests)
-    trf = next(t for t in tests if t["id"] == "TRF-02")
-    assert trf["steps"] == ["Try 0.", "Try -1.", "Try -0.01."] and trf["charters"] == ["bank-transfer-boundaries"]
-    # every approach the pack names exists, apart from "every banking approach"
-    assert {t["id"] for t in tests if "Agent" in t["runBy"] and not t["charters"]} == {"RES-05"}
+    login = next(t for t in tests if t["id"] == "AUTH-01")
+    assert login["steps"] == ["Enter your username and password.", "Select Log In."] and login["charters"] == []
+    negative = next(t for t in tests if t["test"] == "Attempt negative-value transfer")
+    assert negative["steps"] == ["Enter -1 and submit.", "Enter -0.01 and submit."]
+    # every approach the pack names exists, and every banking approach is used
+    assert all(len(t["charters"]) == ("Agent" in t["runBy"]) for t in tests)
     assert {c for s in pack for c in s["charters"]} == {c.id for c in plan}
     assert read_test_pack(ROOT, "demo-shop", plan) == []
+
+
+def test_a_step_that_ends_in_a_number_is_not_split() -> None:
+    assert _steps("1. Try 0. 2. Try -1. 3. Try -0.01.") == ["Try 0.", "Try -1.", "Try -0.01."]
+
+
+def test_the_bank_test_pack_ends_with_its_template_and_criteria() -> None:
+    template, defects, criteria, deliverables = read_reference(ROOT, "parabank")
+    assert template["title"] == "Exploratory Testing Execution Template" and len(template["rows"]) == 12
+    assert [r[0] for r in defects["rows"]] == ["Critical", "High", "Medium", "Low"]
+    assert len(criteria["items"]) == 6 and len(deliverables["items"]) == 7
+    assert read_reference(ROOT, "demo-shop") == []

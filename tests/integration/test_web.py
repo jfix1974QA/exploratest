@@ -617,18 +617,26 @@ def test_each_target_has_an_exploratory_test_pack_section(app: RunningApp, brows
 
     page.get_by_role("navigation", name="Primary").get_by_role("link", name="Test packs").click()
     expect(page.get_by_role("radio", name=re.compile("^ParaBank demo bank"))).to_be_checked()
-    expect(page.get_by_text("58 tests in 10 sections")).to_be_visible()
-    expect(page.locator(".pack-section")).to_have_count(10)
-    expect_accessible(page, "test packs")
-    page.get_by_text("4. Money transfers").click()
-    table = page.get_by_role("table", name="Tests in section 4")
-    expect(table.get_by_role("row", name=re.compile("^TRF-01"))).to_contain_text("One account falls by $10.00")
-    expect_accessible(page, "test packs (section open)")
+    expect(page.get_by_text("114 tests in 12 sections")).to_be_visible()
+    expect(page.locator(".pack-section")).to_have_count(12)
+    # laid out like the regression packs: tick boxes in groups, all ticked, for the tests that the agent can run
+    transfers = page.get_by_role("group", name="5. Funds Transfer (12 tests)", exact=True)
+    expect(transfers.get_by_role("checkbox")).to_have_count(6)
+    expect(transfers.get_by_text("Transfer funds between two checking accounts").first).to_be_visible()  # by hand: no tick box
+    everything = page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests the agent can run$"))
+    expect(everything).to_be_checked()
+    expect(page.locator("#pack-tests-count")).to_contain_text("They use 9 of the agent's approaches")
+    expect(page.get_by_role("heading", name="Exit Criteria")).to_be_visible()
     if scheme == "light":
         page.screenshot(path=SCREENSHOTS / "web-test-packs.png")
+    expect_accessible(page, "test packs")
+    page.get_by_text("Steps and expected results for section 5").click()
+    table = page.get_by_role("table", name="Tests in section 5")
+    expect(table.get_by_role("row", name=re.compile("^TRF-02"))).to_contain_text("One falls by $10.00")
+    expect_accessible(page, "test packs (section open)")
 
-    # the button runs the section's approaches; without the bank's sign-in it is off, and the page says what is needed
-    button = page.get_by_role("button", name="Run the agent on section 4")
+    # the button runs the ticked tests' approaches, each once; without the bank's sign-in it is off, and the page says what is needed
+    button = page.get_by_role("button", name="Run selected tests")
     if bank["needsSecret"]:
         expect(button).to_be_disabled()
         expect(page.get_by_text(re.compile("PARABANK_USERNAME and PARABANK_PASSWORD environment variables"))).to_be_visible()
@@ -641,9 +649,15 @@ def test_each_target_has_an_exploratory_test_pack_section(app: RunningApp, brows
     page.route("**/api/runs", start)
     page.route("**/api/test-packs", lambda route: route.fulfill(json=[{**p, "needsSecret": None} for p in packs]))
     page.reload()
-    page.get_by_text("4. Money transfers").click()
+    everything.uncheck()
     button.click()
-    expect(page.get_by_role("alert")).to_contain_text("could not start: Another run is in progress")
+    expect(page.get_by_role("alert")).to_contain_text("Select at least one test to run")
+    assert sent == []
+    for name in ["Attempt zero-value transfer", "Attempt negative-value transfer", "Submit repeated payments"]:
+        page.get_by_role("checkbox", name=re.compile(name)).check()
+    expect(page.locator("#pack-tests-count")).to_contain_text("3 of")
+    button.click()
+    expect(page.get_by_role("alert")).to_contain_text("Another run is in progress")
     assert sent[0]["target"] == "parabank" and sent[0]["charters"] == ["bank-transfer-boundaries", "bank-repeated-payments"]
 
     page.set_viewport_size({"width": 320, "height": 800})
