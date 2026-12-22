@@ -157,7 +157,9 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           branch: exploratest/regression-tests
-          add-paths: tests/regression/found/**
+          add-paths: |
+            tests/regression/found/**
+            tests/regression/archive/**
           commit-message: "test(regression): add tests for bugs found by exploration"
           title: "Regression tests for bugs found by exploration"
           body: |
@@ -239,7 +241,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: reports
           destination_dir: qa-reports
-          keep_files: true
+          keep_files: false # reports/ is the whole site, so pages that have moved do not linger
 
       - name: Update README live sections and build history
         env:

@@ -193,15 +193,17 @@ uv run exploratest schedule pause 2         # also: resume 2, remove 2
 
 ## 📋 QA reports
 
-Four QA reports, as web pages with an index: **[jfix1974qa.github.io/exploratest/qa-reports](https://jfix1974qa.github.io/exploratest/qa-reports/)** on GitHub Pages, the **Reports** link in the web app (`/qa-reports/`), and the [`reports/`](reports/index.html) folder. All three show the same pages, laid out like the [shopify-automation QA reports](https://jfix1974qa.github.io/shopify-automation/qa-reports/): figures in tiles, charts in cards with their data beneath, colour-coded badges, folded tables, and a card for every test case and defect. A Markdown copy of each report ([`reports/README.md`](reports/README.md)) reads on GitHub too.
+Four QA reports **for each target**, as web pages with an index: **[jfix1974qa.github.io/exploratest/qa-reports](https://jfix1974qa.github.io/exploratest/qa-reports/)** on GitHub Pages, the **Reports** link in the web app (`/qa-reports/`), and the [`reports/`](reports/index.html) folder. All three show the same pages, laid out like the [shopify-automation QA reports](https://jfix1974qa.github.io/shopify-automation/qa-reports/): figures in tiles, charts in cards with their data beneath, colour-coded badges, folded tables, and a card for every test case and defect. A Markdown copy of each report ([`reports/README.md`](reports/README.md)) reads on GitHub too.
 
 | Page | What it shows |
 |---|---|
-| **Index** | Sessions, regression tests, passed, failed, defects and the QA verdict, with a link to each report and to the latest Allure report |
+| **Index** | Each target's own figures and reports: sessions, regression tests, passed, failed, defects and the QA verdict, with a link to each report and to the latest Allure report |
 | **1. Exploratory automation execution report** | Execution of the AI exploratory sessions: figures, a donut of session results and pass rate, results by approach category (table and charts, with time), results per run, step results (actual against expected), bugs by severity, coverage of the approaches and areas with an approach traceability table, the slowest sessions, failed sessions, sessions stopped early, the regression tests each run added (and the tests around each bug), and the environment |
 | **2. Regression automation execution report** | Execution of the regression pack: figures, a donut of the latest run, results by test type (bug tests and the tests around each bug) and by severity, results and pass rate per run, coverage by check with a defect traceability table (bug test result and the tests around it), the slowest, failed and skipped tests, each test's history, and the environment |
 | **3. Test scripts and scenarios** | Every test case: a folded index, then a card for each regression script and each exploratory scenario (grouped by approach category), with its result badge, test steps, expected result, the steps executed in this run (Playwright code and actual result), the actual result, and for a regression script the tests around its bug |
 | **4. Defect and QA summary** | The QA verdict and 8 quality gates (met or not met), defects by severity (with what each severity means), by area and by check, found and fixed over time, the defect register, then a card for every defect: severity and status badges, priority, type, area, environment, preconditions, steps to reproduce, expected and actual, screenshot evidence, the check's output, impact, root cause analysis, recommendation and acceptance criteria for closure. Ends with observations that are not defects, recommendations and scope |
+
+**Separate for each target.** The Demo Shop and the Shopify store each have their own set of the four reports, in `reports/<target>/`, built only from that target's runs, tests, defects and [regression pack](#pack-versions-and-retired-defects). A regression run that covered both packs is divided between them. Every page has a *Target* switch to the same report for the other target.
 
 **How the numbers are worked out:**
 - **Exploratory sessions.** A session *passes* when it finds no bug and *fails* when it finds one.
@@ -602,7 +604,7 @@ exploration run ─▶ bug found (fingerprint fp-1a2b3c4d) ─▶ tests/regressi
                                                                  │
               replays the agent's steps, then re-runs the oracle that found the bug
                                                                  │
-                         bug still there ─▶ ✗ fails      bug fixed ─▶ ✓ passes, and keeps it fixed
+                         bug still there ─▶ ✗ fails      bug fixed ─▶ ✓ passes; retired after 3 passing runs in a row
 ```
 - **Only found bugs go in the pack**, with [tests around each one](#tests-around-each-defect). Every deterministic finding from a run is turned into a test automatically at the end of the run (`uv run exploratest harvest --in <run folder>` does the same for an earlier run). There are no hand-written tests in it.
 - **One test per bug.** Tests are named by the bug's fingerprint, so finding the same bug again adds nothing, and a test you have reviewed or edited is never overwritten.
@@ -653,6 +655,29 @@ A bug rarely lives alone, and a fix can break what is next to it. So beside each
 - They are tagged `@around` (bug tests are `@bug`), named `[fp-…] <bug> — around: <what changed>` on the Regression pack page and in Allure, and counted in the exploratory execution report.
 - Bugs harvested before these tests existed get them the next time they are harvested: `uv run exploratest harvest --in <run folder>`.
 - **Verified both ways:** on the Demo Shop's 4 interaction bugs, all 30 tests (4 bug tests, 26 around them) pass on the fixed shop. With the bugs on, the around tests found more of the same faults: quantities `999998` and `1000000` also give the server error first found with `999999`. The benchmark checks that no test around a bug fails on the fixed shop.
+
+#### Pack versions and retired defects
+
+Each target has its own regression pack (the Demo Shop's is `demo-shop`, the Shopify store's is `shopify-store`), with its own version number, archive and passing counts: a change to one never touches the other. Two business rules version them:
+
+1. **A new defect is added:** the previous pack is archived, and a new version is created with the defect and its tests.
+2. **A defect and its tests have passed 3 regression runs in a row:** they are removed, the previous pack is archived, and a new version is created without them.
+
+| Change | Version | Example |
+|---|---|---|
+| Defects retired | First number goes up | `1.4.0` → `2.0.0` |
+| Defects added | Second number goes up | `1.3.0` → `1.4.0` |
+| Only tests around a defect already in the pack added | Third number goes up | `1.4.0` → `1.4.1` |
+
+- **Where it is kept.** `tests/regression/found/<target>/pack.json` lists every version of that target's pack: what was added or retired, when, and by which run. `tests/regression/archive/<target>/regression-pack-<target>-v<version>.zip` is the whole pack as it was.
+- **Adding tests back by hand.** *Add tests from earlier runs* on the Regression pack page lists every defect that earlier versions had and the pack no longer does. Tick the ones you want and they go back in with all their tests, as a new version (`1.4.0` → `1.5.0`). On the command line: `uv run exploratest pack --archived`, then `uv run exploratest pack --add demo-shop/fp-b69492be`. The count of passing runs starts again, so a defect added back is retired after 3 more passes in a row.
+- **What counts as a pass.** The bug's own test passed and no test around it failed. A test around it that was *skipped*, because the page no longer offers that variant, does not stop the defect being retired. A failure starts the count again.
+- **Part runs.** A run with only some of a defect's tests does not count towards the three, but a failure in it starts the count again.
+- **A bug that comes back.** If an exploration finds a retired defect again, it is added again as a new version, and its count starts from zero.
+- **Schedules** that run chosen tests leave out any that have been retired.
+- **Running one pack.** Choose the target on the Regression pack page, choose its pack in a schedule, or use `uv run exploratest regression --target demo-shop`. A schedule or command with no target runs every pack; each pack's results and versions are still kept apart.
+- **Where to see it.** The Regression pack page (choose a target: current version, each defect's count, and every version with its archive to download), the regression execution report, and `uv run exploratest pack`.
+- **In CI** the run history is not kept between builds, so CI adds defects as new versions but does not retire them. Retiring happens where the history database is: the web app and command line.
 
 ### Metrics
 Defects found (by severity and oracle) · false-positive rate · regression tests promoted · pack pass rate · flaky rate · catalogue coverage · mean time to repro.
@@ -753,7 +778,7 @@ exploratest/
 │   ├── demo-shop/profile.yaml    # built-in practice target
 │   └── shopify-store/profile.yaml
 ├── src/exploratest/
-│   ├── cli.py                    # exploratest explore | harvest | regression | schedule | report | history | serve | app | demo-shop
+│   ├── cli.py                    # exploratest explore | harvest | regression | pack | schedule | report | history | serve | app | demo-shop
 │   ├── run.py                    # plans charters, runs sessions, merges findings, records the run
 │   ├── config.py                 # pydantic models and loaders for catalogue and profiles
 │   ├── session.py                # LangGraph testing loop: analyse → generate → execute → evaluate → record
@@ -763,6 +788,7 @@ exploratest/
 │   ├── deciders.py               # generate stage: heuristic (offline, seeded) and OpenAI deciders
 │   ├── oracles.py                # console, page errors, HTTP 5xx, broken links, axe, cart maths
 │   ├── harvest.py                # bug → pytest regression test
+│   ├── pack.py                   # regression pack versions, archives, and retiring defects that keep passing
 │   ├── regression.py             # runs the regression pack with pytest
 │   ├── regression_runtime.py     # bug_replay(): what each generated test uses
 │   ├── pytest_plugin.py          # reports the pack's tests and results to the CLI and web app

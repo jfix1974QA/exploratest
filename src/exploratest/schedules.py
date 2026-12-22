@@ -20,6 +20,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 from pydantic.alias_generators import to_camel
 
+from .config import target_of_test
 from .regression import TEST_ID
 
 SLUG = r"^[a-z0-9-]+$"
@@ -65,6 +66,8 @@ class ScheduledRegression(BaseModel):
     kind: Literal["regression"]
     tests: list[TestId] | None = Field(default=None, min_length=1, max_length=500)
     """None: the whole pack as it is when the run starts (quarantined tests left out), so new tests are included."""
+    target: str | None = Field(default=None, pattern=SLUG)
+    """With no tests chosen: only this target's pack. None: every target's pack."""
 
 
 ScheduledRun = Annotated[ScheduledExplore | ScheduledRegression, Field(discriminator="kind")]
@@ -161,11 +164,19 @@ def next_run_at(spec: ScheduleSpec, after: datetime) -> datetime | None:
 
 
 def resolve(run: ScheduledExplore | ScheduledRegression, pack: Callable[[], list[dict[str, Any]]]) -> ExploreRun | RegressionRun | None:
-    """The run request a schedule makes now, or None if there is nothing to run (an empty regression pack)."""
+    """
+    The run request a schedule makes now, or None if there is nothing to run: the regression pack is empty, or every
+    test the schedule chose has been retired from it.
+    """
     if isinstance(run, ScheduledExplore):
         seed = run.seed if run.seed is not None else secrets.randbelow(2**31)
         return ExploreRun(target=run.target, mode=run.mode, charters=run.charters, decider=run.decider, seed=seed)
-    tests = run.tests or [t["id"] for t in pack() if not t.get("quarantined")]
+    now = pack()
+    if run.tests:
+        known = {t["id"] for t in now}
+        tests = [t for t in run.tests if t in known]
+    else:
+        tests = [t["id"] for t in now if not t.get("quarantined") and run.target in (None, target_of_test(t["id"]))]
     return RegressionRun(kind="regression", tests=tests) if tests else None
 
 
@@ -230,7 +241,9 @@ class Scheduler:
                 request = resolve(waiting["spec"].run, self.pack)
                 if request is None:
                     self.queue.pop(0)
-                    self.record(waiting["id"], "skipped: the regression pack is empty", None)
+                    chosen = getattr(waiting["spec"].run, "tests", None)
+                    why = "none of its tests are in the regression pack any more" if chosen else "the regression pack is empty"
+                    self.record(waiting["id"], f"skipped: {why}", None)
                     continue
                 if not self.start_run(waiting, request):
                     return  # busy: try again when the current run finishes

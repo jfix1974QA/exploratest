@@ -21,6 +21,7 @@ from typing import Literal
 from .config import ConfigError
 from .harvest import regression_pack_dir
 from .models import Model
+from .pack import PASSES_TO_RETIRE, PackDefect, read_manifests, retire_passed
 from .store import Store, db_path, now
 
 TEST_ID = re.compile(r"^(?!.*\.\.)[\w\-./]+\.py::\w+$")
@@ -65,6 +66,12 @@ class RegressionResult(Model):
     id: str | None = None
     started_at: str | None = None
     finished_at: str | None = None
+    pack_versions: dict[str, str] = {}
+    """The version of each target's pack that was run, by target."""
+    retired: list[PackDefect] = []
+    """Defects removed from the pack after this run, because they and their tests had passed enough runs in a row."""
+    new_pack_versions: dict[str, str] = {}
+    """The versions of the packs without them, by target."""
 
 
 def _pytest(pack: Path, args: list[str], root: Path, env: Mapping[str, str], log: Callable[[str], None] | None) -> tuple[int, dict]:
@@ -125,7 +132,10 @@ def run_regression(
     env: Mapping[str, str] | None = None,
     log: Callable[[str], None] = print,
 ) -> RegressionResult:
-    """Runs the chosen tests and writes regression.json (and Allure results) to out_dir."""
+    """
+    Runs the chosen tests and writes regression.json (and Allure results) to out_dir. Defects that have now passed
+    PASSES_TO_RETIRE runs in a row are then retired from the pack.
+    """
     root = Path(root).resolve()
     env = dict(os.environ if env is None else env)
     bad = [i for i in ids if not TEST_ID.match(i)]
@@ -137,7 +147,9 @@ def run_regression(
     started_at = now()
     # A unique id, so runs written to the same folder (such as CI's results/) stay apart in the reports' history.
     run_id = run_id or datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
-    log(f"Running {len(ids)} regression test(s)")
+    ran = {i.split("/")[1] for i in ids if i.startswith("found/")}
+    versions = {t: m.version for t, m in read_manifests(pack).items() if t in ran}
+    log(f"Running {len(ids)} regression test(s)" + "".join(f"\n  {t} pack, version {v}" for t, v in versions.items()))
     targets = [f"{pack / i.split('::')[0]}::{i.split('::')[1]}" for i in ids]
     _, report = _pytest(pack, [*targets, "-v", "--alluredir", str(out / "allure-results")], root, env, log)
     for e in report["errors"]:
@@ -158,12 +170,34 @@ def run_regression(
         failed=sum(1 for t in tests if t.outcome == "failed"),
         skipped=sum(1 for t in tests if t.outcome == "skipped"),
     )
-    result = RegressionResult(summary=summary, tests=tests, id=run_id, started_at=started_at, finished_at=now())
-    (out / "regression.json").write_text(result.model_dump_json(by_alias=True, indent=2, exclude_none=True), encoding="utf-8")
-    Store(db_path(root, env)).record_regression(run_id, result, started_at)
+    result = RegressionResult(summary=summary, tests=tests, id=run_id, started_at=started_at, finished_at=now(), pack_versions=versions)
+    save = lambda: (out / "regression.json").write_text(  # noqa: E731
+        result.model_dump_json(by_alias=True, indent=2, exclude_none=True), encoding="utf-8"
+    )
+    save()
+    store = Store(db_path(root, env))
+    store.record_regression(run_id, result, started_at)
     log(
         f"\n{summary.passed} of {summary.total} passed"
         + (f", {summary.failed} failed" if summary.failed else "")
         + (f", {summary.skipped} skipped" if summary.skipped else "")
     )
+    outcomes = store.regression_outcomes()
+    for target in versions:
+        try:
+            new = retire_passed(pack, target, outcomes, run_id, only=[t.id for t in tests])
+        except OSError as err:  # such as a test file open in another program: the results still stand, and the next run tries again
+            log(f"Could not retire defects from the {target} pack: {err}")
+            continue
+        if new:
+            result.retired += new.retired
+            result.new_pack_versions[target] = new.version
+            save()
+            log(
+                f"\n📦 {target} regression pack version {new.version}: {len(new.retired)} defect(s) retired after passing "
+                f"{PASSES_TO_RETIRE} runs in a row:"
+            )
+            for d in new.retired:
+                log(f"  {d.fingerprint} {d.title}")
+            log("Their tests are in the pack's archive folder.")
     return result

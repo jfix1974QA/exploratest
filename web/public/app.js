@@ -323,27 +323,170 @@ async function newRunView() {
 
 // ---------- Regression pack ----------
 
-async function regressionView() {
+/** The pack's versions: what each added or retired, with its archive to download. */
+const packVersions = (pack) =>
+  pack.versions.length
+    ? [
+        h('h2', {}, 'Pack versions'),
+        h(
+          'p',
+          {},
+          `A new version is created when defects are added, and when defects are retired because they and their tests have passed ${pack.passesToRetire} runs in a row. The version before each change is archived, so its tests can be brought back.`,
+        ),
+        tableWrap(
+          'Pack versions table',
+          h(
+            'table',
+            {},
+            h('caption', {}, `Versions of the ${pack.targetLabel} regression pack, newest first`),
+            h('thead', {}, h('tr', {}, ['Version', 'Created', 'Change', 'Contents', 'Archive'].map((c) => h('th', { scope: 'col' }, c)))),
+            h(
+              'tbody',
+              {},
+              [...pack.versions].reverse().map((v) =>
+                h(
+                  'tr',
+                  {},
+                  h('th', { scope: 'row' }, v.version),
+                  h('td', {}, formatDate(v.createdAt)),
+                  h(
+                    'td',
+                    {},
+                    v.summary,
+                    [['Added', v.added], ['Retired', v.retired]].map(([word, defects]) => (defects ?? []).map((d) => h('span', { class: 'meta' }, `${word}: ${d.title} (${d.fingerprint})`))),
+                  ),
+                  h('td', {}, `${v.defects} defect${v.defects === 1 ? '' : 's'}, ${v.tests} test${v.tests === 1 ? '' : 's'}`),
+                  h('td', {}, v.archive ? h('a', { href: `/api/regression/archive/${v.target}/${v.archive.split('/').pop()}`, download: '' }, `Download version ${v.version}`) : 'Current version'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]
+    : null;
+
+/** Tests that earlier runs used and the pack no longer has: tick defects to add them back by hand. */
+function archivedTests(archived, { target, passesToRetire }) {
+  const heading = h('h2', {}, 'Add tests from earlier runs');
+  if (!archived.length) return [heading, h('p', { id: 'archived-none' }, 'Nothing to add: every test from earlier versions of the pack is in it now. Tests that are retired from the pack will be listed here.')];
+  const boxes = archived.map((a) => h('input', { type: 'checkbox', name: 'archived', id: `archived-${a.id.replace(/[^\w-]/g, '-')}`, value: a.id }));
+  const count = h('p', { class: 'hint count', 'aria-live': 'polite' });
+  const all = selectAll('archived-all', `Select all ${archived.length} defect${archived.length === 1 ? '' : 's'}`, boxes, (n) => (count.textContent = `${n} of ${archived.length} selected.`));
+  const error = h('p', { class: 'error-message', role: 'alert' });
+  const submit = h('button', { class: 'button', type: 'submit' }, 'Add selected tests to the pack');
+  async function onSubmit(event) {
+    event.preventDefault();
+    const defects = boxes.filter((b) => b.checked).map((b) => b.value);
+    if (!defects.length) {
+      error.textContent = 'Tick at least one defect to add its tests.';
+      return boxes[0].focus();
+    }
+    submit.disabled = true;
+    try {
+      const v = await api('/api/regression/restore', { method: 'POST', body: JSON.stringify({ target, defects }) });
+      moveFocusOnRender = true;
+      await regressionView(`${v.summary}. The pack is now version ${v.version}.`);
+    } catch (err) {
+      submit.disabled = false;
+      error.textContent = err.message;
+    }
+  }
+  all.sync();
+  return [
+    heading,
+    h(
+      'form',
+      { novalidate: true, onsubmit: onSubmit },
+      h(
+        'fieldset',
+        { 'aria-describedby': 'archived-hint' },
+        h('legend', {}, `Tests no longer in the pack (${archived.length} defect${archived.length === 1 ? '' : 's'})`),
+        h('p', { class: 'hint', id: 'archived-hint' }, `Tick the defects to add back. Each comes with its own test and the tests around it, and the pack gets a new version. Its count of passing runs starts again, so it is retired again after ${passesToRetire} more passes in a row.`),
+        all.element,
+        archived.map((a, i) =>
+          h(
+            'div',
+            { class: 'choice' },
+            boxes[i],
+            h(
+              'label',
+              { for: boxes[i].id },
+              h('span', { class: 'title' }, a.defect.title),
+              h(
+                'span',
+                { class: 'meta' },
+                a.severity ? [severityBadge(a.severity), ' '] : null,
+                [`Bug ${a.defect.fingerprint}`, `${a.tests} test${a.tests === 1 ? '' : 's'} from version ${a.version}`, a.retiredIn ? `Retired in version ${a.retiredIn}` : null].filter(Boolean).join(' · '),
+              ),
+              a.lastRunAt ? h('span', { class: 'meta' }, `Last run ${formatDate(a.lastRunAt)}: ${a.lastOutcome}`) : null,
+            ),
+          ),
+        ),
+        count,
+      ),
+      error,
+      submit,
+    ),
+  ];
+}
+
+let chosenPack = null; // the target whose pack is shown, kept while the app is open
+
+/** One regression pack for each target: choose a target to see and run its pack. */
+async function regressionView(message) {
   const title = 'Regression pack';
   render(title, h('h1', {}, title), h('p', { role: 'status' }, 'Loading the regression pack…'));
-  let tests;
+  let allTests, packs, allArchived;
   try {
-    tests = await api('/api/regression');
+    [allTests, packs, allArchived] = await Promise.all([api('/api/regression'), api('/api/regression/packs'), api('/api/regression/archived')]);
   } catch (err) {
     return render(title, h('h1', {}, title), h('p', { class: 'notice warning', role: 'alert' }, `Could not load the regression pack: ${err.message}`));
   }
   const intro = h(
     'p',
     {},
-    'Every bug an exploration run finds becomes a pytest regression test here. Each test replays the steps that revealed its bug and fails while the bug is still there, so once a bug is fixed it stays fixed. Demo Shop tests run against its fixed version.',
+    'Each target has its own regression pack. Every bug an exploration run finds becomes a pytest regression test in its target\'s pack. Each test replays the steps that revealed its bug and fails while the bug is still there, so you can see when it is fixed. Demo Shop tests run against its fixed version.',
   );
+  const testsOf = (p) => allTests.filter((t) => t.target === p.target);
+  if (!packs.some((p) => p.target === chosenPack)) chosenPack = (packs.find((p) => testsOf(p).length) ?? packs[0])?.target;
+  const body = h('div', { id: 'pack' });
+  const show = () => showPack(body, packs.find((p) => p.target === chosenPack), allTests.filter((t) => t.target === chosenPack), allArchived.filter((a) => a.defect.target === chosenPack));
+  render(
+    title,
+    h('h1', {}, title),
+    intro,
+    message ? h('p', { class: 'notice', role: 'status', id: 'pack-message' }, message) : null,
+    h('p', {}, 'To run a pack automatically, for example every night, ', h('a', { href: '#/schedules/new' }, 'add a schedule'), '.'),
+    h(
+      'fieldset',
+      { onchange: (ev) => ((chosenPack = ev.target.value), show()) },
+      h('legend', {}, 'Target'),
+      packs.map((p) => {
+        const n = testsOf(p).length;
+        return h(
+          'div',
+          { class: 'choice' },
+          h('input', { type: 'radio', name: 'pack-target', id: `pack-${p.target}`, value: p.target, checked: p.target === chosenPack }),
+          h('label', { for: `pack-${p.target}` }, h('span', { class: 'title' }, p.targetLabel), p.version ? `Version ${p.version}, ${n} test${n === 1 ? '' : 's'}` : 'No bugs found yet'),
+        );
+      }),
+    ),
+    body,
+  );
+  show();
+}
+
+/** Fills the page with one target's pack: its tests to run, tests to add back, and its versions. */
+function showPack(body, pack, tests, archived) {
+  if (!pack) return;
+  const heading = h('h2', {}, `${pack.targetLabel} pack`);
   if (!tests.length) {
-    return render(
-      title,
-      h('h1', {}, title),
-      intro,
-      h('p', { class: 'notice' }, 'No bugs have been found yet, so the pack is empty. ', h('a', { href: '#/new' }, 'Start an exploration run'), ': every bug it finds is added here as a regression test.'),
-    );
+    return setChildren(body, [
+      heading,
+      h('p', { class: 'notice' }, pack.versions.length ? 'The pack is empty: every defect in it has been retired. ' : 'No bugs have been found yet, so the pack is empty. ', h('a', { href: '#/new' }, 'Start an exploration run'), ': every bug it finds is added here as a regression test.'),
+      pack.versions.length ? archivedTests(archived, pack) : null,
+      packVersions(pack),
+    ]);
   }
 
   const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
@@ -376,11 +519,9 @@ async function regressionView() {
   }
 
   const quarantined = tests.filter((t) => t.quarantined).length;
-  render(
-    title,
-    h('h1', {}, title),
-    intro,
-    h('p', {}, 'To run the pack automatically, for example every night, ', h('a', { href: '#/schedules/new' }, 'add a schedule'), '.'),
+  setChildren(body, [
+    heading,
+    h('p', { id: 'pack-version' }, 'Current version: ', h('strong', {}, pack.version), '.'),
     errorSummary,
     h(
       'form',
@@ -415,9 +556,10 @@ async function regressionView() {
                     'span',
                     { class: 'meta' },
                     severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null,
-                    [`Target: ${t.targetLabel}`, t.approach ? `Approach: ${t.approach}` : null, bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite, t.file].filter(Boolean).join(' · '),
+                    [t.approach ? `Approach: ${t.approach}` : null, bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite, t.file].filter(Boolean).join(' · '),
                   ),
                   t.history ? h('span', { class: 'meta history' }, historyText(t.history)) : null,
+                  t.passingStreak !== undefined ? h('span', { class: 'meta' }, `Passed ${Math.min(t.passingStreak, pack.passesToRetire)} of the ${pack.passesToRetire} runs in a row needed to retire it, with its related tests`) : null,
                   t.tags.length ? h('span', { class: 'tags' }, t.tags.filter((tag) => !tag.startsWith('sev-')).map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
                 ),
               ),
@@ -428,7 +570,9 @@ async function regressionView() {
       ),
       submit,
     ),
-  );
+    archivedTests(archived, pack),
+    packVersions(pack),
+  ]);
   all.sync();
 }
 
@@ -440,7 +584,9 @@ const scheduleWhat = (r) =>
   r.kind === 'regression'
     ? r.tests?.length
       ? `Regression: ${r.tests.length} selected test${r.tests.length === 1 ? '' : 's'}`
-      : 'Regression: the whole pack'
+      : r.target
+        ? `Regression: the whole ${r.target} pack`
+        : 'Regression: every target\'s whole pack'
     : `Exploration of ${r.target}, ${r.mode}${r.charters?.length ? `, ${r.charters.length} approach${r.charters.length === 1 ? '' : 'es'}` : ''}`;
 const startedBy = (meta) => (meta.trigger?.type === 'schedule' ? `Schedule: ${meta.trigger.name}` : meta.trigger?.scheduleId ? `By hand, from schedule: ${meta.trigger.name}` : 'By hand');
 
@@ -641,7 +787,7 @@ async function scheduleFormView(id) {
     h(
       'div',
       { class: 'choice' },
-      h('input', { type: 'radio', name: 's-tests', id: `s-tests-${value}`, value, checked: value === (selected.size ? 'some' : 'all') }),
+      h('input', { type: 'radio', name: 's-tests', id: `s-tests-${value}`, value, checked: value === (selected.size ? 'some' : (run.kind === 'regression' && run.target) || 'all') }),
       h('label', { for: `s-tests-${value}` }, h('span', { class: 'title' }, label), hint),
     );
   const testList = h(
@@ -653,8 +799,9 @@ async function scheduleFormView(id) {
     'fieldset',
     { id: 's-regression', 'aria-describedby': 's-tests-hint' },
     h('legend', {}, 'Tests'),
-    h('p', { class: 'hint', id: 's-tests-hint' }, 'The pack grows as exploration finds bugs.'),
-    testsChoice('all', 'The whole regression pack', 'Every test in the pack when the run starts, so new tests are included automatically. Quarantined tests are left out.'),
+    h('p', { class: 'hint', id: 's-tests-hint' }, 'Each target has its own pack, which grows as exploration finds bugs.'),
+    testsChoice('all', 'Every target\'s regression pack', 'Every test in the packs when the run starts, so new tests are included automatically. Quarantined tests are left out.'),
+    targets.map((t) => testsChoice(t.id, `Only the ${t.name} pack`, `Every test in the ${t.id} pack when the run starts.`)),
     pack.length ? [testsChoice('some', 'Only the tests I tick', null), testList] : h('p', { class: 'hint' }, 'The pack is empty for now.'),
   );
   const syncTests = () => (testList.hidden = !document.getElementById('s-tests-some')?.checked);
@@ -723,8 +870,9 @@ async function scheduleFormView(id) {
     } else {
       const some = document.getElementById('s-tests-some')?.checked;
       const tests = testBoxes.filter((b) => b.checked).map((b) => b.value);
-      if (some && !tests.length) errors.push({ field: testBoxes[0]?.id, message: 'Tick at least one test, or choose the whole regression pack' });
-      body = { kind: 'regression', ...(some ? { tests } : {}) };
+      if (some && !tests.length) errors.push({ field: testBoxes[0]?.id, message: 'Tick at least one test, or choose a whole regression pack' });
+      const whole = document.querySelector('input[name="s-tests"]:checked')?.value ?? 'all';
+      body = { kind: 'regression', ...(some ? { tests } : whole !== 'all' ? { target: whole } : {}) };
     }
     if (errors.length) return showErrors(errors);
     submit.disabled = true;
@@ -933,6 +1081,7 @@ async function runView(id) {
         h('dd', {}, startedBy(meta)),
         h('dt', {}, 'Tests selected'),
         h('dd', {}, String(meta.options.tests.length)),
+        Object.keys(regression?.packVersions ?? {}).length ? [h('dt', {}, 'Pack version'), h('dd', {}, Object.entries(regression.packVersions).map(([t, v]) => `${t} ${v}`).join(', '))] : null,
         h('dt', {}, 'Started'),
         h('dd', {}, formatDate(meta.startedAt)),
         h('dt', {}, 'Finished'),
@@ -941,6 +1090,14 @@ async function runView(id) {
       ),
       meta.error ? h('p', { class: 'notice warning', role: 'alert' }, `This run failed: ${meta.error}`) : null,
       meta.status === 'running' ? h('p', { class: 'notice' }, 'The tests are running. The log updates live, and results appear here when they finish.') : null,
+      regression?.retired?.length
+        ? h(
+            'div',
+            { class: 'notice' },
+            h('p', {}, `${regression.retired.length} defect${regression.retired.length === 1 ? ' and its' : 's and their'} tests passed enough runs in a row, so this run retired them. New pack version: ${Object.entries(regression.newPackVersions).map(([t, v]) => `${t} ${v}`).join(', ')}. `, h('a', { href: '#/regression' }, 'Open the regression pack')),
+            h('ul', {}, regression.retired.map((d) => h('li', {}, `${d.title} (${d.target}, ${d.fingerprint})`))),
+          )
+        : null,
       regression
         ? [
             h('h2', {}, `Results (${regression.tests.length})`),

@@ -11,6 +11,7 @@ Tests around the bug, in test_<fingerprint>_around.py, cover what the bug or its
 - every check: the same steps with every check of the target watching, not only the one that found the bug.
 
 A bug or around file that already exists is left alone, so reviewed or edited tests are never overwritten.
+Adding tests archives the pack as it was and creates a new version of it (see pack.py).
 The pack lives in tests/regression, or in EXPLORATEST_REGRESSION_DIR when that is set.
 """
 
@@ -26,6 +27,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from .models import Fill, Finding, Model, Step
+from .pack import PackDefect, change_pack
 from .store import now
 
 FP = re.compile(r"^fp-[0-9a-f]{8}$")
@@ -48,6 +50,8 @@ class HarvestResult(Model):
     existing: int
     tests: list[HarvestedTest]
     around_created: int = 0
+    pack_version: str | None = None
+    """The new version of the pack, when this harvest added tests to it."""
 
 
 def regression_pack_dir(root: Path | str = ".", env: Mapping[str, str] | None = None) -> Path:
@@ -252,24 +256,26 @@ def harvest_findings(
     run: str | None = None,
     log: Callable[[str], None] = lambda _: None,
 ) -> HarvestResult:
-    """Writes a regression test for each deterministic bug that has none yet."""
+    """Writes a regression test for each deterministic bug that has none yet, as a new version of the target's pack."""
     if not re.match(r"^[a-z0-9-]+$", target):
         raise ValueError(f'Invalid target name "{target}"')
     pack = regression_pack_dir(root, env)
     tests = []
+    writes: dict[Path, str] = {}
+    new_defects: list[PackDefect] = []
     for f in findings:
         if not f.deterministic or not FP.match(f.fingerprint):
             continue  # judgement calls are for people to review, not regression tests
         file = pack / "found" / target / f"test_{f.fingerprint.replace('-', '_')}.py"
         rel = file.relative_to(pack).as_posix()
-        file.parent.mkdir(parents=True, exist_ok=True)
         status: Literal["created", "existing"] = "existing" if file.exists() else "created"
         if status == "created":
-            file.write_text(regression_test_source(f, target, run), encoding="utf-8")
+            writes[file] = regression_test_source(f, target, run)
+            new_defects.append(PackDefect(fingerprint=f.fingerprint, target=target, title=_LINE_BREAKS.sub(" ", f.title)))
         around = file.with_name(f"{file.stem}_around.py")
         added = 0
         if not around.exists():  # bugs harvested before tests around them existed get them now
-            around.write_text(around_test_source(f, target, run), encoding="utf-8")
+            writes[around] = around_test_source(f, target, run)
             added = len(around_tests(f))
         tests.append(
             HarvestedTest(
@@ -288,7 +294,23 @@ def harvest_findings(
             f"\n🧪 Regression pack: {created} new test(s) from this run's bugs, and {around_created} new test(s) around them."
             + (f" {len(tests) - created} bug(s) already had a test." if len(tests) > created else "")
         )
-    return HarvestResult(created=created, existing=len(tests) - created, tests=tests, around_created=around_created)
+    version = None
+    if writes:
+
+        def write() -> None:
+            for path, source in writes.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source, encoding="utf-8")
+
+        summary = (
+            f"Added {created} defect(s), with {created + around_created} test(s)"
+            if created
+            else f"Added {around_created} test(s) around defects already in the pack"
+        )
+        entry = change_pack(pack, target, change="minor" if created else "patch", summary=summary, apply=write, added=new_defects, run=run)
+        version = entry.version
+        log(f"📦 {target} regression pack version {version}: {summary}. The version before it is in the pack's archive folder.")
+    return HarvestResult(created=created, existing=len(tests) - created, tests=tests, around_created=around_created, pack_version=version)
 
 
 def harvest_run_dir(

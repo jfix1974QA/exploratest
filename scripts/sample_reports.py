@@ -66,14 +66,15 @@ def main() -> None:
             run_id="demo-explore-4", root=ROOT, env={**env, "DEMO_SHOP_BUGS": "off"}, log=lambda _: None,
         )  # fmt: skip
 
-        for folder in ("charts", "evidence", "scripts", "data"):
+        for folder in ("demo-shop", "data"):
             shutil.rmtree(out / folder, ignore_errors=True)
-        report, _ = generate([runs], out, ROOT, env)
-    s = report["sources"]
-    print(f"\nReports from {s['explorations']} exploration and {s['regressions']} regression runs:")
-    print("  Index: reports/index.html")
-    for key, title in REPORTS.items():
-        print(f"  {title}: reports/{PAGES[key]} (Markdown: reports/{FILES[key]})")
+        reports, _ = generate([runs], out, ROOT, env)
+    print("\nIndex: reports/index.html")
+    for target, report in reports.items():
+        s = report["sources"]
+        print(f"{target}: {s['explorations']} exploration and {s['regressions']} regression runs")
+        for key, title in REPORTS.items():
+            print(f"  {title}: reports/{target}/{PAGES[key]} (Markdown: reports/{target}/{FILES[key]})")
 
 
 if __name__ == "__main__":

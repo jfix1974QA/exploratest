@@ -34,8 +34,18 @@ from ..config import (
 )
 from ..harvest import regression_pack_dir
 from ..models import Model
+from ..pack import (
+    ARCHIVE_NAME,
+    PASSES_TO_RETIRE,
+    archived_defects,
+    pack_targets,
+    passing_streaks,
+    read_manifests,
+    restore_defects,
+    retired_in,
+)
 from ..regression import list_regression_tests, run_regression
-from ..reports import build_reports, catalog_and_areas, chart_blocks, load_history, render_chart, to_json
+from ..reports import build_target_reports, catalog_and_areas, chart_blocks, load_history, render_chart, to_json
 from ..run import new_run_id, run_exploration
 from ..schedules import ExploreRun, RegressionRun, Scheduler, ScheduleSpec, describe_when, next_run_at, parse_spec
 from ..store import Store, db_path, now
@@ -125,7 +135,7 @@ class WebApp:
         self.lock = threading.Lock()
         self.store = Store(db_path(root, self.env))
         self.origin = ""
-        self._report: dict[str, Any] | None = None
+        self._report: dict[str, dict[str, Any]] | None = None
         self.report_lock = threading.Lock()
         self._site = tempfile.TemporaryDirectory(prefix="exploratest-qa-reports-")
         self._site_built = False
@@ -159,8 +169,8 @@ class WebApp:
             "lastStatus": s["last_status"],
         }
 
-    def report(self) -> dict[str, Any]:
-        """The QA reports from every finished run in the runs folder (cached until the next run finishes)."""
+    def report(self) -> dict[str, dict[str, Any]]:
+        """Each target's QA reports, from every finished run in the runs folder (cached until the next run finishes)."""
         with self.report_lock:
             if self._report is None:
                 history = load_history([self.runs_dir])
@@ -169,7 +179,8 @@ class WebApp:
                     pack = [t.to_json() for t in list_regression_tests(self.root, self.env)]
                 except ConfigError:
                     pack = []
-                self._report = build_reports(history, charters, pack, areas, target_names(self.root))
+                manifests = read_manifests(regression_pack_dir(self.root, self.env))
+                self._report = build_target_reports(history, charters, pack, areas, target_names(self.root), manifests)
             return self._report
 
     def report_site(self) -> Path:
@@ -178,12 +189,10 @@ class WebApp:
         with self.report_lock:
             if not self._site_built:
                 from ..harvest import regression_pack_dir
-                from ..report_site import write_site
-                from ..reports import write_markdown
+                from ..report_site import write_target_reports
 
                 out = Path(self._site.name)
-                write_markdown(report, out, regression_pack_dir(self.root, self.env))  # charts, evidence and scripts
-                write_site(report, out, back_link="/#/new")
+                write_target_reports(report, out, target_names(self.root), regression_pack_dir(self.root, self.env), back_link="/#/new")
                 self._site_built = True
             return Path(self._site.name)
 
@@ -277,9 +286,14 @@ class WebApp:
                 m = CHARTER_IN_TEST.search(_read(pack / t.id.split("::")[0]))
                 if m:
                     charter_of[t.fingerprint] = m.group(1)
+        outcomes = self.store.regression_outcomes()
+        streaks = {k: n for target in pack_targets(pack) for k, n in passing_streaks(pack, target, outcomes).items()}
         for t in tests:
             item = t.to_json()
-            item["targetLabel"] = target_label(target_of_test(t.id), names)
+            if t.id in streaks:
+                item["passingStreak"] = streaks[t.id]
+            item["target"] = target_of_test(t.id)
+            item["targetLabel"] = target_label(item["target"], names)
             charter = catalog.get(charter_of.get(t.around_of or t.fingerprint or "", ""))
             item["approach"] = charter.title if charter else None
             item["category"] = charter.category if charter else "other"
@@ -291,6 +305,40 @@ class WebApp:
                 }
             out.append(item)
         return out
+
+    def archived_tests(self) -> list[dict[str, Any]]:
+        """The defects from earlier versions of the packs that can be added back, with what is known about each."""
+        pack = regression_pack_dir(self.root, self.env)
+        names, retired = target_names(self.root), retired_in(read_manifests(pack).values())
+        bugs = {b["fingerprint"]: b for b in self.store.bugs()}
+        out = []
+        for a in (a for target in pack_targets(pack) for a in archived_defects(pack, target)):
+            b = bugs.get(a.defect.fingerprint)
+            out.append(
+                {
+                    **a.to_json(),
+                    "targetLabel": target_label(a.defect.target, names),
+                    "retiredIn": retired.get(a.defect.fingerprint),
+                    "severity": b["severity"] if b else None,
+                    "lastRunAt": b["last_regression_at"] if b else None,
+                    "lastOutcome": b["last_regression_outcome"] if b else None,
+                }
+            )
+        return out
+
+    def packs(self) -> list[dict[str, Any]]:
+        """Each target's regression pack and its versions; a target with no bugs found yet has an empty one."""
+        manifests = read_manifests(regression_pack_dir(self.root, self.env))
+        names = target_names(self.root)
+        return [
+            {
+                "target": t,
+                "targetLabel": target_label(t, names),
+                "passesToRetire": PASSES_TO_RETIRE,
+                **(manifests[t].to_json() if t in manifests else {"version": None, "versions": []}),
+            }
+            for t in dict.fromkeys([*list_targets(self.root), *manifests])
+        ]
 
     def emit(self, run: ActiveRun, line: str) -> None:
         with run.cond:
@@ -417,6 +465,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, self.app.regression_tests())
             except ConfigError as err:
                 return self.fail(500, str(err))
+        if path == "/api/regression/archived":
+            return self.json(200, self.app.archived_tests())
+        if path == "/api/regression/packs":
+            return self.json(200, self.app.packs())
+        archive = re.fullmatch(r"/api/regression/archive/([a-z0-9-]+)/([^/]+)", path)
+        if archive:
+            zipped = regression_pack_dir(self.app.root, self.app.env) / "archive" / archive.group(1) / archive.group(2)
+            if not ARCHIVE_NAME.match(archive.group(2)) or not zipped.is_file():
+                return self.fail(404, "No such archive")
+            extra = {"cache-control": "no-store", "content-disposition": f'attachment; filename="{zipped.name}"'}
+            return self._send(200, zipped.read_bytes(), "application/zip", extra)
         if path == "/api/bugs":
             return self.json(200, self.app.store.bugs())
         if path == "/api/charters":
@@ -451,7 +510,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200, self.app.list_schedules())
         if path == "/qa-reports":
             return self._send(301, b"", "text/plain", {"location": "/qa-reports/"})
-        site = re.fullmatch(r"/qa-reports/((?:charts|evidence|scripts)/)?([A-Za-z0-9_-]+\.(?:html|css|svg|png|py))?", path)
+        site = re.fullmatch(r"/qa-reports/([a-z0-9-]+/(?:(?:charts|evidence|scripts)/)?)?([A-Za-z0-9_-]+\.(?:html|css|svg|png|py))?", path)
         if site:
             folder = self.app.report_site()
             page = folder / (site.group(1) or "") / (site.group(2) or "index.html")
@@ -459,13 +518,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(404, "No such report file")
             return self._send(200, page.read_bytes(), SITE_TYPES[page.suffix], {"cache-control": "no-store"})
         if path == "/api/reports":
-            return self.json(200, to_json(self.app.report()))
-        chart = re.fullmatch(r"/api/reports/charts/([a-z0-9-]+)-(light|dark)\.svg", path)
+            return self.json(200, {t: to_json(r) for t, r in self.app.report().items()})
+        chart = re.fullmatch(r"/api/reports/([a-z0-9-]+)/charts/([a-z0-9-]+)-(light|dark)\.svg", path)
         if chart:
-            block = next((b for b in chart_blocks(self.app.report()) if b["name"] == chart.group(1)), None)
+            report = self.app.report().get(chart.group(1))
+            block = next((b for b in chart_blocks(report) if b["name"] == chart.group(2)), None) if report else None
             if block is None:
                 return self.fail(404, "No such chart")
-            svg = render_chart(block, "dark" if chart.group(2) == "dark" else "light").encode("utf-8")
+            svg = render_chart(block, "dark" if chart.group(3) == "dark" else "light").encode("utf-8")
             return self._send(200, svg, "image/svg+xml; charset=utf-8", {"cache-control": "no-store"})
 
         m = re.fullmatch(r"/api/runs/([^/]+)(/events|/files/(.+))?", path)
@@ -547,6 +607,8 @@ class Handler(BaseHTTPRequestHandler):
         route = (
             self._start
             if path == "/api/runs"
+            else self._restore_tests
+            if path == "/api/regression/restore"
             else self._save_schedule
             if path == "/api/schedules" or re.fullmatch(r"/api/schedules/\d+", path)
             else self._schedule_action
@@ -585,6 +647,23 @@ class Handler(BaseHTTPRequestHandler):
         if meta is None:
             return self.fail(409, "A run is already in progress. Wait for it to finish.")
         return self.json(202, meta)
+
+    def _restore_tests(self, _path: str, body: Any) -> None:
+        """POST /api/regression/restore {"target", "defects": ["<target>/<fingerprint>"]} adds tests from earlier versions of the target's pack back."""
+        ids, target = (body.get("defects"), body.get("target")) if isinstance(body, dict) else (None, None)
+        if not isinstance(target, str) or not re.match(SLUG, target):
+            return self.fail(400, "Choose a target")
+        if not isinstance(ids, list) or not ids or len(ids) > 500 or not all(isinstance(i, str) for i in ids):
+            return self.fail(400, "Choose at least one defect to add")
+        with self.app.lock:  # never change the pack under a run
+            if self.app.active:
+                return self.fail(409, "A run is in progress. Wait for it to finish, then add the tests.")
+            try:
+                new = restore_defects(regression_pack_dir(self.app.root, self.app.env), target, ids)
+            except ValueError as err:
+                return self.fail(400, str(err))
+            self.app._report, self.app._site_built = None, False  # the reports list the pack's versions
+        return self.json(201, new.to_json())
 
     def _save_schedule(self, path: str, body: Any) -> None:
         """POST /api/schedules creates a schedule; POST /api/schedules/<id> replaces one."""
@@ -627,7 +706,7 @@ class Handler(BaseHTTPRequestHandler):
 
         request = resolve(s["spec"].run, self.app.regression_tests)
         if request is None:
-            return self.fail(400, "The regression pack is empty: there are no tests to run yet.")
+            return self.fail(400, "There is nothing to run: none of this schedule's tests are in the regression pack.")
         meta = self.app.try_start(request, {"type": "manual", "scheduleId": schedule_id, "name": s["spec"].name})
         if meta is None:
             return self.fail(409, "A run is already in progress. Wait for it to finish.")

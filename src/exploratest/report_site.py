@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import re
 import shutil
+from collections.abc import Mapping
 from html import escape
 from pathlib import Path
 from typing import Any
 
-from .reports import STEP_COLUMNS, _date
+from .config import target_label
+from .reports import FILES, STEP_COLUMNS, _date, write_markdown
 
 REPO_URL = "https://github.com/jfix1974QA/exploratest"
 PAGES = {
@@ -71,6 +73,7 @@ nav a{color:var(--s1)} nav a[aria-current]{font-weight:700;color:var(--ink)}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
 .kpi b{display:block;font-size:26px;line-height:1.2} .kpi b.word{font-size:17px;padding-top:6px} .kpi span{color:var(--ink-2);font-size:12px;display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.links li{margin:8px 0}
 .card > h2{border-top:0;margin-top:0;padding-top:0;font-size:16px}
 .head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .viz img{display:block;max-width:100%;height:auto;margin:0 0 6px}
@@ -326,9 +329,10 @@ class _Page:
         return ""
 
 
-def _layout(title: str, current: str, sub: str, body: str, back_link: str | None) -> str:
+def _layout(title: str, current: str, sub: str, body: str, back_link: str | None, switch: str = "") -> str:
     links = [("index", "index.html", "Index")] + [(k, PAGES[k], NAV[k]) for k in PAGES]
     nav = "".join(f'<a href="{href}"{' aria-current="page"' if key == current else ""}>{escape(label)}</a>' for key, href, label in links)
+    navs = f'{switch}<nav aria-label="QA reports">{nav}</nav>' if current != "targets" else ""
     # the app's name and logo, as in the app: back to the app there, to the project on GitHub Pages
     home = back_link or REPO_URL
     label = "Exploratest: back to the app" if back_link else "Exploratest on GitHub"
@@ -348,7 +352,7 @@ def _layout(title: str, current: str, sub: str, body: str, back_link: str | None
 <main id="content">
 <h1>{escape(title)}</h1>
 <div class="sub">{sub}</div>
-<nav aria-label="QA reports">{nav}</nav>
+{navs}
 {body}
 </main>
 </body>
@@ -365,31 +369,8 @@ def _kpi(report: dict[str, Any], key: str, label: str) -> str:
     return "—"
 
 
-def write_site(report: dict[str, Any], out: Path, back_link: str | None = None, links: dict[str, str] | None = None) -> list[Path]:
-    """
-    Writes index.html, the four report pages and qa-reports.css to out. Charts, evidence and scripts are read from
-    out/charts, out/evidence and out/scripts (written by write_markdown). back_link adds a link back to the web app;
-    links (label → URL) are listed on the index, such as the Allure report.
-    """
-    out.mkdir(parents=True, exist_ok=True)
-    # copies of the regression test scripts, by file name (the pack's files are found/<target>/test_x.py)
-    scripts = {f.name: f"scripts/{f.name}" for f in (out / "scripts").glob("*.py")} if (out / "scripts").is_dir() else {}
-    page = _Page(out, scripts)
-    targets = ", ".join(report.get("targets") or []) or "No runs yet"
-    sub = (
-        f"Targets: {escape(targets)} · generated {escape(_date(report['generatedAt']))} UTC · "
-        f"{report['sources']['explorations']} exploration run(s), {report['sources']['regressions']} regression run(s)"
-    )
-    written = []
-    css = out / "qa-reports.css"
-    css.write_text(CSS, encoding="utf-8")
-    written.append(css)
-    for key, file in PAGES.items():
-        body = "\n".join(page.block(b) for b in report["reports"][key])
-        f = out / file
-        f.write_text(_layout(TITLES[key], key, sub, body, back_link), encoding="utf-8")
-        written.append(f)
-
+def _tiles(report: dict[str, Any]) -> str:
+    """The key figures of a set of reports, for the index."""
     verdict = next((b for b in report["reports"]["defects"] if b["type"] == "verdict"), {"label": "—", "tone": ""})
     tiles = [
         ("Exploratory sessions", _kpi(report, "exploratory", "Sessions executed"), ""),
@@ -401,22 +382,113 @@ def write_site(report: dict[str, Any], out: Path, back_link: str | None = None, 
         ("Open defects", _kpi(report, "defects", "Open"), "failed"),
         ("QA verdict", verdict.get("label", "—"), verdict.get("tone", "")),
     ]
-    cards = "".join(
-        f'<div class="card"><h2><a href="{PAGES[k]}">{escape(NAV[k])}</a></h2><p class="muted">{escape(SUMMARY[k])}</p></div>'
-        for k in PAGES
-    )
-    for label, url in (links or {}).items():
-        cards += f'<div class="card"><h2><a href="{escape(url)}">{escape(label)}</a></h2></div>'
-    body = (
+    return (
         '<ul class="kpis">'
         + "".join(
             f'<li class="kpi"><b class="{escape(tone if value != "0" else "")}{_word(value)}">{escape(value)}</b><span>{escape(label)}</span></li>'
             for label, value, tone in tiles
         )
         + "</ul>"
-        + cards
     )
+
+
+def write_target_reports(
+    reports: dict[str, dict[str, Any]],
+    out: Path,
+    names: Mapping[str, str],
+    pack_dir: Path | None = None,
+    back_link: str | None = None,
+    links: dict[str, str] | None = None,
+) -> list[Path]:
+    """
+    Writes each target's four reports to out/<target> (Markdown and HTML), and an index of the targets to out.
+    names: every configured target's display name; one with no runs yet is listed without reports.
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    labels = {t: target_label(t, names) for t in reports}
+    written = []
+    for target, report in reports.items():
+        written += write_markdown(report, out / target, pack_dir)
+        written += write_site(report, out / target, back_link, targets=labels, target=target)
+    cards = "".join(
+        f'<section class="card"><h2><a href="{t}/index.html">{escape(labels[t])}</a></h2>{_tiles(report)}<ul class="links">'
+        + "".join(f'<li><a href="{t}/{PAGES[k]}">{escape(NAV[k])}</a></li>' for k in PAGES)
+        + "</ul></section>"
+        for t, report in reports.items()
+    )
+    none_yet = [target_label(t, names) for t in names if t not in reports]
+    cards += "".join(f'<section class="card"><h2>{escape(label)}</h2><p class="muted">No runs yet.</p></section>' for label in none_yet)
+    for label, url in (links or {}).items():
+        cards += f'<section class="card"><h2><a href="{escape(url)}">{escape(label)}</a></h2></section>'
+    sub = "Each target has its own set of four reports."
+    (out / "qa-reports.css").write_text(CSS, encoding="utf-8")
+    (out / "index.html").write_text(_layout("QA Reports", "targets", sub, cards, back_link), encoding="utf-8")
+    lines = [
+        "# QA reports",
+        "",
+        "Each target has its own set of four reports.",
+        "",
+        "| Target | " + " | ".join(NAV.values()) + " | QA verdict |",
+    ]
+    lines.append("|" + "---|" * (len(NAV) + 2))
+    for t, report in reports.items():
+        verdict = next((b["label"] for b in report["reports"]["defects"] if b["type"] == "verdict"), "—")
+        lines.append(f"| [{labels[t]}]({t}/README.md) | " + " | ".join(f"[Open]({t}/{FILES[k]})" for k in NAV) + f" | {verdict} |")
+    lines += [f"| {label} |" + " No runs yet |" + " |" * len(NAV) for label in none_yet]
+    (out / "README.md").write_text("\n".join([*lines, ""]), encoding="utf-8")
+    return [*written, out / "qa-reports.css", out / "index.html", out / "README.md"]
+
+
+def write_site(
+    report: dict[str, Any],
+    out: Path,
+    back_link: str | None = None,
+    links: dict[str, str] | None = None,
+    targets: Mapping[str, str] | None = None,
+    target: str | None = None,
+) -> list[Path]:
+    """
+    Writes index.html, the four report pages and qa-reports.css to out. Charts, evidence and scripts are read from
+    out/charts, out/evidence and out/scripts (written by write_markdown). back_link adds a link back to the web app;
+    links (label → URL) are listed on the index, such as the Allure report. targets (target → name) are the sets of reports
+    beside this one, and target is this one's: every page links to the same page of the others.
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    # copies of the regression test scripts, by file name (the pack's files are found/<target>/test_x.py)
+    scripts = {f.name: f"scripts/{f.name}" for f in (out / "scripts").glob("*.py")} if (out / "scripts").is_dir() else {}
+    page = _Page(out, scripts)
+    names = ", ".join(report.get("targets") or []) or "No runs yet"
+    sub = (
+        f"{'Target' if target else 'Targets'}: {escape(names)} · generated {escape(_date(report['generatedAt']))} UTC · "
+        f"{report['sources']['explorations']} exploration run(s), {report['sources']['regressions']} regression run(s)"
+    )
+
+    def switch(file: str) -> str:
+        if not targets or not target:
+            return ""
+        links = "".join(
+            f'<a href="../{t}/{file}"{' aria-current="page"' if t == target else ""}>{escape(label)}</a>' for t, label in targets.items()
+        )
+        return f'<nav aria-label="Target"><a href="../index.html">All targets</a>{links}</nav>'
+
+    written = []
+    css = out / "qa-reports.css"
+    css.write_text(CSS, encoding="utf-8")
+    written.append(css)
+    for key, file in PAGES.items():
+        body = "\n".join(page.block(b) for b in report["reports"][key])
+        f = out / file
+        f.write_text(_layout(TITLES[key], key, sub, body, back_link, switch(file)), encoding="utf-8")
+        written.append(f)
+
+    cards = "".join(
+        f'<div class="card"><h2><a href="{PAGES[k]}">{escape(NAV[k])}</a></h2><p class="muted">{escape(SUMMARY[k])}</p></div>'
+        for k in PAGES
+    )
+    for label, url in (links or {}).items():
+        cards += f'<div class="card"><h2><a href="{escape(url)}">{escape(label)}</a></h2></div>'
+    body = _tiles(report) + cards
     index = out / "index.html"
-    index.write_text(_layout("QA Reports", "index", sub, body, back_link), encoding="utf-8")
+    index.write_text(_layout("QA Reports", "index", sub, body, back_link, switch("index.html")), encoding="utf-8")
     written.append(index)
     return written

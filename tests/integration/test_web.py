@@ -298,6 +298,28 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
     broken = page.get_by_role("checkbox", name=re.compile(r"Broken link: \/shipping returns 404(?! — around)"))
     expect(broken).to_have_count(1)
     expect(page.locator(".history").first).to_contain_text("Found by")  # history from SQLite
+    # the pack is versioned: adding defects made this version, and each earlier version can be downloaded
+    _, _, packs = request(app, "/api/regression/packs")
+    assert [p["target"] for p in packs] == ["demo-shop", "shopify-store"]  # one for each target
+    pack = packs[0]
+    expect(page.get_by_role("radio", name=re.compile(r"^Demo Shop"))).to_be_checked()
+    assert pack["passesToRetire"] == 3 and pack["versions"][-1]["added"]
+    expect(page.locator("#pack-version")).to_have_text(f"Current version: {pack['version']}.")
+    versions = page.get_by_role("table", name=re.compile("Versions of the Demo Shop .* regression pack")).locator("tbody tr")
+    expect(versions).to_have_count(len(pack["versions"]))
+    expect(versions.first).to_contain_text("Current version")
+    expect(page.get_by_text(re.compile(r"Passed 0 of the 3 runs in a row needed to retire it")).first).to_be_visible()
+    for v in pack["versions"][:-1]:
+        status, headers, _ = request(app, f"/api/regression/archive/demo-shop/{v['archive'].split('/')[-1]}")
+        assert status == 200 and headers["content-type"] == "application/zip"
+    for bad in ["demo-shop/regression-pack-demo-shop-v9.9.9.zip", "demo-shop/..%2Fpack.json", "demo-shop/pack.json", "pack.json"]:
+        assert request(app, f"/api/regression/archive/{bad}")[0] == 404, bad
+    expect_accessible(page, "regression pack with versions")
+    page.get_by_role("radio", name=re.compile(r"^Shopify QA store")).check()  # another target's pack is separate
+    expect(page.get_by_role("heading", name=re.compile(r"^Shopify QA store .* pack$"))).to_be_visible()
+    expect(page.get_by_text("No bugs have been found yet, so the pack is empty.")).to_be_visible()
+    expect_accessible(page, "empty regression pack of a target")
+    page.get_by_role("radio", name=re.compile(r"^Demo Shop")).check()
 
     all_box.uncheck()
     page.get_by_role("button", name="Run selected tests").click()
@@ -321,6 +343,35 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
     page.get_by_role("row", name=re.compile(r"Regression pack .*0 of 1 passed, 1 failed")).wait_for()
     wait_for_idle(app)
     context.close()
+
+
+def test_tests_from_earlier_versions_can_be_added_back_by_hand(app: RunningApp, browser: Browser) -> None:
+    from exploratest.pack import pack_defects, retire_passed
+
+    wait_for_idle(app)
+    pack = Path(app.server.app.env["EXPLORATEST_REGRESSION_DIR"])
+    broken = next(d for d in pack_defects(pack, "demo-shop") if d.defect.title.startswith("Broken link"))
+    passed = dict.fromkeys(broken.tests, "passed")
+    assert retire_passed(pack, "demo-shop", [(f"2999-01-01T00:00:0{n}+00:00", passed) for n in (3, 2, 1)])
+
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/regression")
+    box = page.get_by_role("checkbox", name=re.compile(r"^Broken link: .*Retired in version"))
+    box.wait_for()
+    assert not box.is_checked()  # nothing is added unless it is ticked
+    button = page.get_by_role("button", name="Add selected tests to the pack")
+    button.click()
+    expect(page.get_by_text("Tick at least one defect to add its tests.")).to_be_visible()
+    expect_accessible(page, "regression pack with tests to add back")
+    box.check()
+    button.click()
+    expect(page.locator("#pack-message")).to_contain_text("Added back 1 defect(s) by hand", timeout=60_000)  # the pack is listed again
+    expect(page.locator("h1")).to_be_focused()
+    expect(page.locator("#archived-none")).to_be_visible()
+    assert broken.bug_test in {t["id"] for t in request(app, "/api/regression")[2]}
+    assert request(app, "/api/regression/restore", {"target": "demo-shop", "defects": ["demo-shop/fp-00000000"]})[0] == 400
+    assert request(app, "/api/regression/restore", {"target": "demo-shop", "defects": []})[0] == 400
+    page.close()
 
 
 # ---------- Schedules ----------
@@ -433,7 +484,8 @@ def test_schedules_can_be_added_from_an_accessible_form(app: RunningApp, browser
     # a regression schedule for the whole pack, twice a day on weekdays
     page.get_by_label("Name").fill(f"Pack twice a day ({scheme})")
     page.get_by_role("radio", name=re.compile("^Regression pack")).check()
-    expect(page.get_by_role("radio", name=re.compile("^The whole regression pack"))).to_be_checked()
+    expect(page.get_by_role("radio", name=re.compile("^Every target's regression pack"))).to_be_checked()
+    page.get_by_role("radio", name=re.compile("^Only the Demo Shop .*pack")).check()
     expect(page.get_by_label("Target", exact=True)).to_be_hidden()
     expect_accessible(page, "add schedule (regression)")
     for day in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"):
@@ -443,7 +495,7 @@ def test_schedules_can_be_added_from_an_accessible_form(app: RunningApp, browser
 
     page.wait_for_url(re.compile(r"#/schedules$"))
     row = page.get_by_role("row", name=re.compile(f"Pack twice a day \\({scheme}\\)"))
-    expect(row).to_contain_text("Regression: the whole pack")
+    expect(row).to_contain_text("Regression: the whole demo-shop pack")
     expect(row).to_contain_text("Weekdays at 06:00, 18:30")
     expect(row).to_contain_text("Active")
     expect_accessible(page, "schedules list")
@@ -464,17 +516,20 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
     assert state.finished_run_id
     wait_for_idle(app)
     status, _, data = request(app, "/api/reports")
-    assert status == 200 and set(data["reports"]) == {"exploratory", "regression", "scenarios", "defects"}
+    assert status == 200 and set(data) == {"demo-shop"}  # a set of reports for each target with runs
+    data = data["demo-shop"]
+    assert set(data["reports"]) == {"exploratory", "regression", "scenarios", "defects"}
     assert data["sources"]["explorations"] >= 1
     charts = [b for blocks in data["reports"].values() for b in blocks if b["type"] == "chart"]
-    status, headers, _ = request(app, f"/api/reports/charts/{charts[0]['name']}-{scheme}.svg")
+    status, headers, _ = request(app, f"/api/reports/demo-shop/charts/{charts[0]['name']}-{scheme}.svg")
     assert status == 200 and headers["content-type"].startswith("image/svg+xml")
-    assert request(app, "/api/reports/charts/no-such-chart-light.svg")[0] == 404
+    assert request(app, "/api/reports/demo-shop/charts/no-such-chart-light.svg")[0] == 404
+    assert request(app, "/api/reports/nope/charts/no-such-chart-light.svg")[0] == 404
 
     # The report pages: the same HTML as on GitHub Pages, under the app's strict Content-Security-Policy.
     status, headers, _ = request(app, "/qa-reports/qa-reports.css")
     assert status == 200 and headers["content-type"].startswith("text/css")
-    for bad in ["/qa-reports/..%2Fmeta.json", "/qa-reports/charts/../index.html", "/qa-reports/nope.html"]:
+    for bad in ["/qa-reports/..%2Fmeta.json", "/qa-reports/demo-shop/charts/../../meta.json", "/qa-reports/nope.html"]:
         assert request(app, bad)[0] == 404, bad
 
     context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
@@ -486,7 +541,12 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
     expect(page).to_have_url(re.compile(r"/qa-reports/$"))
     expect(page.get_by_role("heading", level=1, name="QA Reports")).to_be_visible()
     expect(page.get_by_text("QA verdict")).to_be_visible()
+    expect(page.get_by_text("No runs yet.")).to_be_visible()  # the Shopify store has none in this app
     expect_accessible(page, "reports index")
+    page.get_by_role("link", name=re.compile("^Demo Shop")).click()
+    expect(page).to_have_url(re.compile(r"/qa-reports/demo-shop/index\.html$"))
+    expect(page.get_by_text(re.compile(r"^Target: Demo Shop"))).to_be_visible()
+    expect_accessible(page, "one target's reports index")
     for name in [
         "1. Exploratory Automation Execution Report",
         "2. Regression Automation Execution Report",

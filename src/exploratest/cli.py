@@ -62,6 +62,7 @@ def parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("regression", help="Run the regression pack (one test per bug found)")
     r.add_argument("tests", nargs="*", help="Test ids to run (default: every test not quarantined)")
+    r.add_argument("--target", help="Only this target's pack (default: every target's)")
     r.add_argument("--out", default="exploratest-regression", help="Output folder (default: exploratest-regression)")
 
     rep = sub.add_parser(
@@ -73,6 +74,12 @@ def parser() -> argparse.ArgumentParser:
         help="Run folders, or folders of runs, to report on (default: the web app's runs and the CLI's output folders)",
     )  # fmt: skip
     rep.add_argument("--out", default="reports", help="Folder for the reports (default: reports, committed to GitHub)")
+
+    pk = sub.add_parser("pack", help="Versions of the regression pack: what each added or retired, and its archive")
+    pk.add_argument("--archived", action="store_true", help="List the defects in earlier versions that are not in the pack now")
+    pk.add_argument(
+        "--add", action="append", metavar="TARGET/FINGERPRINT", help="Add one back with its tests, e.g. demo-shop/fp-b69492be (repeatable)"
+    )
 
     hist = sub.add_parser("history", help="Bug history from the SQLite database")
     hist.add_argument("--target", help="Only this target")
@@ -96,6 +103,7 @@ def parser() -> argparse.ArgumentParser:
     add.add_argument("--charter", action="append", help="Exploration: only this charter (repeatable)")
     add.add_argument("--decider", choices=["auto", "heuristic", "llm"], default="auto")
     add.add_argument("--seed", type=int, help="Exploration: fixed seed (default: a new seed each run)")
+    add.add_argument("--pack", metavar="TARGET", help="Regression: only this target's pack (default: every target's)")
     add.add_argument("--test", action="append", help="Regression: only this test id (repeatable; default: the whole pack)")
     add.add_argument("--paused", action="store_true", help="Add it paused")
     for name, text in (("remove", "Delete a schedule"), ("pause", "Pause a schedule"), ("resume", "Resume a paused schedule")):
@@ -164,14 +172,47 @@ def run(argv: list[str]) -> int:
         return 0
 
     if args.command == "regression":
+        from .config import target_of_test
         from .regression import list_regression_tests, run_regression
 
-        ids = args.tests or [t.id for t in list_regression_tests() if not t.quarantined]
+        ids = args.tests or [t.id for t in list_regression_tests() if not t.quarantined and args.target in (None, target_of_test(t.id))]
         if not ids:
             print("The regression pack is empty: no bugs have been found yet.")
             return 0
         reg = run_regression(ids=ids, out_dir=args.out)
         return 1 if reg.summary.failed else 0
+
+    if args.command == "pack":
+        from .harvest import regression_pack_dir
+        from .pack import archived_defects, pack_targets, read_manifests, restore_defects
+
+        if args.add:
+            for target in dict.fromkeys(i.split("/")[0] for i in args.add):
+                try:
+                    new = restore_defects(regression_pack_dir("."), target, [i for i in args.add if i.split("/")[0] == target])
+                except ValueError as err:
+                    raise ConfigError(str(err)) from err
+                print(f"{target} pack version {new.version}: {new.summary}")
+            return 0
+        if args.archived:
+            pack = regression_pack_dir(".")
+            for a in (a for t in pack_targets(pack) for a in archived_defects(pack, t)):
+                print(f"{a.id}  {a.defect.title}  ({a.tests} test(s), from version {a.version})")
+            return 0
+        manifests = read_manifests(regression_pack_dir("."))
+        if not manifests:
+            print("There is no regression pack yet: no bugs have been found.")
+        for v in (v for m in manifests.values() for v in reversed(m.versions)):
+            if v.archive is None:
+                print(f"\n{v.target} regression pack")
+            print(f"{v.version:<8} {v.created_at}  {v.defects} defect(s), {v.tests} test(s){'  (current)' if v.archive is None else ''}")
+            print(f"         {v.summary}")
+            for sign, defects in (("+", v.added), ("-", v.retired)):
+                for d in defects:
+                    print(f"         {sign} {d.fingerprint} {d.title}")
+            if v.archive:
+                print(f"         archive: {v.archive}")
+        return 0
 
     if args.command == "history":
         from .store import Store, db_path
@@ -191,12 +232,13 @@ def run(argv: list[str]) -> int:
         from .report_site import PAGES
         from .reports import REPORTS, generate
 
-        report, _ = generate([Path(r) for r in args.runs], Path(args.out), Path("."), os.environ)
-        s = report["sources"]
-        print(f"Reports from {s['explorations']} exploration run(s) and {s['regressions']} regression run(s), in {args.out}/:")
-        print(f"  Index: {Path(args.out, 'index.html').as_posix()}")
-        for key, title in REPORTS.items():
-            print(f"  {title}: {Path(args.out, PAGES[key]).as_posix()}")
+        reports, _ = generate([Path(r) for r in args.runs], Path(args.out), Path("."), os.environ)
+        print(f"Index of the QA reports: {Path(args.out, 'index.html').as_posix()}")
+        for target, report in reports.items():
+            s = report["sources"]
+            print(f"{target}: {s['explorations']} exploration run(s) and {s['regressions']} regression run(s)")
+            for key, title in REPORTS.items():
+                print(f"  {title}: {Path(args.out, target, PAGES[key]).as_posix()}")
         return 0
 
     if args.command == "schedule":
@@ -272,7 +314,9 @@ def schedule_command(args: argparse.Namespace) -> int:
                 if r.kind == "explore"
                 else f"regression ({len(r.tests)} test(s))"
                 if r.tests
-                else "regression (whole pack)"
+                else f"regression ({r.target} pack)"
+                if r.target
+                else "regression (every pack)"
             )
             print(f"{s['id']:>3}  {spec.name}  [{'active' if spec.enabled else 'paused'}]")
             print(
@@ -297,7 +341,7 @@ def schedule_command(args: argparse.Namespace) -> int:
                 "seed": args.seed,
             }
         else:
-            run = {"kind": "regression", "tests": args.test}
+            run = {"kind": "regression", "tests": args.test, "target": args.pack}
         try:
             spec = parse_spec({"name": args.name, "enabled": not args.paused, "run": run, "days": parse_days(args.days), "times": args.at})
         except (ValidationError, ValueError) as err:

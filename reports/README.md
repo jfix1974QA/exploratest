@@ -1,14 +1,8 @@
-# Exploratest QA reports
+# QA reports
 
-*Generated on 19 Dec 2026 16:34 UTC. Regenerate with `uv run exploratest report`; CI regenerates them on every build of `main`. The web app shows the same reports on its Reports page.*
+Each target has its own set of four reports.
 
-> **QA verdict:** Ready: Every defect found has been fixed and verified by its regression test.
-
-| Report | What it shows | Headline |
-|---|---|---|
-| [Exploratory automation execution report](exploratory-execution-report.md) | Execution, pass/fail statistics and coverage of the AI exploratory sessions, and the regression tests each run added | 24 sessions, — passed |
-| [Regression automation execution report](regression-execution-report.md) | Execution, pass/fail statistics and coverage of the regression pack | latest pass rate —, bug coverage 6/6 |
-| [Test scripts and scenarios](test-scripts-and-scenarios.md) | The test scripts and scenarios, step by step, with expected and actual results | — regression and — exploratory scenarios |
-| [Defect and QA summary](defect-and-qa-summary.md) | Defects with severity, evidence and recommendations, and the QA summary | — defects, 0 open |
-
-Charts follow the reader's light or dark colour scheme. Every chart has its data in a table beneath it.
+| Target | 1. Exploratory execution | 2. Regression execution | 3. Test scripts & scenarios | 4. Defect & QA summary | QA verdict |
+|---|---|---|---|---|---|
+| [Demo Shop (local) · demo-shop](demo-shop/README.md) | [Open](demo-shop/exploratory-execution-report.md) | [Open](demo-shop/regression-execution-report.md) | [Open](demo-shop/test-scripts-and-scenarios.md) | [Open](demo-shop/defect-and-qa-summary.md) | Ready |
+| Shopify QA store · shopify-store | No runs yet | | | | |

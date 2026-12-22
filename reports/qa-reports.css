@@ -16,6 +16,7 @@ nav a{color:var(--s1)} nav a[aria-current]{font-weight:700;color:var(--ink)}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
 .kpi b{display:block;font-size:26px;line-height:1.2} .kpi b.word{font-size:17px;padding-top:6px} .kpi span{color:var(--ink-2);font-size:12px;display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.links li{margin:8px 0}
 .card > h2{border-top:0;margin-top:0;padding-top:0;font-size:16px}
 .head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .viz img{display:block;max-width:100%;height:auto;margin:0 0 6px}

@@ -30,6 +30,7 @@ from typing import Any
 from . import charts
 from .charts import Series
 from .config import target_label, target_names, target_of_test
+from .pack import PASSES_TO_RETIRE, PackManifest, read_manifests, retired_in
 
 _TARGET_NAMES: dict[str, str] = {}
 """Target display names for the report being built (set by build_reports)."""
@@ -298,6 +299,7 @@ def compact_regression(result: dict[str, Any], run_dir: Path | None = None) -> d
         "startedAt": result.get("startedAt") or meta.get("startedAt"),
         "finishedAt": result.get("finishedAt") or meta.get("finishedAt"),
         "summary": result.get("summary", {}),
+        "packVersions": result.get("packVersions"),
         "tests": [
             {k: t.get(k) for k in ("id", "title", "file", "fingerprint", "aroundOf", "outcome", "durationMs", "error")}
             for t in result.get("tests", [])
@@ -429,10 +431,12 @@ def build_reports(
     pack_tests: list[dict[str, Any]],
     target_areas: Mapping[str, list[str]] | None = None,
     target_names: Mapping[str, str] | None = None,
+    manifests: Mapping[str, PackManifest] | None = None,
 ) -> dict[str, Any]:
     """
     The four reports, as titled lists of blocks. catalog: charters (id, title, area); pack_tests: the regression pack now;
-    target_names: each target's display name (config.target_names), so every run and defect names its target.
+    target_names: each target's display name (config.target_names), so every run and defect names its target;
+    manifests: each target's regression pack versions.
     """
     _TARGET_NAMES.clear()
     _TARGET_NAMES.update(target_names or {})
@@ -440,6 +444,9 @@ def build_reports(
     pack = {t["fingerprint"]: t for t in pack_tests if t.get("fingerprint")}
     explorations, regressions = history["explorations"], history["regressions"]
     defects = _defects(history, charters, pack)
+    retired = retired_in((manifests or {}).values())
+    for d in defects:
+        d["retired"] = retired.get(d["fingerprint"])
     generated = datetime.now(UTC).isoformat(timespec="seconds")
     return {
         "generatedAt": generated,
@@ -447,11 +454,48 @@ def build_reports(
         "targets": all_targets(explorations + regressions),
         "reports": {
             "exploratory": _exploratory(explorations, charters, target_areas or {}),
-            "regression": _regression(regressions, defects, pack_tests),
+            "regression": _regression(regressions, defects, pack_tests, manifests or {}),
             "scenarios": _scenarios(explorations, regressions, defects, charters),
             "defects": _defect_summary(defects, explorations, regressions, charters),
         },
     }
+
+
+def history_for(history: dict[str, Any], target: str) -> dict[str, Any]:
+    """One target's part of the history: its explorations, and its tests of each regression run (a run can cover several packs)."""
+    regressions = []
+    for r in history["regressions"]:
+        tests = [t for t in r["tests"] if target_of_test(t["id"]) == target]
+        if not tests:
+            continue
+        counts = Counter(t["outcome"] for t in tests)
+        summary = {"total": len(tests), **{k: counts[k] for k in ("passed", "failed", "flaky", "skipped")}}
+        versions = {t: v for t, v in (r.get("packVersions") or {}).items() if t == target}
+        regressions.append({**r, "tests": tests, "summary": summary, "packVersions": versions})
+    return {**history, "explorations": [r for r in history["explorations"] if r["target"] == target], "regressions": regressions}
+
+
+def build_target_reports(
+    history: dict[str, Any],
+    catalog: list[dict[str, Any]],
+    pack_tests: list[dict[str, Any]],
+    target_areas: Mapping[str, list[str]],
+    target_names: Mapping[str, str],
+    manifests: Mapping[str, PackManifest],
+) -> dict[str, dict[str, Any]]:
+    """A full set of the four reports for each target that has runs, from that target's runs, tests and pack only."""
+    seen = {r["target"] for r in history["explorations"]} | {target_of_test(t["id"]) for r in history["regressions"] for t in r["tests"]}
+    out = {}
+    for target in [*(t for t in target_names if t in seen), *sorted(t for t in seen if t and t not in target_names)]:
+        out[target] = build_reports(
+            history_for(history, target),
+            catalog,
+            [t for t in pack_tests if target_of_test(t["id"]) == target],
+            {t: a for t, a in target_areas.items() if t == target},
+            target_names,
+            {t: m for t, m in manifests.items() if t == target},
+        )
+    return out
 
 
 def _exploratory(
@@ -802,7 +846,9 @@ def _slowest(sessions: list[tuple[dict[str, Any], dict[str, Any]]], n: int = 10)
     return sorted(sessions, key=lambda rs: -rs[1]["durationMs"])[:n]
 
 
-def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_tests: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _regression(
+    runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_tests: list[dict[str, Any]], manifests: Mapping[str, PackManifest]
+) -> list[dict[str, Any]]:
     labels = _labels(runs)
     s = [r["summary"] for r in runs]
     executed = sum(x.get("total", 0) for x in s)
@@ -856,7 +902,9 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
         own = [t for t in tests if not is_around(t) and bug_of(t) == d["fingerprint"]]
         near = Counter(t["outcome"] for t in tests if is_around(t) and bug_of(t) == d["fingerprint"])
         result = own[-1]["outcome"] if own else "not run"
-        if not own:
+        if d["retired"]:
+            status = f"Retired in v{d['retired']}"
+        elif not own:
             status = "Not run"
         elif result == "failed" or near["failed"]:
             status = "Not guarded: failing"
@@ -876,6 +924,9 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
     blocks: list[dict[str, Any]] = [
         _kpis(
             ("Tests in the pack", len(pack_tests), f"{len(bug_pack)} bug tests · {len(around_pack)} around them"),
+            ("Pack version", next(iter(manifests.values())).version, f"{len(next(iter(manifests.values())).versions)} version(s)")
+            if len(manifests) == 1
+            else ("Regression packs", len(manifests), " · ".join(f"{t} {m.version}" for t, m in manifests.items()) or "no versions yet"),
             ("Test executions", executed, f"{len(runs)} run(s)"),
             ("Passed", o["passed"], "latest run"),
             ("Failed", o["failed"], "latest run"),
@@ -1014,12 +1065,13 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
         ),
         _table(
             "Every regression run",
-            ["Run", "Started", "Target", "Tests", "Passed", "Failed", "Flaky", "Skipped", "Pass rate"],
+            ["Run", "Started", "Target", "Pack version", "Tests", "Passed", "Failed", "Flaky", "Skipped", "Pass rate"],
             [
                 [
                     _run_link(r["id"]),
                     _date(r["startedAt"]),
                     run_targets(r),
+                    (", ".join(v if len(p) == 1 else f"{t} {v}" for t, v in p.items()) if (p := r.get("packVersions")) else "—"),
                     x.get("total", 0),
                     x.get("passed", 0),
                     x.get("failed", 0),
@@ -1049,6 +1101,41 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
             ["Defect", "Target", "Summary", "Severity", "Bug test", "Bug test result", "Tests around it", "Status"],
             [trace(d) for d in deterministic],
             collapsed=True,
+        ),
+        _h("Regression packs by target"),
+        _table(
+            "Regression packs (results from the latest regression run)",
+            ["Target", "Version", "Defects", "Tests", "Passed", "Failed", "Skipped"],
+            [
+                [_target(t), m.version, m.versions[-1].defects, m.versions[-1].tests]
+                + [sum(1 for x in tests if target_of_test(x["id"]) == t and x["outcome"] == k) for k in ("passed", "failed", "skipped")]
+                for t, m in manifests.items()
+            ],
+        ),
+        _h("Regression pack versions"),
+        _p(
+            "Each target has its own regression pack. A new version of a pack is created when defects are added to it, and when defects are retired because they and their "
+            f"tests have passed {PASSES_TO_RETIRE} regression runs in a row. The version before each change is archived. "
+            "Retiring defects raises the first number, adding defects the second, and adding only tests around existing defects the third."
+        ),
+        _table(
+            "Versions of each regression pack (newest first)",
+            ["Target", "Version", "Created", "Change", "Defects added", "Defects retired", "Defects", "Tests", "Archive"],
+            [
+                [
+                    _target(v.target),
+                    v.version,
+                    _date(v.created_at),
+                    v.summary,
+                    ", ".join("DEF-" + x.fingerprint.removeprefix("fp-").upper() for x in v.added) or "—",
+                    ", ".join("DEF-" + x.fingerprint.removeprefix("fp-").upper() for x in v.retired) or "—",
+                    v.defects,
+                    v.tests,
+                    v.archive.split("/")[-1] if v.archive else "Current version",
+                ]
+                for m in manifests.values()
+                for v in reversed(m.versions)
+            ],
         ),
         _h("Slowest tests"),
         _chart(
@@ -1105,7 +1192,8 @@ def _regression(runs: list[dict[str, Any]], defects: list[dict[str, Any]], pack_
                     "tests/regression/found/<target>/ (one file per bug, one around it)",
                     f"{len(runs)} run(s), latest {_date(latest['startedAt']) if latest else '—'}",
                     "pytest, Playwright, allure-pytest, SQLite history",
-                    "Chromium (Playwright), desktop viewport; Demo Shop tests run its fixed version",
+                    "Chromium (Playwright), desktop viewport"
+                    + ("; Demo Shop tests run its fixed version" if any(target_of_test(t["id"]) == "demo-shop" for t in tests) else ""),
                 ]
             ],
         ),
@@ -1626,6 +1714,11 @@ def _defect_summary(
                     ["Actual result", d["detail"].split("\n\n")[0][:600]],
                     ["Regression test", {"text": d["regressionTest"], "file": d["regressionTest"]} if d["regressionTest"] else "None yet"],
                     ["Tests around it", f"{near} in the latest regression run" if near else "None run yet"],
+                    *(
+                        [["Regression pack", f"Retired in version {d['retired']}, after passing {PASSES_TO_RETIRE} runs in a row"]]
+                        if d["retired"]
+                        else []
+                    ),
                     ["Impact", IMPACT.get(d["oracle"], IMPACT["ai-judge"])],
                     ["Root cause analysis", ROOT_CAUSE.get(d["oracle"], ROOT_CAUSE["ai-judge"])],
                     ["Recommendation", RECOMMEND.get(d["oracle"], RECOMMEND["ai-judge"])],
@@ -1903,8 +1996,8 @@ def catalog_and_areas(root: Path, env: Mapping[str, str]) -> tuple[list[dict[str
     return charters, areas
 
 
-def generate(run_paths: list[Path], out: Path, root: Path, env: Mapping[str, str]) -> tuple[dict[str, Any], list[Path]]:
-    """Reads the runs (plus out/data/history.json), writes the reports to out, and returns the report and files written."""
+def generate(run_paths: list[Path], out: Path, root: Path, env: Mapping[str, str]) -> tuple[dict[str, dict[str, Any]], list[Path]]:
+    """Reads the runs (plus out/data/history.json), writes each target's reports to out/<target>, and returns them and the files written."""
     from .regression import list_regression_tests
 
     history_file = out / "data" / "history.json"
@@ -1915,16 +2008,15 @@ def generate(run_paths: list[Path], out: Path, root: Path, env: Mapping[str, str
         pack = [t.to_json() for t in list_regression_tests(root, env)]
     except Exception:  # noqa: BLE001 - reports still work without the live pack listing
         pack = []
-    report = build_reports(history, charters, pack, areas, target_names(root))
     from .harvest import regression_pack_dir
+    from .report_site import write_target_reports
 
-    written = write_markdown(report, out, regression_pack_dir(root, env))
-    from .report_site import write_site
-
+    pack_dir, names = regression_pack_dir(root, env), target_names(root)
+    reports = build_target_reports(history, charters, pack, areas, names, read_manifests(pack_dir))
     # On GitHub Pages the reports sit at qa-reports/, beside the Allure report at builds/latest/.
-    written += write_site(report, out, links={"Allure report (latest build)": "../builds/latest/index.html"})
+    written = write_target_reports(reports, out, names, pack_dir, links={"Allure report (latest build)": "../builds/latest/index.html"})
     history_file.parent.mkdir(parents=True, exist_ok=True)
     portable = {**history, "explorations": [{**r, "dir": None} for r in history["explorations"]]}
     history_file.write_text(json.dumps(portable, indent=1, ensure_ascii=False), encoding="utf-8")
     written.append(history_file)
-    return report, written
+    return reports, written

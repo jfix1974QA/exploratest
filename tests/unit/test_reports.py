@@ -9,8 +9,18 @@ from typing import Any
 import pytest
 
 from exploratest import charts
-from exploratest.report_site import PAGES, write_site
-from exploratest.reports import FILES, all_targets, build_reports, chart_blocks, describe_step, load_history, render_chart, write_markdown
+from exploratest.report_site import PAGES, write_site, write_target_reports
+from exploratest.reports import (
+    FILES,
+    all_targets,
+    build_reports,
+    build_target_reports,
+    chart_blocks,
+    describe_step,
+    load_history,
+    render_chart,
+    write_markdown,
+)
 
 CHARTERS = [
     {
@@ -243,3 +253,40 @@ def test_a_target_is_named_once_when_a_run_covers_several() -> None:
     both = {"tests": [{"id": "found/demo-shop/test_a.py"}, {"id": "found/shopify-store/test_b.py"}]}
     names = all_targets([{"target": "demo-shop"}, both, {"target": "shopify-store"}])
     assert len(names) == 2 and all(", " not in n for n in names)
+
+
+def test_each_target_has_its_own_reports(runs: Path, tmp_path: Path) -> None:
+    history = load_history([runs])
+    # a run of both packs, and an exploration of the other target
+    both = json.loads(json.dumps(history["regressions"][-1])) | {
+        "id": "both",
+        "packVersions": {"demo-shop": "1.0.0", "shopify-store": "3.0.0"},
+    }
+    other = both["tests"][0] | {
+        "id": "found/shopify-store/test_fp_0000beef.py::test_fp_0000beef",
+        "file": "found/shopify-store/test_fp_0000beef.py",
+        "fingerprint": "fp-0000beef",
+        "outcome": "failed",
+    }
+    both["tests"].append(other)
+    history["regressions"].append(both)
+    store_run = json.dumps(history["explorations"][-1]).replace("demo-shop", "shopify-store")
+    history["explorations"].append(json.loads(store_run) | {"id": "e9"})
+    names = {"demo-shop": "Demo Shop", "shopify-store": "Shopify QA store", "third": "Not run"}
+    reports = build_target_reports(history, CHARTERS, [], {}, names, {})
+    assert list(reports) == ["demo-shop", "shopify-store"]
+    assert [r["sources"] for r in reports.values()] == [{"explorations": 2, "regressions": 3}, {"explorations": 1, "regressions": 1}]
+    rows = next(b for b in reports["shopify-store"]["reports"]["regression"] if b.get("caption") == "Every regression run")["rows"]
+    assert [r[2:7] for r in rows] == [["Shopify QA store · shopify-store", "3.0.0", 1, 0, 1]]  # only its own test is counted
+    assert "demo-shop" not in json.dumps(reports["shopify-store"], default=str) and "shopify-store" not in json.dumps(
+        reports["demo-shop"], default=str
+    )
+
+    out = tmp_path / "out"
+    write_target_reports(reports, out, names, back_link="/#/new")
+    index = (out / "index.html").read_text(encoding="utf-8")
+    assert 'href="demo-shop/index.html"' in index and 'href="shopify-store/4-defect-and-qa-summary.html"' in index
+    assert "Not run" in index and not (out / "third").exists()
+    page = (out / "shopify-store" / PAGES["defects"]).read_text(encoding="utf-8")
+    assert f'href="../demo-shop/{PAGES["defects"]}"' in page and 'href="../index.html"' in page
+    assert "(shopify-store/defect-and-qa-summary.md)" in (out / "README.md").read_text(encoding="utf-8")
