@@ -71,7 +71,7 @@ Exploratest has 20 exploratory testing approaches. Each is a charter in [`catalo
 | 28 | **Bank accessibility sweep** | Does every banking page meet WCAG 2.2 AA? |
 | 29 | **Repeated payments** | Does submitting again move money twice? *(errors and totals are checked; a duplicate-payment check is planned)* |
 
-The [ParaBank exploratory test pack](parabank-exploratory-test-pack.md) sets out 114 banking tests in 12 sections, and which of them these approaches cover.
+The [ParaBank exploratory test pack](parabank-exploratory-test-pack.md) sets out 128 banking tests in 12 sections, and which of them these approaches cover.
 
 **The bank check (`bank-math`)** reads the accounts page and the messages after a transfer or payment. It reports a total that is not the sum of the accounts, a balance that is not an amount, and any transfer or payment of zero or less that was accepted. Whether a transfer larger than the balance should be refused is a rule for the AI evaluator. The agent does not choose from drop-down lists yet, so it uses the accounts each form preselects.
 

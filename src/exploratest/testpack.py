@@ -13,6 +13,7 @@ from typing import Any
 from .config import Charter
 
 _SECTION = re.compile(r"^## (\d+)\. (.+?)\n(.*?)(?=^## |^---$|\Z)", re.M | re.S)
+_MISSION = re.compile(r"^\*\*Charter:\*\* ([^:(]+?)(?: \((\w+) priority\))?: (.+)$", re.M)
 _ROW = re.compile(r"^\| ([A-Z]+-\d+) \|(.*)\|$", re.M)
 _TITLES = re.compile(r"\*([^*]+)\*")
 
@@ -65,6 +66,10 @@ def read_test_pack(root: Path | str, target: str, charters: Iterable[Charter]) -
                 "title": title,
                 "objective": _plain(said.get("Objective", "")),
                 "risks": [r.strip() for r in said.get("Risk areas", "").rstrip(".").split(";") if r.strip()],
+                "missions": [
+                    {"title": title, "priority": level or None, "mission": _plain(mission)}
+                    for title, level, mission in _MISSION.findall(body)
+                ],
                 "tests": tests,
                 "charters": list(dict.fromkeys(c for t in tests for c in t["charters"])),
             }

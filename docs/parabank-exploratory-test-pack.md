@@ -11,24 +11,24 @@
 | **Environment** | ParaBank demonstration environment |
 | **Primary objective** | Assess the functional integrity, usability, security and reliability of key retail banking journeys |
 
-**114 tests** in 12 sections. Expected results describe how a bank should behave. ParaBank is a practice site and may not meet them all: each difference is a finding to record.
+**128 tests** in 12 sections. Expected results describe how a bank should behave. ParaBank is a practice site and may not meet them all: each difference is a finding to record.
 
 ## Contents
 
 | Section | IDs | Tests |
 |---|---|---:|
 | [1. Customer Registration and Onboarding](#1-customer-registration-and-onboarding) | REG-01 to REG-08 | 8 |
-| [2. Login and Authentication](#2-login-and-authentication) | AUTH-01 to AUTH-09 | 9 |
+| [2. Login and Authentication](#2-login-and-authentication) | AUTH-01 to AUTH-12 | 12 |
 | [3. Account Overview and Account Management](#3-account-overview-and-account-management) | ACC-01 to ACC-08 | 8 |
 | [4. Open New Account](#4-open-new-account) | OPEN-01 to OPEN-08 | 8 |
 | [5. Funds Transfer](#5-funds-transfer) | TRF-01 to TRF-12 | 12 |
 | [6. Bill Payment](#6-bill-payment) | PAY-01 to PAY-11 | 11 |
 | [7. Transaction History and Search](#7-transaction-history-and-search) | TXN-01 to TXN-10 | 10 |
 | [8. Loan Applications](#8-loan-applications) | LOAN-01 to LOAN-10 | 10 |
-| [9. Customer Profile and Personal Information](#9-customer-profile-and-personal-information) | PRO-01 to PRO-09 | 9 |
-| [10. Security and Access Control](#10-security-and-access-control) | SEC-01 to SEC-09 | 9 |
+| [9. Customer Profile and Personal Information](#9-customer-profile-and-personal-information) | PRO-01 to PRO-12 | 12 |
+| [10. Security and Access Control](#10-security-and-access-control) | SEC-01 to SEC-11 | 11 |
 | [11. Usability, Accessibility and Compatibility](#11-usability-accessibility-and-compatibility) | UX-01 to UX-10 | 10 |
-| [12. Reliability, Data Integrity and Non-Functional Testing](#12-reliability-data-integrity-and-non-functional-testing) | REL-01 to REL-10 | 10 |
+| [12. Reliability, Data Integrity and Non-Functional Testing](#12-reliability-data-integrity-and-non-functional-testing) | REL-01 to REL-16 | 16 |
 
 Also: [execution template](#exploratory-testing-execution-template), [defect classification](#defect-classification), [exit criteria](#exit-criteria) and [final QA deliverables](#final-qa-deliverables).
 
@@ -77,6 +77,8 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 
 **Risk areas:** Unauthorised account access; Session management failures; Authentication bypass; Information disclosure.
 
+**Charter:** Authentication and session management (High priority): Explore login, logout, invalid credentials, repeated failed attempts, session expiry and browser back navigation to discover authentication weaknesses, session persistence or unauthorised access.
+
 | ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
 | AUTH-01 | Login with valid credentials | 1. Enter your username and password. 2. Select Log In. | The accounts overview opens for the right customer. | P1 | Functional | You |
@@ -88,6 +90,9 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 | AUTH-07 | Explore session expiry | 1. Sign in. 2. Leave the page idle for 30 minutes. 3. Try a transfer. | The session has ended, you are told why, and no money moves. | P1 | Resilience | You |
 | AUTH-08 | Use browser back and refresh after logout | 1. Open an account. 2. Log out. 3. Select Back, then refresh. | No account data can be loaded. You are asked to sign in. | P1 | Security | You |
 | AUTH-09 | Attempt access to authenticated pages without logging in | 1. Copy the address of the accounts overview. 2. Log out. 3. Paste the address. | You are asked to sign in. No balances are shown. | P1 | Security | You |
+| AUTH-10 | Log out and check the session has ended | 1. Sign in. 2. Select Log Out. 3. Type the address of the accounts overview. | The sign-in page opens. No balance or welcome name is shown until you sign in again. | P1 | Security | You |
+| AUTH-11 | Sign in as a second customer after logging out | 1. Sign in as your first customer and open an account. 2. Log out. 3. Sign in as your second customer. 4. Select Back several times. | Only the second customer's details are ever shown. | P1 | Security | You |
+| AUTH-12 | Open a signed-in address in another browser | 1. Sign in and open an account. 2. Copy the full address. 3. Paste it into a different browser. | You are asked to sign in. The address alone does not give access. | P1 | Security | You |
 
 ## 3. Account Overview and Account Management
 
@@ -208,6 +213,8 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 
 **Risk areas:** Incorrect customer records; Data loss; Unauthorised profile changes; Personal data exposure.
 
+**Charter:** Customer profile and data persistence: Explore updating customer details, navigating away, refreshing and logging back in to discover missing updates, incorrect customer information or data that fails to persist.
+
 | ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
 | PRO-01 | View customer profile | 1. Open Update Contact Info. 2. Compare it with what you registered. | Your own details are shown, and they match. | P2 | Functional | You |
@@ -219,12 +226,17 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 | PRO-07 | Explore special characters | 1. Save the name Zoë O'Brien-Smith. 2. Open the page again. | The name is kept and shown exactly as typed. | P2 | Boundary | You |
 | PRO-08 | Refresh after updating information | 1. Save a change. 2. Refresh the page. | The change is still there, and it is not sent twice. | P2 | Resilience | You |
 | PRO-09 | Logout and log back in to verify persistence | 1. Save a change. 2. Log out. 3. Sign in and open the page. | The change is still there. | P2 | Functional | You |
+| PRO-10 | Navigate away without saving | 1. Change the phone number, but do not save. 2. Open Accounts Overview. 3. Open Update Contact Info again. | The old number is shown. Nothing was saved without you choosing to. | P2 | Functional | You |
+| PRO-11 | Navigate away after saving | 1. Save a new address. 2. Visit three other pages. 3. Open Update Contact Info again. | The new address is shown in full, and nothing else has changed. | P2 | Functional | You |
+| PRO-12 | Check several changes from another browser | 1. Change the name, address and phone together and save. 2. Log out. 3. Sign in with a different browser. | Every change is there, and the welcome message shows the new name. | P2 | Functional | You |
 
 ## 10. Security and Access Control
 
 **Objective:** Explore security weaknesses and unauthorised access scenarios.
 
 **Risk areas:** Broken access control; Customer data exposure; Session vulnerabilities; Injection vulnerabilities; Unauthorised transactions.
+
+**Charter:** Account access and ownership (High priority): Explore accessing different account numbers and customer records through navigation and URL changes to discover whether customers can access accounts or information belonging to other customers.
 
 | ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
@@ -237,6 +249,8 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 | SEC-07 | Explore sensitive information displayed in pages | 1. Visit every page. 2. Look for your SSN, password and full personal details. | Only what the page needs is shown, and the SSN is never shown in full. | P1 | Security | You |
 | SEC-08 | Test input handling against common injection patterns | 1. Run ParaBank on your own computer. 2. Try a quote mark and a script tag in each form there. 3. Read the results. | Input is shown as plain text or refused. No script runs and no database error is shown. | P1 | Security | You |
 | SEC-09 | Investigate browser session persistence | 1. Sign in. 2. Close the browser and open it again. 3. Open the accounts page. | You are asked to sign in, unless you chose to stay signed in. | P2 | Security | You |
+| SEC-10 | Open another customer's transaction by its address | 1. Note the address of a transaction of your second customer. 2. Sign in as your first customer. 3. Paste the address. | Access is refused, and nothing about the transaction is shown. | P1 | Security | You |
+| SEC-11 | Check that every account list holds only your own accounts | 1. Sign in as your first customer. 2. Open the account lists on the transfer, bill payment, loan and find transactions pages. | Only your first customer's accounts are listed. Your second customer's never appear. | P1 | Security | You |
 
 ## 11. Usability, Accessibility and Compatibility
 
@@ -263,6 +277,10 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 
 **Risk areas:** Data corruption; Transaction duplication; Application instability; Performance degradation; Inconsistent financial information.
 
+**Charter:** Concurrent financial transactions (High priority): Explore performing transfers and payments from multiple browser tabs or sessions simultaneously to discover race conditions, incorrect balances, duplicate transactions or inconsistent account records.
+
+**Charter:** Transaction failure and recovery (Medium priority): Explore interrupting transactions through page refreshes, browser navigation, timeouts and unexpected server responses to discover whether transactions are partially processed, duplicated or left in inconsistent states.
+
 | ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
 | REL-01 | Refresh pages during transactions | 1. Submit a transfer, a payment and a loan request. 2. Refresh straight after each. | Each happened once or not at all, and the balances agree. | P1 | Resilience | You |
@@ -275,6 +293,12 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 | REL-08 | Explore large transaction histories | 1. Open the account with the most transactions. 2. Filter and scroll through it. | The list stays quick to use, and is complete. | P3 | Resilience | You |
 | REL-09 | Investigate unexpected server responses | 1. Use every form with valid and unusual values. 2. Note any error page. | There are no server errors, and no page shows technical details. | P1 | Resilience | Agent + you: *Bill payment inputs* |
 | REL-10 | Compare account balances across different screens | 1. Compare the overview, the account details and the form lists. | The same account shows the same balance everywhere. | P1 | Security | Agent + you: *Account balance integrity* |
+| REL-11 | Transfer and pay a bill at the same time | 1. Note the balances. 2. Prepare a transfer in one tab and a payment from the same account in another. 3. Submit both at once. | Both are recorded once, and the balance falls by exactly the two amounts together. | P1 | Resilience | You |
+| REL-12 | Send the same payment from two tabs | 1. Fill in the same payment in two tabs. 2. Submit both at once. 3. Check the history. | Each payment recorded has its own confirmation, and the balance matches the history. | P1 | Resilience | You |
+| REL-13 | Move money in both directions from two browsers | 1. Sign in as the same customer in two browsers. 2. Prepare opposite transfers between the same two accounts. 3. Submit both at once. | Each is recorded once in both accounts, and the total of all accounts is unchanged. | P1 | Resilience | You |
+| REL-14 | Go back during a payment | 1. Select Send Payment and press Back at once. 2. Select Forward. 3. Check the balance and history. | The payment happened fully or not at all, and never twice. | P2 | Resilience | You |
+| REL-15 | Retry a transfer after losing the connection | 1. Select Transfer and go offline at once in the browser's developer tools. 2. Go back online and check the history. 3. Send the transfer again only if it is missing. | The history shows clearly whether the first transfer happened, so money moves only once. | P2 | Resilience | You |
+| REL-16 | Refresh while opening an account | 1. Note the balances. 2. Select Open New Account and refresh at once. 3. Open Accounts Overview. | One account was opened with its full opening deposit, or none was and no money moved. | P2 | Resilience | You |
 
 ---
 
@@ -296,6 +320,16 @@ For each charter, capture:
 | Severity | Critical / High / Medium / Low |
 | Evidence | Screenshot, logs or recording |
 | Risk | Business and customer impact |
+
+## Coverage by Testing Category
+
+| Testing category | Charters | Approaches the agent runs | Tests |
+|---|---|---|---:|
+| Functional exploration | Customer profile and data persistence | Opening a new account; Transaction search | 36 |
+| Boundary and negative testing | Covered by the agent's approaches | Money transfer boundaries; Bill payment inputs; Loan request limits | 29 |
+| Navigation and usability | Covered by the agent's approaches | Landmark tour of the bank; Bank accessibility sweep | 13 |
+| Resilience and integration | Concurrent financial transactions; Transaction failure and recovery | Repeated payments | 24 |
+| Security and data integrity | Authentication and session management; Account access and ownership | Account balance integrity | 26 |
 
 ## Defect Classification
 

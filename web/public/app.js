@@ -467,6 +467,7 @@ function showTestPack(body, pack) {
             h('legend', {}, `${s.number}. ${s.title} (${s.tests.length} tests)`),
             s.objective ? h('p', { class: 'hint' }, h('strong', {}, 'Objective: '), s.objective) : null,
             s.risks.length ? h('p', { class: 'hint' }, h('strong', {}, 'Risk areas: '), `${s.risks.join('; ')}.`) : null,
+            s.missions.map((m) => h('p', { class: 'hint' }, h('strong', {}, `Charter: ${m.title}${m.priority ? ` (${m.priority} priority)` : ''}: `), m.mission)),
             s.tests.map(choice),
             h(
               'details',

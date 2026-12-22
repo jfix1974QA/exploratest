@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from exploratest.config import load_catalog, load_profile, plan_charters
+from exploratest.config import CATEGORIES, load_catalog, load_profile, plan_charters
 from exploratest.testpack import _steps, read_reference, read_test_pack
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,10 +45,12 @@ def test_the_bank_test_pack_is_read_in_sections_with_the_agents_approaches() -> 
     text = (ROOT / "docs" / "parabank-exploratory-test-pack.md").read_text(encoding="utf-8")
     assert [s["number"] for s in pack] == list(range(1, 13)) and all(s["objective"] and len(s["risks"]) >= 4 for s in pack)
     tests = [t for s in pack for t in s["tests"]]
-    assert len(tests) == len({t["id"] for t in tests}) == 114 and f"**{len(tests)} tests**" in text
+    assert len(tests) == len({t["id"] for t in tests}) == 128 and f"**{len(tests)} tests**" in text
     # the contents table gives each section's number of tests
     assert [int(n) for n in re.findall(r"(?m)^\| \[\d+\..*\| (\d+) \|$", text)] == [len(s["tests"]) for s in pack]
     assert all(t["steps"] and t["expected"] and t["priority"] in ("P1", "P2", "P3") for t in tests)
+    missions = {s["number"]: [m["title"] for m in s["missions"]] for s in pack if s["missions"]}
+    assert missions[12] == ["Concurrent financial transactions", "Transaction failure and recovery"] and set(missions) == {2, 9, 10, 12}
     login = next(t for t in tests if t["id"] == "AUTH-01")
     assert login["steps"] == ["Enter your username and password.", "Select Log In."] and login["charters"] == []
     negative = next(t for t in tests if t["test"] == "Attempt negative-value transfer")
@@ -64,7 +66,17 @@ def test_a_step_that_ends_in_a_number_is_not_split() -> None:
 
 
 def test_the_bank_test_pack_ends_with_its_template_and_criteria() -> None:
-    template, defects, criteria, deliverables = read_reference(ROOT, "parabank")
+    template, coverage, defects, criteria, deliverables = read_reference(ROOT, "parabank")
+    # the coverage table agrees with the tests, the approaches and the charters
+    plan = plan_charters(load_catalog(ROOT)[0], load_profile("parabank", ROOT, {}), "full")
+    pack = read_test_pack(ROOT, "parabank", plan)
+    types = [t["type"] for s in pack for t in s["tests"]]
+    assert [r[0] for r in coverage["rows"]] == list(CATEGORIES.values())
+    for (category, name), row in zip(CATEGORIES.items(), coverage["rows"], strict=True):
+        assert int(row[3]) == types.count(name.split()[0]), name
+        assert set(row[2].split("; ")) == {c.title for c in plan if c.category == category}, name
+    listed = {m for row in coverage["rows"] for m in row[1].split("; ")}
+    assert {m["title"] for s in pack for m in s["missions"]} == listed - {"Covered by the agent's approaches"}
     assert template["title"] == "Exploratory Testing Execution Template" and len(template["rows"]) == 12
     assert [r[0] for r in defects["rows"]] == ["Critical", "High", "Medium", "Low"]
     assert len(criteria["items"]) == 6 and len(deliverables["items"]) == 7

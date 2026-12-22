@@ -617,12 +617,13 @@ def test_each_target_has_an_exploratory_test_pack_section(app: RunningApp, brows
 
     page.get_by_role("navigation", name="Primary").get_by_role("link", name="Test packs").click()
     expect(page.get_by_role("radio", name=re.compile("^ParaBank demo bank"))).to_be_checked()
-    expect(page.get_by_text("114 tests in 12 sections")).to_be_visible()
+    expect(page.get_by_text("128 tests in 12 sections")).to_be_visible()
     expect(page.locator(".pack-section")).to_have_count(12)
     # laid out like the regression packs: tick boxes in groups, all ticked, for the tests that the agent can run
     transfers = page.get_by_role("group", name="5. Funds Transfer (12 tests)", exact=True)
     expect(transfers.get_by_role("checkbox")).to_have_count(6)
     expect(transfers.get_by_text("Transfer funds between two checking accounts").first).to_be_visible()  # by hand: no tick box
+    expect(page.get_by_text("Charter: Concurrent financial transactions (High priority)")).to_be_visible()
     everything = page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests the agent can run$"))
     expect(everything).to_be_checked()
     expect(page.locator("#pack-tests-count")).to_contain_text("They use 9 of the agent's approaches")
