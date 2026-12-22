@@ -14,17 +14,18 @@
 <line x1="56" x2="570" y1="66.0" y2="66.0" stroke="#303030" stroke-width="1"/>
 <text x="48" y="70.0" font-size="11" text-anchor="end" fill="#9c9c9c">8</text>
 <text x="56.0" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 1</text>
-<text x="158.8" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 2</text>
-<text x="261.6" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 3</text>
-<text x="364.4" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 4</text>
-<text x="467.2" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 5</text>
-<text x="570.0" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 6</text>
+<text x="141.7" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 2</text>
+<text x="227.3" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 3</text>
+<text x="313.0" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 4</text>
+<text x="398.7" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 5</text>
+<text x="484.3" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 6</text>
+<text x="570.0" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Run 7</text>
 <rect x="20" y="41" width="10" height="10" rx="2" fill="#338ced"/>
 <text x="35" y="50" font-size="12" fill="#9c9c9c">Found</text>
 <rect x="92" y="41" width="10" height="10" rx="2" fill="#e76624"/>
 <text x="107" y="50" font-size="12" fill="#9c9c9c">Fixed</text>
-<polyline points="56.0,211.5 158.8,187.2 261.6,114.5 364.4,114.5 467.2,114.5 570.0,114.5" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="56.0,211.5 141.7,187.2 227.3,114.5 313.0,114.5 398.7,114.5 484.3,114.5 570.0,114.5" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="570.0" cy="114.5" r="4" fill="#338ced" stroke="#191919" stroke-width="2"/>
-<polyline points="56.0,260.0 158.8,260.0 261.6,260.0 364.4,260.0 467.2,114.5 570.0,114.5" fill="none" stroke="#e76624" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="56.0,260.0 141.7,260.0 227.3,260.0 313.0,260.0 398.7,114.5 484.3,114.5 570.0,114.5" fill="none" stroke="#e76624" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="570.0" cy="114.5" r="4" fill="#e76624" stroke="#191919" stroke-width="2"/>
 </svg>

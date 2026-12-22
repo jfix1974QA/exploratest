@@ -20,7 +20,10 @@ with QA reports for every target.
 <div align="center">
 
 <!-- EXPLORATEST:BADGES:START -->
-_Live build badges appear here after the first build of `main`._
+[![CI](https://github.com/jfix1974QA/exploratest/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jfix1974QA/exploratest/actions/workflows/ci.yml)
+[![Regression](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjfix1974QA%2Fexploratest%2Fmain%2Fqa-reports%2Fbadges%2Ftests.json)](qa-reports/README.md)
+[![AI findings](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjfix1974QA%2Fexploratest%2Fmain%2Fqa-reports%2Fbadges%2Ffindings.json)](https://github.com/jfix1974QA/exploratest/actions)
+[![AI-generated tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjfix1974QA%2Fexploratest%2Fmain%2Fqa-reports%2Fbadges%2Fgenerated.json)](tests/regression)
 <!-- EXPLORATEST:BADGES:END -->
 
 </div>
@@ -243,7 +246,11 @@ Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 Updated automatically by CI after every build of `main`.
 
 <!-- EXPLORATEST:BUILDS:START -->
-_No builds of `main` recorded yet._
+| Build | Date (UTC) | Commit | Result | Tests passed | Pass rate | AI findings | Tests generated | Allure report |
+|---|---|---|---|---|---|---|---|---|
+| [#42](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557) | 2026-12-22 12:29 | `f942e48` | ✅ Passed | 0/0 | n/a | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557#artifacts) |
+
+<sub>Showing the last 1 of 1 recorded builds. Full history: [`qa/build-history.json`](qa/build-history.json).</sub>
 <!-- EXPLORATEST:BUILDS:END -->
 
 ---
@@ -271,7 +278,9 @@ Full document: **[docs/test-strategy.md](docs/test-strategy.md)**.
 ## Metrics
 
 <!-- EXPLORATEST:STATS:START -->
-_The latest build's figures appear here after the first build of `main`._
+| Build | Result | Regression tests | Pass rate | Flaky | AI charters | AI findings | Tests generated | Duration | Allure report |
+|---|---|---|---|---|---|---|---|---|---|
+| [#42](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557) | ✅ Passed | 0/0 | n/a | 0 | 4 | 3 | 3 | 0s | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557#artifacts) |
 <!-- EXPLORATEST:STATS:END -->
 
 **Reports** (for each target; start at the [index](qa-reports/README.md))
@@ -347,4 +356,5 @@ tests/
 <p align="center">Built by <a href="https://github.com/jfix1974QA">James</a> · Python · Playwright · LangGraph · OpenAI · GitHub Actions</p>
 
 <!-- EXPLORATEST:UPDATED:START -->
+<sub>Live sections last updated automatically by CI on 2026-12-22T12:29:24Z (build #42, commit `f942e48`).</sub>
 <!-- EXPLORATEST:UPDATED:END -->
