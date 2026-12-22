@@ -53,6 +53,20 @@ def rule_of(message: str) -> str:
     return re.sub(r"\d+", "n", re.sub(r"([\"'`]).*?\1", '""', first))[:120]
 
 
+# Scripts Shopify runs on every store (analytics, wallets, its login pages): the store's owner cannot change them.
+_PLATFORM_URL = re.compile(r"^https?://(?:(?:[\w-]+\.)*(?:shopifycdn\.com|shopify\.com)/|[^/]+/cdn/(?:shopifycloud|wpm)/)", re.I)
+_URL = re.compile(r"https?://[^\s'\"()]+")
+
+
+def is_platform_noise(oracle: str, detail: str) -> bool:
+    """
+    A console error that names only the hosting platform's own scripts. It is not a defect of the target, and is often
+    caused by this tool: the host guard blocks the analytics those scripts send to other hosts.
+    """
+    urls = _URL.findall(detail)
+    return oracle == "console-errors" and bool(urls) and all(_PLATFORM_URL.match(u) for u in urls)
+
+
 def _path(url: str) -> str:
     return urlsplit(url).path
 

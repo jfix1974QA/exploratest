@@ -163,9 +163,15 @@ class HeuristicDecider:
 
     def __init__(self, seed: int) -> None:
         self.random = rng(seed)
-        self.queue: list[tuple[str, Action]] = []
+        self.queue: list[tuple[str, PageElement, Action]] = []
+        """The rest of a plan: the page it is for, the element each action uses (as seen when planned), and the action."""
         self.visited_links: set[str] = set()
         self.submissions: dict[str, int] = {}
+
+    @staticmethod
+    def _plan(obs: Observation, actions: list[Action]) -> list[tuple[str, PageElement, Action]]:
+        elements = {e.ref: e for e in obs.elements}
+        return [(obs.url, elements[a.ref], a) for a in actions if isinstance(a, Click | Fill)]
 
     def _pick(self, items: list[Any]) -> Any:
         return items[math.floor(self.random() * len(items))]
@@ -186,10 +192,12 @@ class HeuristicDecider:
         if obs.status == "blocked-captcha":
             return Done(reason="CAPTCHA shown: stopping as the profile requires")
 
-        while self.queue and self.queue[0][0] != obs.url:
-            self.queue.pop(0)  # page changed: the plan is stale
         if self.queue:
-            return self.queue.pop(0)[1]
+            url, planned, action = self.queue.pop(0)
+            now = next((e for e in obs.elements if e.ref == planned.ref), None)
+            if url == obs.url and now is not None and (now.role, now.name) == (planned.role, planned.name):
+                return action
+            self.queue = []  # the page changed, or something opened over it: the plan is stale
 
         keywords = charter_keywords(charter)
 
@@ -226,7 +234,7 @@ class HeuristicDecider:
             ]
             submit = next(e for e in els if e.submits)
             follow_up.append(Click(ref=submit.ref, reason=f'submit "{submit.name or "form"}" to see if the behaviour repeats'))
-            self.queue = [(obs.url, a) for a in follow_up[1:]]
+            self.queue = self._plan(obs, follow_up[1:])
             return follow_up[0]
 
         # On a page with nothing relevant to the charter, head back to where the charter's work is.
@@ -263,7 +271,7 @@ class HeuristicDecider:
                 actions.append(Fill(ref=f.ref, value=value, reason=f'{charter.technique}: try "{value}" in "{f.name or "unnamed field"}"'))
             submit = self._pick([e for e in els if e.submits])
             actions.append(Click(ref=submit.ref, reason=f'submit "{submit.name or "form"}"'))
-            self.queue = [(obs.url, a) for a in actions[1:]]
+            self.queue = self._plan(obs, actions[1:])
             return actions[0]
 
         origin = _origin(obs.url)

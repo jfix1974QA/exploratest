@@ -111,6 +111,8 @@ def write_session_result(
         status, message = "broken", session.error or "session error"
     elif session.findings:
         status, message = "failed", f"{len(session.findings)} bug(s) found: " + "; ".join(f.title for f in session.findings)
+    elif session.status in ("stuck", "blocked-captcha"):
+        status, message = "skipped", f"Not finished ({session.status}, {len(session.steps)} steps): no result. {session.stop_reason}"
     else:
         status, message = "passed", f"No bugs found ({session.status}, {len(session.steps)} steps). {session.stop_reason}"
     full_name = f"exploration.{target}.{charter.id}"

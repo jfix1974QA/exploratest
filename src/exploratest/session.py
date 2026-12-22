@@ -19,7 +19,7 @@ import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Literal, TypedDict
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from langgraph.graph import END, START, StateGraph
 from playwright.sync_api import Browser
@@ -41,11 +41,14 @@ from .investigation import (
     unusual_behaviour,
     write_candidate,
 )
-from .models import Action, AppState, Detection, Done, Finding, Model, Observation, Step, fingerprint_of
-from .oracles import OracleContext, create_oracles
+from .models import Action, AppState, Detection, Done, Finding, Goto, Model, Observation, Step, fingerprint_of
+from .oracles import OracleContext, create_oracles, is_platform_noise
 
 SessionStatus = Literal["completed", "out-of-time", "stopped-by-agent", "stuck", "blocked-captcha", "error"]
 MAX_FAILED_IN_A_ROW = 5
+RECOVER_AFTER = 2
+"""Failed actions in a row before the page is loaded again, which clears whatever is in the way."""
+MAX_RECOVERIES = 3
 STAGES = ("analyse", "generate", "execute", "evaluate", "record")
 
 
@@ -85,6 +88,7 @@ class State(TypedDict):
     findings: list[Finding]
     steps_left: int
     failed_in_a_row: int
+    recoveries: int
     status: str  # "running" or a SessionStatus
     stop_reason: str
 
@@ -139,10 +143,16 @@ def run_session(
         obs = observe(page)
         return obs.model_copy(update={"state": read_state(page, profile.state)}) if obs.status == "ok" else obs
 
+    def off_site(url: str) -> bool:
+        return bool(urlsplit(url).hostname) and not is_allowed(url)
+
     def new_detections() -> list[Detection]:
         out = []
         for o in oracles:
             for d in o.check(ctx):
+                if off_site(page.url) or is_platform_noise(d.oracle, d.detail):
+                    note(evidence.step, "ignore", f"not the target's: {d.title} (on {urlsplit(page.url).hostname})")
+                    continue
                 if fingerprint_of(d) not in seen:
                     seen.add(fingerprint_of(d))
                     rule = profile.rule_for(d.oracle, d.rule)
@@ -198,7 +208,7 @@ def run_session(
     def analyse_node(s: State) -> dict:
         n = len(s["steps"]) + 1
         obs = s["observation"] or look()
-        if obs.status == "blocked-captcha":
+        if obs.status == "blocked-captcha" and not off_site(obs.url):  # one on another site is left alone: the next step leaves it
             return {"observation": obs, **stop("blocked-captcha", "A CAPTCHA appeared; testing never bypasses bot protection.", n)}
         risks = page_risks(obs)
         lead, leads = take_lead(s["leads"], obs)
@@ -227,6 +237,20 @@ def run_session(
     def generate_node(s: State) -> dict:
         assert s["observation"] is not None
         n = len(s["steps"]) + 1
+        url = s["observation"].url
+        start = charter.start_paths[0] if charter.start_paths else profile.start_path
+        recovery: Goto | None = None
+        if off_site(url):
+            recovery = Goto(path=start, reason=f"a link led to {urlsplit(url).hostname}, outside the target: return to it")
+        elif s["failed_in_a_row"] >= RECOVER_AFTER and s["recoveries"] < MAX_RECOVERIES:
+            here = urlsplit(url)
+            path = "/" + here.path.lstrip("/") + (f"?{here.query}" if here.query else "")
+            recovery = Goto(path=path, reason="actions are being blocked: load the page again to clear what is in the way")
+        if recovery:
+            recovery = recovery.model_copy(update={"expected": expected_for(recovery, s["observation"])})
+            note(n, "recover", f"{recovery.path}: {recovery.reason}")
+            blocked_here = 0 if off_site(url) else 1
+            return {"action": recovery, "recoveries": s["recoveries"] + blocked_here}
         action = decider.decide(
             DecideInput(
                 charter=charter,
@@ -250,7 +274,7 @@ def run_session(
     def execute_node(s: State) -> dict:
         assert s["action"] is not None and s["observation"] is not None
         evidence.step = len(s["steps"]) + 1  # network and console activity from now on belongs to this step
-        step = execute(page, s["action"], s["observation"], evidence.step)
+        step = execute(page, s["action"], s["observation"], evidence.step, profile.base_url)
         step = step.model_copy(update={"opportunity": s["opportunity"], "risks": s["risks"]})
         log(f"  {step.index}. {'✓' if step.ok else '✗'} {step.code}{'' if step.ok else f' ({step.error})'}")
         note(step.index, "execute", f"{'ok' if step.ok else 'FAILED'} {step.code}{'' if step.ok else f' ({step.error})'}")
@@ -343,6 +367,7 @@ def run_session(
             "findings": record(new_detections(), [], start.state),  # problems on the start page, before any step
             "steps_left": charter.max_steps,
             "failed_in_a_row": 0,
+            "recoveries": 0,
             "status": "running",
             "stop_reason": "",
         }

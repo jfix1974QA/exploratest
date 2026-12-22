@@ -16,6 +16,8 @@ from exploratest.reports import (
     build_reports,
     build_target_reports,
     chart_blocks,
+    compact_exploration,
+    compact_regression,
     describe_step,
     load_history,
     render_chart,
@@ -153,14 +155,14 @@ def test_reports_count_execution_coverage_and_defect_status(runs: Path) -> None:
     assert kpi("exploratory", "Approaches covered") == "2/3"
     assert kpi("exploratory", "Regression tests added") == "1"
     coverage = next(b for b in blocks["exploratory"] if b.get("name") == "exploratory-coverage")
-    assert coverage["table"]["rows"][:2] == [["Approaches (charters) run", 2, 3], ["Target areas explored", 2, 3]]
+    assert coverage["table"]["rows"][:2] == [["Approaches (charters) finished", 2, 3], ["Target areas explored", 2, 3]]
     assert kpi("regression", "Test executions") == "2"
     assert kpi("regression", "Pass rate (verified)") == "100.0%"
     assert kpi("regression", "Bug coverage") == "1/1"
     # the defect was fixed: its regression test failed, then passed
     assert kpi("defects", "Fixed and verified") == "1" and kpi("defects", "Open") == "0"
     verdict = next(b for b in blocks["defects"] if b["type"] == "verdict")
-    assert verdict["label"] == "Ready" and verdict["tone"] == "passed"
+    assert verdict["label"] == "Practice target" and "No release decision" in verdict["text"]  # two versions are tested
     gates = next(b for b in blocks["defects"] if b["type"] == "table" and b["caption"] == "Quality gates")
     assert len(gates["rows"]) == 8
     record = next(b for b in blocks["defects"] if b["type"] == "record")
@@ -304,3 +306,90 @@ def test_each_target_has_its_own_reports(runs: Path, tmp_path: Path) -> None:
     page = (out / "shopify-store" / PAGES["defects"]).read_text(encoding="utf-8")
     assert '<a href="../index.html">All targets</a>' in page and "demo-shop" not in page  # back to every target, no link to another
     assert "(shopify-store/defect-and-qa-summary.md)" in (out / "README.md").read_text(encoding="utf-8")
+
+
+STORE = "shopify-store"
+
+
+def store_report(explorations: list[dict[str, Any]], outcomes: list[tuple[str, str]], areas: list[str] | None = None) -> dict[str, Any]:
+    """Reports for the store from raw runs and (started, outcome) regression runs of its one bug."""
+    raw = json.loads(json.dumps(explorations).replace("demo-shop", STORE))
+    regs = json.loads(json.dumps([regression(f"r{i}", at, o) for i, (at, o) in enumerate(outcomes)]).replace("demo-shop", STORE))
+    history = {"explorations": [compact_exploration(r) for r in raw], "regressions": [compact_regression(r) for r in regs]}
+    return build_reports(history, CHARTERS, [], {STORE: areas or ["cart", "accessibility"]})["reports"]
+
+
+def figures(blocks: list[dict[str, Any]]) -> dict[str, str]:
+    return {i["label"]: i["value"] for b in blocks if b["type"] == "kpis" for i in b["items"]}
+
+
+def verdict_of(report: dict[str, Any]) -> dict[str, Any]:
+    return next(b for b in report["defects"] if b["type"] == "verdict")
+
+
+def fields_of(report: dict[str, Any]) -> dict[str, Any]:
+    return dict(next(b for b in report["defects"] if b["type"] == "record")["fields"])
+
+
+def test_a_session_that_did_not_finish_is_never_a_pass() -> None:
+    run = exploration("e1", "2026-12-01T10:00:00Z", bug=False)
+    run["sessions"][0] |= {"status": "stuck", "stopReason": "5 actions in a row could not be done."}
+    report = store_report([run], [])
+    kpi = figures(report["exploratory"])
+    assert (kpi["Sessions finished"], kpi["Passed"], kpi["Incomplete"], kpi["Failed"]) == ("1/2", "1", "1", "0")
+    assert kpi["Approaches covered"] == "1/2"  # of those that apply to the store: "never" needs the search area
+    assert figures(report["scenarios"])["Incomplete"] == "1"
+    assert any(b["type"] == "note" and "1 of 2 session(s) did not finish" in b["text"] for b in report["exploratory"])
+    # no defects are open, but the target is not simply "Ready"
+    assert verdict_of(report)["label"] == "Ready with risks"
+    run["sessions"][1] |= {"status": "blocked-captcha"}
+    assert verdict_of(store_report([run], []))["label"] == "Not enough evidence"
+
+
+@pytest.mark.parametrize(
+    ("outcomes", "status", "reproduced"),
+    [
+        ([], "Open (not re-tested yet)", "Not confirmed yet"),
+        ([("2026-12-02T10:00:00Z", "failed")], "Open (regression test still fails)", "in 1 of 1 run(s)"),
+        (
+            [("2026-12-02T10:00:00Z", "failed"), ("2026-12-03T10:00:00Z", "passed")],
+            "Fixed (verified by regression test)",
+            "in 1 of 2 run(s)",
+        ),
+        ([("2026-12-02T10:00:00Z", "passed")], "Open (its test has never reproduced it)", "in 0 of 1 run(s)"),
+        (
+            [("2026-11-30T09:00:00Z", "failed"), ("2026-11-30T10:00:00Z", "passed")],
+            "Open (found again after its test passed)",
+            "in 1 of 2 run(s)",
+        ),
+    ],
+)
+def test_a_defect_is_fixed_only_when_the_runs_show_it(outcomes: list[tuple[str, str]], status: str, reproduced: str) -> None:
+    report = store_report([exploration("e1", "2026-12-01T10:00:00Z", bug=True)], outcomes)
+    fields = fields_of(report)
+    assert fields["Status"] == status and reproduced in fields["Reproducibility"] and "Found in 1 of 1" in fields["Reproducibility"]
+    assert verdict_of(report)["label"] == ("Ready" if status.startswith("Fixed") else "Not ready to release")
+
+
+def test_the_advice_fits_the_evidence_and_is_not_called_an_investigation() -> None:
+    run = exploration("e1", "2026-12-01T10:00:00Z", bug=True)
+    run["findings"][0] |= {"oracle": "http-5xx", "title": "Server error 503 on GET /checkout", "steps": []}
+    fields = fields_of(store_report([run], []))
+    assert "no input entered" in fields["Possible cause"] and "not the result of an investigation" in fields["Possible cause"]
+    assert not any("boundary" in str(v) or "4xx" in str(v) for v in fields.values())
+
+
+def test_the_platforms_own_script_errors_are_observations_not_defects() -> None:
+    run = exploration("e1", "2026-12-01T10:00:00Z", bug=True)
+    run["findings"][0] |= {
+        "oracle": "console-errors",
+        "detail": "Failed to fetch at https://x.myshopify.com/cdn/wpm/b1.js:1:9 at https://shopify-assets.shopifycdn.com/a.js:2:1",
+    }
+    report = store_report([run], [("2026-12-02T10:00:00Z", "failed")])
+    assert figures(report["defects"])["Defects raised"] == "0" and figures(report["exploratory"])["Failed"] == "0"
+    assert any(
+        "1 console error(s) came only from Shopify's own scripts" in i for b in report["defects"] if b["type"] == "list" for i in b["items"]
+    )
+    # an error that involves the store's own theme script stays a defect
+    run["findings"][0]["detail"] += " at https://x.myshopify.com/cdn/shop/t/1/assets/theme.js:3:4"
+    assert figures(store_report([run], [])["defects"])["Defects raised"] == "1"

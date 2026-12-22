@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="230" viewBox="0 0 720 230" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <title id="t">Session results</title>
-<desc id="d">Every exploratory session: passed (no bug found), failed (bugs found) or stopped with an error.</desc>
+<desc id="d">Every exploratory session: passed (finished, no bug found), failed (bugs found), incomplete (stuck or blocked) or stopped with an error.</desc>
 <rect width="720" height="230" rx="8" fill="#ffffff"/>
 <text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Session results</text>
 <circle cx="130" cy="130" r="78" fill="none" stroke="#e7e7e7" stroke-width="26"/>
@@ -16,7 +16,10 @@
 <rect x="270" y="96" width="12" height="12" rx="2" fill="#dc3c3d"/>
 <text x="290" y="106" font-size="13" fill="#191919">Failed</text>
 <text x="520" y="106" font-size="13" font-weight="600" text-anchor="end" fill="#191919">8<tspan font-weight="400" fill="#666666"> (33%)</tspan></text>
-<rect x="270" y="124" width="12" height="12" rx="2" fill="#9c9c9c"/>
-<text x="290" y="134" font-size="13" fill="#191919">Error</text>
+<rect x="270" y="124" width="12" height="12" rx="2" fill="#fbb315"/>
+<text x="290" y="134" font-size="13" fill="#191919">Incomplete</text>
 <text x="520" y="134" font-size="13" font-weight="600" text-anchor="end" fill="#191919">0<tspan font-weight="400" fill="#666666"> (0%)</tspan></text>
+<rect x="270" y="152" width="12" height="12" rx="2" fill="#9c9c9c"/>
+<text x="290" y="162" font-size="13" fill="#191919">Error</text>
+<text x="520" y="162" font-size="13" font-weight="600" text-anchor="end" fill="#191919">0<tspan font-weight="400" fill="#666666"> (0%)</tspan></text>
 </svg>

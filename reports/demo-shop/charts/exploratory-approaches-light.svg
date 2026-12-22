@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="666" viewBox="0 0 720 666" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="546" viewBox="0 0 720 546" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <title id="t">Sessions run per exploratory approach</title>
 <desc id="d">How many sessions each approach in the catalogue has run; an approach with 0 has not been covered yet.</desc>
-<rect width="720" height="666" rx="8" fill="#ffffff"/>
+<rect width="720" height="546" rx="8" fill="#ffffff"/>
 <text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Sessions run per exploratory approach</text>
 <text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">1. Cart quantity boundaries</text>
 <line x1="250" x2="250" y1="52" y2="72" stroke="#c2c2c2" stroke-width="1"/>
@@ -51,32 +51,20 @@
 <line x1="250" x2="250" y1="382" y2="402" stroke="#c2c2c2" stroke-width="1"/>
 <path d="M250.0,383.0 H346.0 Q350.0,383.0 350.0,387.0 V397.0 Q350.0,401.0 346.0,401.0 H250.0 Z" fill="#257de0"/>
 <text x="358.0" y="396" font-size="12" fill="#191919">1</text>
-<text x="240" y="426" font-size="12" text-anchor="end" fill="#191919">13. Product variant switching</text>
+<text x="240" y="426" font-size="12" text-anchor="end" fill="#191919">14. Session expiry</text>
 <line x1="250" x2="250" y1="412" y2="432" stroke="#c2c2c2" stroke-width="1"/>
-<text x="258.0" y="426" font-size="12" fill="#191919">0</text>
-<text x="240" y="456" font-size="12" text-anchor="end" fill="#191919">14. Session expiry</text>
+<path d="M250.0,413.0 H346.0 Q350.0,413.0 350.0,417.0 V427.0 Q350.0,431.0 346.0,431.0 H250.0 Z" fill="#257de0"/>
+<text x="358.0" y="426" font-size="12" fill="#191919">1</text>
+<text x="240" y="456" font-size="12" text-anchor="end" fill="#191919">15. API/UI consistency</text>
 <line x1="250" x2="250" y1="442" y2="462" stroke="#c2c2c2" stroke-width="1"/>
 <path d="M250.0,443.0 H346.0 Q350.0,443.0 350.0,447.0 V457.0 Q350.0,461.0 346.0,461.0 H250.0 Z" fill="#257de0"/>
 <text x="358.0" y="456" font-size="12" fill="#191919">1</text>
-<text x="240" y="486" font-size="12" text-anchor="end" fill="#191919">15. API/UI consistency</text>
+<text x="240" y="486" font-size="12" text-anchor="end" fill="#191919">16. Error recovery</text>
 <line x1="250" x2="250" y1="472" y2="492" stroke="#c2c2c2" stroke-width="1"/>
 <path d="M250.0,473.0 H346.0 Q350.0,473.0 350.0,477.0 V487.0 Q350.0,491.0 346.0,491.0 H250.0 Z" fill="#257de0"/>
 <text x="358.0" y="486" font-size="12" fill="#191919">1</text>
-<text x="240" y="516" font-size="12" text-anchor="end" fill="#191919">16. Error recovery</text>
+<text x="240" y="516" font-size="12" text-anchor="end" fill="#191919">20. Duplicate order prevention</text>
 <line x1="250" x2="250" y1="502" y2="522" stroke="#c2c2c2" stroke-width="1"/>
 <path d="M250.0,503.0 H346.0 Q350.0,503.0 350.0,507.0 V517.0 Q350.0,521.0 346.0,521.0 H250.0 Z" fill="#257de0"/>
 <text x="358.0" y="516" font-size="12" fill="#191919">1</text>
-<text x="240" y="546" font-size="12" text-anchor="end" fill="#191919">17. Mobile usability</text>
-<line x1="250" x2="250" y1="532" y2="552" stroke="#c2c2c2" stroke-width="1"/>
-<text x="258.0" y="546" font-size="12" fill="#191919">0</text>
-<text x="240" y="576" font-size="12" text-anchor="end" fill="#191919">18. Privacy and consent</text>
-<line x1="250" x2="250" y1="562" y2="582" stroke="#c2c2c2" stroke-width="1"/>
-<text x="258.0" y="576" font-size="12" fill="#191919">0</text>
-<text x="240" y="606" font-size="12" text-anchor="end" fill="#191919">19. Search resilience</text>
-<line x1="250" x2="250" y1="592" y2="612" stroke="#c2c2c2" stroke-width="1"/>
-<text x="258.0" y="606" font-size="12" fill="#191919">0</text>
-<text x="240" y="636" font-size="12" text-anchor="end" fill="#191919">20. Duplicate order prevention</text>
-<line x1="250" x2="250" y1="622" y2="642" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,623.0 H346.0 Q350.0,623.0 350.0,627.0 V637.0 Q350.0,641.0 346.0,641.0 H250.0 Z" fill="#257de0"/>
-<text x="358.0" y="636" font-size="12" fill="#191919">1</text>
 </svg>

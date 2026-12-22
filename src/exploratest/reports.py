@@ -30,6 +30,7 @@ from typing import Any
 from . import charts
 from .charts import Series
 from .config import target_label, target_names, target_of_test
+from .oracles import is_platform_noise
 from .pack import PASSES_TO_RETIRE, PackManifest, read_manifests, retired_in
 
 _TARGET_NAMES: dict[str, str] = {}
@@ -71,6 +72,10 @@ FILES = {
     "defects": "defect-and-qa-summary.md",
 }
 HISTORY_LIMIT = 50
+PRACTICE_TARGET = "demo-shop"
+"""Explorations run on its version with planted bugs, and regression tests on its fixed version."""
+UNFINISHED = ("stuck", "blocked-captcha", "error")
+"""How a session ends when it could not go on, rather than using its budget or deciding it was done."""
 SEVERITIES = ["sev-critical", "sev-high", "sev-medium", "sev-low"]
 SEVERITY_NAME = {"sev-critical": "Critical", "sev-high": "High", "sev-medium": "Medium", "sev-low": "Low"}
 PRIORITY = {
@@ -100,6 +105,7 @@ RECOMMEND = {
     "page-errors": "Fix the script error at its source (see the stack in the details), add a guard for the missing data, and add a front-end error monitor so similar errors are reported from production.",
     "console-errors": "Find the failing call in the console message, fix it, and treat console errors as test failures in CI so they cannot return unnoticed.",
     "http-5xx": "Validate this input on the server and return a 4xx with a clear message instead of failing; add a server-side test for the boundary value that caused it, and check the server logs for the stack trace.",
+    "http-5xx-page": "Open the page again by hand and re-run the regression test. If the error returns, check the server logs for that time; if it does not, record it as intermittent and watch for it.",
     "broken-links": "Point the link at a page that exists or restore the missing page (with a redirect if it moved); add a link check to CI.",
     "accessibility": "Fix the element named in the axe rule (for example, give the input a visible label tied to it with <label for>), then re-test with a screen reader; add axe checks to component tests.",
     "cart-math": "Recalculate discounts and totals on the server whenever the cart changes, never trust a stale discount, and add unit tests for the invariants (empty cart = 0, total never negative).",
@@ -109,24 +115,27 @@ VERDICT_NAME = {"as-expected": "As expected", "unexpected": "Unexpected", "uncle
 IMPACT = {
     "page-errors": "Part of the page stops working: whatever the failing script drives (a button, a form, a price update) does nothing, and shoppers cannot tell why.",
     "console-errors": "Usually invisible to shoppers, but a sign that a request or script is failing; it hides real errors among noise and can precede broken features.",
+    "http-5xx-page": "Shoppers cannot open the page while the error lasts. One occurrence does not show whether it is lasting or a brief outage.",
     "http-5xx": "The shopper's action fails with a server error and what they entered is lost. Repeated errors suggest unvalidated input reaching the server, a reliability and security risk.",
     "broken-links": "Shoppers following the link reach a dead end and may leave; search engines lower the site's ranking for broken links.",
     "accessibility": "Shoppers using screen readers, keyboards or magnification cannot use the element, which also breaks WCAG 2.2 AA and creates legal risk (European Accessibility Act, ADA).",
     "cart-math": "Customers are charged the wrong amount (or shown a total that cannot be paid), which loses money or trust and can breach consumer-protection rules on price display.",
     "ai-judge": "Depends on the behaviour: the AI judged it would mislead a shopper or break the flow. Confirm the impact when reviewing it.",
 }
-ROOT_CAUSE = {
-    "page-errors": "A script reads data that is missing on this page (see the stack in the details): an unguarded property access or a component rendered without its data.",
-    "console-errors": "A failing request or script logs an error: see the message for the call that failed.",
-    "http-5xx": "The server does not validate this input before using it, so an unexpected value (here a boundary value) raises an exception instead of a 4xx with a message.",
-    "broken-links": "The link points at a page that does not exist: it was removed, renamed or never created, without a redirect.",
-    "accessibility": "The element was built without the accessible name, role or contrast the rule requires (see the axe rule and element in the details).",
-    "cart-math": "Totals are not recalculated from the cart's lines when it changes: a discount applied earlier stays after the lines that earned it are removed or changed.",
-    "ai-judge": "Not analysed automatically: an AI judgement needs a tester to confirm the behaviour and find its cause.",
+POSSIBLE_CAUSE = {
+    "page-errors": "Often a script reading data that is missing on this page. The stack in the details shows where to look.",
+    "console-errors": "Often a failing request or script. The message names the call that failed.",
+    "http-5xx-page": "Not known. The error came from opening the page, with no input entered, so it may be a brief outage, a limit on automated traffic or a server fault. Check whether it happens again.",
+    "http-5xx": "Often input the server does not validate. The steps show the values that were entered before the error.",
+    "broken-links": "Often a page that was removed, renamed or never created, without a redirect.",
+    "accessibility": "Often an element built without the name, role or contrast the rule requires. The details name the rule and element.",
+    "cart-math": "Often a total or discount that is not recalculated when the cart's lines change.",
 }
+NOT_INVESTIGATED = "This is a typical cause for this kind of problem, not the result of an investigation."
 ACCEPTANCE = {
     "page-errors": ["The steps to reproduce run with no uncaught script error.", "The regression test and every test around the bug pass."],
     "console-errors": ["The steps to reproduce log no console error.", "The regression test and every test around the bug pass."],
+    "http-5xx-page": ["The page opens without a 5xx error, on repeated tries.", "The regression test and every test around the bug pass."],
     "http-5xx": [
         "The input is rejected with a 4xx response and a clear message, or accepted correctly; never a 5xx.",
         "Neighbouring values (either side, zero, negative) behave the same way.",
@@ -160,6 +169,19 @@ OUT_OF_SCOPE = [
     "Bypassing CAPTCHA or bot protection: a session stops when one appears.",
     "Customer accounts and cross-browser runs: sessions run in Chromium (see the README's coverage notes).",
 ]
+
+
+def session_outcome(run: Mapping[str, Any], session: Mapping[str, Any]) -> str:
+    """failed: found a bug; passed: finished and found none; incomplete or error: could not finish, so no result."""
+    if session["status"] == "error":
+        return "error"
+    if any(f["charterId"] == session["charterId"] for f in run["findings"]):
+        return "failed"
+    return "incomplete" if session["status"] in UNFINISHED else "passed"
+
+
+def finished(session: Mapping[str, Any]) -> bool:
+    return session["status"] not in UNFINISHED
 
 
 def is_around(test: Mapping[str, Any]) -> bool:
@@ -225,6 +247,12 @@ def _compact_step(step: dict[str, Any]) -> dict[str, Any]:
         "ok": step.get("ok", True),
         "page": _path(step.get("urlBefore", "")),
     }
+
+
+def _advice_key(d: Mapping[str, Any]) -> str:
+    """Which advice fits a defect: a server error with nothing entered is not about input."""
+    entered = any(st["description"].startswith("Enter ") for st in d["steps"])
+    return "http-5xx-page" if d["oracle"] == "http-5xx" and not entered else d["oracle"]
 
 
 # ── reading runs ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -393,6 +421,7 @@ def _defects(history: dict[str, Any], catalog: Mapping[str, dict[str, Any]], pac
                     "firstSeenAt": run["startedAt"],
                     "runDir": run.get("dir"),
                     "timesSeen": 0,
+                    "runsOfTarget": sum(1 for r in history["explorations"] if r["target"] == run["target"]),
                 }
             d["timesSeen"] += 1
             d["lastSeenRun"], d["lastSeenAt"] = run["id"], run["startedAt"]
@@ -404,6 +433,8 @@ def _defects(history: dict[str, Any], catalog: Mapping[str, dict[str, Any]], pac
     for fp, d in by_fp.items():
         d["regressionResults"] = results.get(fp, [])
         latest = d["regressionResults"][-1][1] if d["regressionResults"] else None
+        found_again = latest is not None and _ts(d["lastSeenAt"]) > _ts(d["regressionResults"][-1][0])
+        ever_failed = any(outcome == "failed" for _, outcome, _ in d["regressionResults"])
         test = pack.get(fp)
         d["regressionTest"] = (
             test["file"]
@@ -412,6 +443,12 @@ def _defects(history: dict[str, Any], catalog: Mapping[str, dict[str, Any]], pac
         )
         if not d["deterministic"]:
             d["status"] = "Needs review"
+        elif latest == "passed" and d["target"] == PRACTICE_TARGET:
+            d["status"] = "Fixed (passes on the fixed version)"
+        elif latest == "passed" and found_again:
+            d["status"] = "Open (found again after its test passed)"
+        elif latest == "passed" and not ever_failed:
+            d["status"] = "Open (its test has never reproduced it)"
         elif latest == "passed":
             d["status"] = "Fixed (verified by regression test)"
         elif latest == "failed":
@@ -423,6 +460,17 @@ def _defects(history: dict[str, Any], catalog: Mapping[str, dict[str, Any]], pac
     return sorted(
         by_fp.values(), key=lambda d: (SEVERITIES.index(d["severity"]) if d["severity"] in SEVERITIES else 9, d["firstSeenAt"] or "")
     )
+
+
+def _reproducibility(d: Mapping[str, Any]) -> str:
+    """What the runs show about how often the defect appears; nothing is claimed that has not been run."""
+    results = [outcome for _, outcome, _ in d["regressionResults"] if outcome in ("passed", "failed")]
+    found = f"Found in {d['timesSeen']} of {d['runsOfTarget']} exploration run(s)."
+    if not results:
+        return f"{found} Not confirmed yet: its regression test has not run."
+    failed = results.count("failed")
+    version = " of the fixed version" if d["target"] == PRACTICE_TARGET else ""
+    return f"{found} Its regression test reproduced it in {failed} of {len(results)} run(s){version}."
 
 
 def build_reports(
@@ -442,7 +490,18 @@ def build_reports(
     _TARGET_NAMES.update(target_names or {})
     charters = {c["id"]: c for c in catalog}
     pack = {t["fingerprint"]: t for t in pack_tests if t.get("fingerprint")}
-    explorations, regressions = history["explorations"], history["regressions"]
+    # console errors from the hosting platform's own scripts are observations, not defects of the target
+    platform: dict[str, dict[str, Any]] = {}
+    explorations, regressions = [], history["regressions"]
+    for run in history["explorations"]:
+        noise = [f for f in run["findings"] if is_platform_noise(f["oracle"], f["detail"] or "")]
+        platform.update({f["fingerprint"]: f for f in noise})
+        explorations.append({**run, "findings": [f for f in run["findings"] if f not in noise]})
+    history = {**history, "explorations": explorations}
+    # only the approaches that can run on these targets count towards coverage
+    ran = {s["charterId"] for r in explorations for s in r["sessions"]}
+    areas = {a for t in {r["target"] for r in explorations} for a in (target_areas or {}).get(t, [])}
+    applicable = {cid: c for cid, c in charters.items() if not areas or c["area"] in areas or cid in ran}
     defects = _defects(history, charters, pack)
     retired = retired_in((manifests or {}).values())
     for d in defects:
@@ -453,10 +512,10 @@ def build_reports(
         "sources": {"explorations": len(explorations), "regressions": len(regressions)},
         "targets": all_targets(explorations + regressions),
         "reports": {
-            "exploratory": _exploratory(explorations, charters, target_areas or {}),
+            "exploratory": _exploratory(explorations, applicable, target_areas or {}),
             "regression": _regression(regressions, defects, pack_tests, manifests or {}),
             "scenarios": _scenarios(explorations, regressions, defects, charters),
-            "defects": _defect_summary(defects, explorations, regressions, charters),
+            "defects": _defect_summary(defects, explorations, regressions, applicable, list(platform.values())),
         },
     }
 
@@ -503,18 +562,15 @@ def _exploratory(
 ) -> list[dict[str, Any]]:
     sessions = [(r, s) for r in runs for s in r["sessions"]]
 
-    def outcome(s: dict[str, Any], run: dict[str, Any]) -> str:
-        if s["status"] == "error":
-            return "error"
-        return "failed" if any(f["charterId"] == s["charterId"] for f in run["findings"]) else "passed"
-
-    per_run = [Counter(outcome(s, r) for s in r["sessions"]) for r in runs]
-    passed, failed, errors = (sum(c[k] for c in per_run) for k in ("passed", "failed", "error"))
+    per_run = [Counter(session_outcome(r, s) for s in r["sessions"]) for r in runs]
+    passed, failed, incomplete, errors = (sum(c[k] for c in per_run) for k in ("passed", "failed", "incomplete", "error"))
+    ended = sum(1 for _, s in sessions if finished(s))
     steps = sum(s["steps"] for _, s in sessions)
     bugs = {f["fingerprint"]: f for r in runs for f in r["findings"]}
     added = [(r, t) for r in runs for t in r["regressionTests"] if t.get("status") == "created"]
     around_added = sum(t.get("around", 0) for r in runs for t in r["regressionTests"])
     ran = Counter(s["charterId"] for _, s in sessions)
+    covered = {s["charterId"] for _, s in sessions if finished(s)}
     targets = sorted({r["target"] for r in runs})
     areas_all = sorted({a for t in targets for a in target_areas.get(t, [])})
     areas_run = sorted({charters[c]["area"] for c in ran if c in charters})
@@ -532,7 +588,7 @@ def _exploratory(
     cat_steps: Counter[str] = Counter()
     for r, s in sessions:
         cat = charters.get(s["charterId"], {}).get("category", "Other")
-        cats.setdefault(cat, Counter())[outcome(s, r)] += 1
+        cats.setdefault(cat, Counter())[session_outcome(r, s)] += 1
         cat_ms[cat] += s["durationMs"]
         cat_steps[cat] += s["steps"]
     order = list(dict.fromkeys([c.get("category", "Other") for c in charters.values()] + list(cats)))
@@ -541,15 +597,17 @@ def _exploratory(
 
     blocks: list[dict[str, Any]] = [
         _kpis(
-            ("Approaches", len(charters), "in the catalogue"),
+            ("Approaches", len(charters), "that apply to the target"),
             ("Sessions executed", len(sessions), f"{len(runs)} run(s)"),
-            ("Passed", passed, "no bug found"),
+            ("Sessions finished", f"{ended}/{len(sessions)}", "not stuck, blocked or in error"),
+            ("Passed", passed, "finished, no bug found"),
             ("Failed", failed, "bugs found"),
-            ("Errors", errors, "could not finish"),
-            ("Pass rate", _pct(passed, passed + failed), "sessions that ran"),
+            ("Incomplete", incomplete, "stuck or blocked: no result"),
+            ("Errors", errors, "stopped with an error"),
+            ("Pass rate", _pct(passed, passed + failed), "sessions with a result"),
             ("Test steps", steps, f"{verdicts['unexpected']} unexpected"),
             ("Wall-clock time", _secs(total_ms), "all sessions"),
-            ("Approaches covered", f"{len(ran)}/{len(charters)}", "run at least once"),
+            ("Approaches covered", f"{len(covered)}/{len(charters)}", "finished at least once"),
             ("Bugs found", len(bugs), "unique"),
             ("Regression tests added", len(added), f"{around_added} more around the bugs"),
         ),
@@ -557,19 +615,33 @@ def _exploratory(
             "exploratory-results",
             "donut",
             "Session results",
-            "Every exploratory session: passed (no bug found), failed (bugs found) or stopped with an error.",
+            "Every exploratory session: passed (finished, no bug found), failed (bugs found), incomplete (stuck or blocked) or stopped with an error.",
             ["Result", "Sessions"],
-            [["Passed", passed], ["Failed (bugs found)", failed], ["Error", errors]],
-            parts=[Series("Passed", [passed], "good"), Series("Failed", [failed], "critical"), Series("Error", [errors], "neutral")],
+            [["Passed", passed], ["Failed (bugs found)", failed], ["Incomplete", incomplete], ["Error", errors]],
+            parts=[
+                Series("Passed", [passed], "good"),
+                Series("Failed", [failed], "critical"),
+                Series("Incomplete", [incomplete], "warning"),
+                Series("Error", [errors], "neutral"),
+            ],
             centre=_pct(passed, passed + failed),
             centre_label="pass rate",
         ),
         _p(
             "One session per charter (exploratory testing approach) in each run. A session passes when it finishes without finding a bug and "
             "fails when it finds one or more; every step is judged by comparing the actual behaviour with the expected behaviour. Pass rate is "
-            "over sessions that ran (errors excluded). Sessions run in Chromium through Playwright."
+            "over sessions with a result. A session that got stuck or was blocked before finding anything is incomplete: it shows nothing about "
+            "whether the approach would find a bug. Sessions run in Chromium through Playwright."
         ),
     ]
+    if len(sessions) > ended:
+        blocks.append(
+            _note(
+                f"{len(sessions) - ended} of {len(sessions)} session(s) did not finish. What they would have found is not known, "
+                "so a low number of bugs here is not evidence of quality.",
+                "blocked",
+            )
+        )
     if errors:
         blocks.append(
             _note(f"{errors} session(s) stopped with an error, not failed: the error is recorded and the run went on.", "blocked")
@@ -580,20 +652,21 @@ def _exploratory(
             "exploratory-categories",
             "columns",
             "Results by approach category",
-            "Stacked columns per category of approaches: sessions passed, failed (bugs found) and stopped with an error.",
-            ["Category", "Passed", "Failed", "Error"],
-            [[c, cats[c]["passed"], cats[c]["failed"], cats[c]["error"]] for c in order],
+            "Stacked columns per category of approaches: sessions passed, failed (bugs found), incomplete and stopped with an error.",
+            ["Category", "Passed", "Failed", "Incomplete", "Error"],
+            [[c, cats[c]["passed"], cats[c]["failed"], cats[c]["incomplete"], cats[c]["error"]] for c in order],
             categories=[c.split(" ")[0] for c in order],
             series=[
                 Series("Passed", [cats[c]["passed"] for c in order], "good"),
                 Series("Failed", [cats[c]["failed"] for c in order], "critical"),
+                Series("Incomplete", [cats[c]["incomplete"] for c in order], "warning"),
                 Series("Error", [cats[c]["error"] for c in order], "neutral"),
             ],
             stacked=True,
         ),
         _table(
             "Results by approach category",
-            ["Category", "Approaches", "Sessions", "Passed", "Failed", "Error", "Pass rate", "Steps", "Time"],
+            ["Category", "Approaches", "Sessions", "Passed", "Failed", "Incomplete", "Error", "Pass rate", "Steps", "Time"],
             [
                 [
                     c,
@@ -601,6 +674,7 @@ def _exploratory(
                     sum(cats[c].values()),
                     cats[c]["passed"],
                     cats[c]["failed"],
+                    cats[c]["incomplete"],
                     cats[c]["error"],
                     _pct(cats[c]["passed"], cats[c]["passed"] + cats[c]["failed"]),
                     cat_steps[c],
@@ -609,7 +683,20 @@ def _exploratory(
                 for c in order
             ]
             + (
-                [["Total", len(charters), len(sessions), passed, failed, errors, _pct(passed, passed + failed), steps, _secs(total_ms)]]
+                [
+                    [
+                        "Total",
+                        len(charters),
+                        len(sessions),
+                        passed,
+                        failed,
+                        incomplete,
+                        errors,
+                        _pct(passed, passed + failed),
+                        steps,
+                        _secs(total_ms),
+                    ]
+                ]
                 if order
                 else []
             ),
@@ -628,16 +715,17 @@ def _exploratory(
             "exploratory-sessions",
             "columns",
             "Sessions passed and failed per run",
-            "Stacked columns per exploration run: sessions that found no bug (passed), found bugs (failed) or stopped with an error.",
-            ["Run", "Run id", "Passed", "Failed", "Error"],
+            "Stacked columns per exploration run: sessions that finished and found no bug (passed), found bugs (failed), did not finish (incomplete) or stopped with an error.",
+            ["Run", "Run id", "Passed", "Failed", "Incomplete", "Error"],
             [
-                [labels[i], _run_link(r["id"]), c["passed"], c["failed"], c["error"]]
+                [labels[i], _run_link(r["id"]), c["passed"], c["failed"], c["incomplete"], c["error"]]
                 for i, (r, c) in enumerate(zip(runs, per_run, strict=True))
             ],
             categories=labels,
             series=[
                 Series("Passed", [c["passed"] for c in per_run], "good"),
                 Series("Failed (bugs found)", [c["failed"] for c in per_run], "critical"),
+                Series("Incomplete", [c["incomplete"] for c in per_run], "warning"),
                 Series("Error", [c["error"] for c in per_run], "neutral"),
             ],
             stacked=True,
@@ -681,7 +769,17 @@ def _exploratory(
         ),
         _table(
             "Every exploration run",
-            ["Run", "Started", "Target", "Depth", "Decision maker", "Sessions (passed / failed)", "Steps", "Bugs found", "Tests added"],
+            [
+                "Run",
+                "Started",
+                "Target",
+                "Depth",
+                "Decision maker",
+                "Sessions (passed / failed / incomplete)",
+                "Steps",
+                "Bugs found",
+                "Tests added",
+            ],
             [
                 [
                     _run_link(r["id"]),
@@ -689,7 +787,7 @@ def _exploratory(
                     _target(r["target"]),
                     r["mode"],
                     r["decider"],
-                    f"{c['passed']} / {c['failed']}" + (f" ({c['error']} errors)" if c["error"] else ""),
+                    f"{c['passed']} / {c['failed']} / {c['incomplete']}" + (f" ({c['error']} errors)" if c["error"] else ""),
                     sum(s["steps"] for s in r["sessions"]),
                     len(r["findings"]),
                     sum(1 for t in r["regressionTests"] if t.get("status") == "created"),
@@ -709,21 +807,21 @@ def _exploratory(
         ),
         _h("Test coverage"),
         _p(
-            f"Approaches: {len(ran)} of {len(charters)} in the catalogue have run. Areas: {len(areas_run)} of {len(areas_all) or len(areas_run)} "
+            f"Approaches: {len(covered)} of the {len(charters)} that apply to the target have finished a session. Areas: {len(areas_run)} of {len(areas_all) or len(areas_run)} "
             f"areas of the targets were explored. Pages: {len(pages)} distinct pages were visited."
         ),
         _chart(
             "exploratory-coverage",
             "meters",
             "Exploratory test coverage",
-            "Share of the catalogue's approaches and the targets' areas that the runs covered.",
+            "Share of the approaches that apply to the target (finished at least once) and the targets' areas that the runs covered.",
             ["Measure", "Covered", "Total"],
             [
-                ["Approaches (charters) run", len(ran), len(charters)],
+                ["Approaches (charters) finished", len(covered), len(charters)],
                 ["Target areas explored", len(areas_run), len(areas_all) or len(areas_run)],
             ],
             rows=[
-                ("Approaches (charters) run", len(ran), len(charters)),
+                ("Approaches (charters) finished", len(covered), len(charters)),
                 ("Target areas explored", len(areas_run), len(areas_all) or len(areas_run)),
             ],
         ),
@@ -738,7 +836,7 @@ def _exploratory(
         ),
         _table(
             "Approach traceability table",
-            ["#", "Approach", "Category", "Area", "Sessions", "Passed", "Failed", "Error", "Status"],
+            ["#", "Approach", "Category", "Area", "Sessions", "Passed", "Failed", "Incomplete", "Error", "Status"],
             [
                 [
                     c.get("number", ""),
@@ -746,10 +844,11 @@ def _exploratory(
                     c.get("category", "—"),
                     c["area"],
                     ran.get(cid, 0),
-                    sum(1 for r, s in sessions if s["charterId"] == cid and outcome(s, r) == "passed"),
-                    sum(1 for r, s in sessions if s["charterId"] == cid and outcome(s, r) == "failed"),
-                    sum(1 for r, s in sessions if s["charterId"] == cid and outcome(s, r) == "error"),
-                    "Covered" if ran.get(cid) else "Not run",
+                    sum(1 for r, s in sessions if s["charterId"] == cid and session_outcome(r, s) == "passed"),
+                    sum(1 for r, s in sessions if s["charterId"] == cid and session_outcome(r, s) == "failed"),
+                    sum(1 for r, s in sessions if s["charterId"] == cid and session_outcome(r, s) == "incomplete"),
+                    sum(1 for r, s in sessions if s["charterId"] == cid and session_outcome(r, s) == "error"),
+                    "Covered" if cid in covered else "Never finished" if ran.get(cid) else "Not run",
                 ]
                 for cid, c in charters.items()
             ],
@@ -781,7 +880,7 @@ def _exploratory(
                     ),
                 ]
                 for s in (runs[-1]["sessions"] if runs else [])
-                if outcome(s, runs[-1]) == "failed"
+                if session_outcome(runs[-1], s) == "failed"
             ],
         ),
         _h("Sessions stopped early"),
@@ -855,7 +954,8 @@ def _regression(
     rate = [100 * x.get("passed", 0) / x["total"] if x.get("total") else 0 for x in s]
     deterministic = [d for d in defects if d["deterministic"]]
     covered = [d for d in deterministic if d["regressionTest"]]
-    severity_of = {d["fingerprint"]: d["severity"] for d in defects}
+    severity_of = {t["fingerprint"]: t["severity"] for t in pack_tests if t.get("fingerprint") and t.get("severity")}
+    severity_of |= {d["fingerprint"]: d["severity"] for d in defects}
     latest = runs[-1] if runs else None
     tests = latest["tests"] if latest else []
 
@@ -1242,11 +1342,6 @@ def _scenarios(
         for s in run["sessions"]:
             latest_sessions[s["charterId"]] = (run, s)
 
-    def session_result(run: dict[str, Any], s: dict[str, Any]) -> str:
-        if s["status"] == "error":
-            return "error"
-        return "failed" if any(f["charterId"] == s["charterId"] for f in run["findings"]) else "passed"
-
     cases: list[dict[str, Any]] = []  # id, title, pack, priority, result
     for d in scripted:
         outcome = latest_result.get(d["fingerprint"], ("not run", "", None))[0]
@@ -1269,7 +1364,7 @@ def _scenarios(
                 "title": c["title"],
                 "pack": c.get("category", "Exploratory"),
                 "priority": "—",
-                "result": session_result(run, s),
+                "result": session_outcome(run, s),
                 "charter": cid,
             }
         )
@@ -1278,13 +1373,21 @@ def _scenarios(
     by_pack = {p: Counter(c["result"] for c in cases if c["pack"] == p) for p in packs}
     all_steps = [st for d in scripted for st in d["steps"]] + [st for _, s in latest_sessions.values() for st in s["stepDetail"]]
     v = Counter(st["verdict"] or "not evaluated" for st in all_steps)
-    names = {"passed": "Passed", "failed": "Failed", "error": "Error", "not run": "Not run", "skipped": "Skipped"}
+    names = {
+        "passed": "Passed",
+        "failed": "Failed",
+        "incomplete": "Incomplete",
+        "error": "Error",
+        "not run": "Not run",
+        "skipped": "Skipped",
+    }
 
     blocks: list[dict[str, Any]] = [
         _kpis(
             ("Test cases", len(cases), f"{len(scripted)} regression · {len(latest_sessions)} exploratory"),
             ("Passed", res["passed"], ""),
             ("Failed", res["failed"], ""),
+            ("Incomplete", res["incomplete"], "stuck or blocked: no result"),
             ("Errors", res["error"], ""),
             ("Not run", res["not run"], "regression tests not run yet"),
             ("Tests around bugs", sum(len(x) for x in around.values()), "inside each regression case"),
@@ -1299,6 +1402,7 @@ def _scenarios(
             parts=[
                 Series("Passed", [res["passed"]], "good"),
                 Series("Failed", [res["failed"]], "critical"),
+                Series("Incomplete", [res["incomplete"]], "warning"),
                 Series("Error", [res["error"]], "serious"),
                 Series("Not run", [res["not run"]], "neutral"),
             ],
@@ -1310,12 +1414,16 @@ def _scenarios(
             "columns",
             "Test cases by pack and result",
             "Stacked columns per pack: the regression pack, and the exploratory scenarios by category of approach.",
-            ["Pack", "Passed", "Failed", "Error", "Not run"],
-            [[p, by_pack[p]["passed"], by_pack[p]["failed"], by_pack[p]["error"], by_pack[p]["not run"]] for p in packs],
+            ["Pack", "Passed", "Failed", "Incomplete", "Error", "Not run"],
+            [
+                [p, by_pack[p]["passed"], by_pack[p]["failed"], by_pack[p]["incomplete"], by_pack[p]["error"], by_pack[p]["not run"]]
+                for p in packs
+            ],
             categories=[p.split(" ")[0] for p in packs],
             series=[
                 Series("Passed", [by_pack[p]["passed"] for p in packs], "good"),
                 Series("Failed", [by_pack[p]["failed"] for p in packs], "critical"),
+                Series("Incomplete", [by_pack[p]["incomplete"] for p in packs], "warning"),
                 Series("Error", [by_pack[p]["error"] for p in packs], "serious"),
                 Series("Not run", [by_pack[p]["not run"] for p in packs], "neutral"),
             ],
@@ -1419,7 +1527,7 @@ def _scenarios(
                     "level": 3,
                     "anchor": case["id"].lower(),
                     "title": f"{case['id']}: {c['title']}",
-                    "badges": [[names.get(case["result"], case["result"]), case["result"]]],
+                    "badges": [[names[case["result"]], "blocked" if case["result"] == "incomplete" else case["result"]]],
                     "meta": [
                         f"Target: {_target(run['target'])}",
                         f"{c.get('category', '—')} · @{c.get('area', '—')} · technique: {c.get('technique', '—')}",
@@ -1442,7 +1550,11 @@ def _scenarios(
                         f"{len(bugs)} bug(s) found: " + "; ".join(f["title"] for f in bugs)
                         if bugs
                         else (
-                            "Stopped with an error: " + s["stopReason"] if s["status"] == "error" else "No bug found: every check passed."
+                            "Stopped with an error: " + s["stopReason"]
+                            if s["status"] == "error"
+                            else "Not finished, so there is no result: " + s["stopReason"]
+                            if not finished(s)
+                            else "No bug found: every check passed."
                         )
                     ),
                 }
@@ -1457,6 +1569,7 @@ def _defect_summary(
     explorations: list[dict[str, Any]],
     regressions: list[dict[str, Any]],
     charters: Mapping[str, dict[str, Any]],
+    platform: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     open_ = [d for d in defects if d["status"].startswith("Open")]
     fixed = [d for d in defects if d["status"].startswith("Fixed")]
@@ -1466,23 +1579,41 @@ def _defect_summary(
     sev = Counter(d["severity"] for d in defects)
     by_check = Counter(CHECK_NAME.get(d["oracle"], d["oracle"]) for d in defects)
     latest_reg = regressions[-1] if regressions else None
-    reg_tests = latest_reg["tests"] if latest_reg else []
+    not_defects = {f["fingerprint"] for f in platform}
+    reg_tests = [t for t in (latest_reg["tests"] if latest_reg else []) if (around_of(t) or t.get("fingerprint")) not in not_defects]
     bug_tests = [t for t in reg_tests if not is_around(t)]
     around_tests = [t for t in reg_tests if is_around(t)]
     latest_exp = explorations[-1] if explorations else None
-    ran = {s["charterId"] for r in explorations for s in r["sessions"]}
+    ran = {s["charterId"] for r in explorations for s in r["sessions"] if finished(s)}
     never_run = [c["title"] for cid, c in charters.items() if cid not in ran]
+    total = len(latest_exp["sessions"]) if latest_exp else 0
+    ended = sum(1 for s in latest_exp["sessions"] if finished(s)) if latest_exp else 0
+    unfinished = (
+        f"Only {ended} of {total} sessions in the latest exploration finished, so more defects may be hidden." if ended < total else ""
+    )
+    practice = bool(explorations) and all(r["target"] == PRACTICE_TARGET for r in explorations)
     flaky = latest_reg["summary"].get("flaky", 0) if latest_reg else 0
 
     if not explorations:
         verdict, tone = "No evidence yet", "skipped"
         verdict_note = "Run an exploration first."
+    elif practice:
+        verdict, tone = "Practice target", "skipped"
+        verdict_note = (
+            f"No release decision. Explorations test the version with planted bugs ({len(defects)} defect(s) found) and regression tests "
+            f"run on the fixed version ({len(open_)} still open there), so together they show the tool works, not that one build is ready."
+        )
     elif open_severe:
         verdict, tone = "Not ready to release", "failed"
-        verdict_note = f"{len(open_severe)} open critical or high defect(s)."
-    elif open_ or review:
+        verdict_note = f"{len(open_severe)} open critical or high defect(s). {unfinished}".strip()
+    elif ended * 2 < total:
+        verdict, tone = "Not enough evidence", "blocked"
+        verdict_note = f"{unfinished} {len(open_)} defect(s) are open."
+    elif open_ or review or unfinished:
         verdict, tone = "Ready with risks", "blocked"
-        verdict_note = f"{len(open_)} open defect(s) of medium or low severity and {len(review)} AI-judged finding(s) to review."
+        verdict_note = (
+            f"{len(open_)} open defect(s) of medium or low severity and {len(review)} AI-judged finding(s) to review. {unfinished}".strip()
+        )
     else:
         verdict, tone = "Ready", "passed"
         verdict_note = "Every defect found has been fixed and verified by its regression test."
@@ -1505,12 +1636,12 @@ def _defect_summary(
             not any(t["outcome"] == "failed" for t in around_tests),
         ),
         ("All AI-judged findings reviewed", f"{len(review)} to review", not review),
-        ("Every exploratory approach has run", f"{len(ran & set(charters))}/{len(charters)}", not never_run),
+        ("Every approach for the target has finished a session", f"{len(ran & set(charters))}/{len(charters)}", not never_run),
         ("No flaky regression results", f"{flaky} flaky", not flaky),
         (
-            "No exploratory session stopped with an error (latest run)",
-            f"{sum(1 for s in latest_exp['sessions'] if s['status'] == 'error')} errors" if latest_exp else "Not run",
-            latest_exp is not None and not any(s["status"] == "error" for s in latest_exp["sessions"]),
+            "Every exploratory session finished (latest run)",
+            f"{ended}/{total} finished" if latest_exp else "Not run",
+            latest_exp is not None and ended == total,
         ),
     ]
     met = sum(1 for g in gates if g[2])
@@ -1525,6 +1656,7 @@ def _defect_summary(
                 fixed_at[d["fingerprint"]] = run_id
             elif outcome == "failed":
                 fixed_at.pop(d["fingerprint"], None)
+    fixed_at = {fp: run_id for fp, run_id in fixed_at.items() if any(d["fingerprint"] == fp for d in fixed)}
     seen_runs: list[str] = []
     found_line, fixed_line = [], []
     for _, _, run_id in events:
@@ -1548,7 +1680,7 @@ def _defect_summary(
         )
     if never_run:
         recs.append(
-            f"Close the coverage gap: {len(never_run)} approach(es) have never run ({', '.join(never_run[:4])}{'…' if len(never_run) > 4 else ''}). "
+            f"Close the coverage gap: {len(never_run)} approach(es) have never finished a session ({', '.join(never_run[:4])}{'…' if len(never_run) > 4 else ''}). "
             "Schedule a full-depth exploration."
         )
     if flaky:
@@ -1563,6 +1695,11 @@ def _defect_summary(
     if review:
         observations.append(
             f"{len(review)} AI-judged finding(s) are listed as defects with status Needs review: they are not confirmed until a tester agrees."
+        )
+    if platform:
+        observations.append(
+            f"{len(platform)} console error(s) came only from Shopify's own scripts (analytics, wallets and login pages). They are not counted as "
+            "defects: the store cannot change those scripts, and some errors appear because this tool blocks the analytics they send."
         )
     if latest_exp:
         early = [s for s in latest_exp["sessions"] if s["status"] not in ("completed", "error")]
@@ -1673,8 +1810,8 @@ def _defect_summary(
         _h("Defect details"),
         _p(
             "Each defect is written to a defect-report standard (IEEE 829 / ISTQB): unique ID, summary, severity and priority, status, "
-            "environment, steps to reproduce, expected and actual results, evidence, impact, root cause, recommendation and acceptance "
-            "criteria. Status comes from the defect's regression test: it is closed only when that test passes."
+            "environment, steps to reproduce, expected and actual results, evidence, impact, possible cause, recommendation and acceptance "
+            "criteria. A defect is closed only when its regression test has failed, now passes, and no later exploration has found it again."
         ),
     ]
     for d in defects:
@@ -1708,7 +1845,7 @@ def _defect_summary(
                     ["Last found", f"{_date(d['lastSeenAt'])} in run {d['lastSeenRun']} ({d['timesSeen']} run(s) in total)"],
                     [
                         "Reproducibility",
-                        "Always: an automated regression test reproduces it" if d["regressionTest"] else "Not yet automated",
+                        _reproducibility(d),
                     ],
                     ["Expected result", expected],
                     ["Actual result", d["detail"].split("\n\n")[0][:600]],
@@ -1719,10 +1856,15 @@ def _defect_summary(
                         if d["retired"]
                         else []
                     ),
-                    ["Impact", IMPACT.get(d["oracle"], IMPACT["ai-judge"])],
-                    ["Root cause analysis", ROOT_CAUSE.get(d["oracle"], ROOT_CAUSE["ai-judge"])],
-                    ["Recommendation", RECOMMEND.get(d["oracle"], RECOMMEND["ai-judge"])],
-                    ["Acceptance criteria for closure", "; ".join(ACCEPTANCE.get(d["oracle"], ACCEPTANCE["ai-judge"]))],
+                    ["Impact", IMPACT.get(_advice_key(d), IMPACT["ai-judge"])],
+                    [
+                        "Possible cause",
+                        f"{POSSIBLE_CAUSE[_advice_key(d)]} {NOT_INVESTIGATED}"
+                        if d["oracle"] in POSSIBLE_CAUSE
+                        else "Not analysed: an AI judgement needs a tester to confirm the behaviour and find its cause.",
+                    ],
+                    ["Recommendation", RECOMMEND.get(_advice_key(d), RECOMMEND["ai-judge"])],
+                    ["Acceptance criteria for closure", "; ".join(ACCEPTANCE.get(_advice_key(d), ACCEPTANCE["ai-judge"]))],
                 ],
                 "preconditions": f"Start on {_path(d['steps'][0]['page'] if d['steps'] else d['url'])} of {d['target']}, signed in to the storefront if it needs a password.",
                 "steps": {
@@ -1732,7 +1874,7 @@ def _defect_summary(
                 },
                 "detail": d["detail"][:3000],
                 "detailLabel": f"{CHECK_NAME.get(d['oracle'], d['oracle'])} output",
-                "acceptance": ACCEPTANCE.get(d["oracle"], ACCEPTANCE["ai-judge"]),
+                "acceptance": ACCEPTANCE.get(_advice_key(d), ACCEPTANCE["ai-judge"]),
                 "evidence": {
                     "fingerprint": d["fingerprint"],
                     "run": d["firstSeenRun"],

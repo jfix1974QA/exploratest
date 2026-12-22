@@ -42,14 +42,14 @@ SUMMARY = {
     "exploratory": "AI exploratory sessions: execution, pass/fail statistics by approach category, coverage of the approaches, and the regression tests each run added.",
     "regression": "The regression pack: execution, pass/fail statistics for bug tests and the tests around each bug, by severity, defect traceability.",
     "scenarios": "Every test case, with its steps, expected results, the steps executed in the latest run and the actual results.",
-    "defects": "Defects with severity, evidence, impact, root cause and recommendations; quality gates and the release verdict.",
+    "defects": "Defects with severity, evidence, impact, possible cause and recommendations; quality gates and the release verdict.",
 }
 STATUS_COLUMNS = {"Result", "Status", "Latest result", "Bug test result"}
 LONG_FIELDS = {
     "Expected result",
     "Actual result",
     "Impact",
-    "Root cause analysis",
+    "Possible cause",
     "Recommendation",
     "Acceptance criteria for closure",
     "Mission",
@@ -286,7 +286,7 @@ class _Page:
                 out.append(self.evidence(b["evidence"], b["title"]))
             if b.get("detail"):
                 out.append(f'<p class="muted">{escape(b.get("detailLabel", "Details"))}</p><pre>{escape(b["detail"])}</pre>')
-            for k in ("Impact", "Root cause analysis", "Recommendation"):
+            for k in ("Impact", "Possible cause", "Recommendation"):
                 if k in fields:
                     out.append(f"<p><b>{escape(k)}:</b> {self.cell(fields[k])}</p>")
             if b.get("acceptance"):
@@ -395,6 +395,7 @@ def _tiles(report: dict[str, Any]) -> str:
     verdict = next((b for b in report["reports"]["defects"] if b["type"] == "verdict"), {"label": "—", "tone": ""})
     tiles = [
         ("Exploratory sessions", _kpi(report, "exploratory", "Sessions executed"), ""),
+        ("Sessions finished", _kpi(report, "exploratory", "Sessions finished"), ""),
         ("Sessions finding bugs", _kpi(report, "exploratory", "Failed"), "failed"),
         ("Regression tests", _kpi(report, "regression", "Tests in the pack"), ""),
         ("Passed (latest regression run)", _kpi(report, "regression", "Passed"), "passed"),

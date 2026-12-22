@@ -16,10 +16,13 @@
 <rect x="270" y="96" width="12" height="12" rx="2" fill="#dc3c3d"/>
 <text x="290" y="106" font-size="13" fill="#efefef">Failed</text>
 <text x="520" y="106" font-size="13" font-weight="600" text-anchor="end" fill="#efefef">2<tspan font-weight="400" fill="#9c9c9c"> (9%)</tspan></text>
-<rect x="270" y="124" width="12" height="12" rx="2" fill="#f18a59"/>
-<text x="290" y="134" font-size="13" fill="#efefef">Error</text>
+<rect x="270" y="124" width="12" height="12" rx="2" fill="#fbb315"/>
+<text x="290" y="134" font-size="13" fill="#efefef">Incomplete</text>
 <text x="520" y="134" font-size="13" font-weight="600" text-anchor="end" fill="#efefef">0<tspan font-weight="400" fill="#9c9c9c"> (0%)</tspan></text>
-<rect x="270" y="152" width="12" height="12" rx="2" fill="#9c9c9c"/>
-<text x="290" y="162" font-size="13" fill="#efefef">Not run</text>
+<rect x="270" y="152" width="12" height="12" rx="2" fill="#f18a59"/>
+<text x="290" y="162" font-size="13" fill="#efefef">Error</text>
 <text x="520" y="162" font-size="13" font-weight="600" text-anchor="end" fill="#efefef">0<tspan font-weight="400" fill="#9c9c9c"> (0%)</tspan></text>
+<rect x="270" y="180" width="12" height="12" rx="2" fill="#9c9c9c"/>
+<text x="290" y="190" font-size="13" fill="#efefef">Not run</text>
+<text x="520" y="190" font-size="13" font-weight="600" text-anchor="end" fill="#efefef">0<tspan font-weight="400" fill="#9c9c9c"> (0%)</tspan></text>
 </svg>

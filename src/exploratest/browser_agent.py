@@ -25,7 +25,26 @@ LOAD_TIMEOUT = 15_000
 _OBSERVE_JS = r"""
 () => {
   const forms = Array.from(document.forms);
-  const nodes = Array.from(document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea'));
+  document.querySelectorAll('[data-xt-ref]').forEach((el) => el.removeAttribute('data-xt-ref')); // from an earlier look at this page
+  let nodes = Array.from(document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea'));
+  // An open dialog (a cart drawer, a consent box) can cover the page. Then only what is inside it can be used.
+  const inView = (el) => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && x >= 0 && y >= 0 && x < innerWidth && y < innerHeight ? [x, y] : null;
+  };
+  const covered = (el) => {
+    const hit = document.elementFromPoint(...inView(el));
+    return !!hit && !el.contains(hit) && !hit.contains(el) && !Array.from(el.labels ?? []).some((l) => l.contains(hit));
+  };
+  const dialogs = Array.from(document.querySelectorAll('dialog[open], [role=dialog], [role=alertdialog], [aria-modal=true]')).filter(inView);
+  for (const dialog of dialogs.reverse()) {
+    const outside = nodes.filter((el) => !dialog.contains(el) && inView(el));
+    if (outside.length && outside.filter(covered).length > outside.length / 2) {
+      nodes = nodes.filter((el) => dialog.contains(el));
+      break;
+    }
+  }
   const out = [];
   const text = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
   const cssEscape = (s) => (window.CSS && CSS.escape ? CSS.escape(s) : s.replace(/[^\w-]/g, '\\$&'));
@@ -33,6 +52,7 @@ _OBSERVE_JS = r"""
     const rect = el.getBoundingClientRect();
     const style = getComputedStyle(el);
     if (rect.width === 0 || rect.height === 0 || style.visibility === 'hidden' || style.display === 'none') continue;
+    if (el.checkVisibility && !el.checkVisibility()) continue; // inside something closed, such as a <details> search panel
     if (el.disabled) continue;
     const tag = el.tagName.toLowerCase();
     const type = tag === 'input' ? (el.type || 'text').toLowerCase() : null;
@@ -96,7 +116,10 @@ _OBSERVE_JS = r"""
 """
 
 _VISIBLE_CHALLENGES_JS = (
-    "frames => frames.filter(f => { const r = f.getBoundingClientRect(); return r.width > 30 && r.height > 30; }).length"
+    "frames => frames.filter(f => { const r = f.getBoundingClientRect();"
+    # hCaptcha parks a hidden challenge frame far above any page with a form: nobody has been challenged until it is shown
+    " return r.width > 30 && r.height > 30 && r.bottom + scrollY > 0 && r.right + scrollX > 0"
+    " && f.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }).length"
 )
 
 
@@ -170,7 +193,8 @@ def code_for(action: Action, obs: Observation) -> str:
     raise ValueError(f"unknown action {action!r}")
 
 
-def execute(page: Page, action: Action, obs: Observation, index: int) -> Step:
+def execute(page: Page, action: Action, obs: Observation, index: int, base_url: str | None = None) -> Step:
+    """Carries out an action. A goto path is on the target's site (base_url), even if a link has led somewhere else."""
     url_before = page.url
     step = Step(index=index, action=action, code=code_for(action, obs), url_before=url_before, url_after=url_before)
     try:
@@ -186,7 +210,7 @@ def execute(page: Page, action: Action, obs: Observation, index: int) -> Step:
             case Goto(path=path):
                 if not path.startswith("/") or path.startswith("//"):
                     raise ValueError(f'goto only accepts same-site paths, got "{path}"')
-                page.goto(urljoin(page.url, path), timeout=LOAD_TIMEOUT)
+                page.goto(urljoin(base_url or page.url, path), timeout=LOAD_TIMEOUT)
             case Back():
                 page.go_back(timeout=LOAD_TIMEOUT)
             case Done():

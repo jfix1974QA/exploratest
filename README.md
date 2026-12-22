@@ -201,14 +201,17 @@ Four QA reports **for each target**, as web pages with an index: **[jfix1974qa.g
 | **1. Exploratory automation execution report** | Execution of the AI exploratory sessions: figures, a donut of session results and pass rate, results by approach category (table and charts, with time), results per run, step results (actual against expected), bugs by severity, coverage of the approaches and areas with an approach traceability table, the slowest sessions, failed sessions, sessions stopped early, the regression tests each run added (and the tests around each bug), and the environment |
 | **2. Regression automation execution report** | Execution of the regression pack: figures, a donut of the latest run, results by test type (bug tests and the tests around each bug) and by severity, results and pass rate per run, coverage by check with a defect traceability table (bug test result and the tests around it), the slowest, failed and skipped tests, each test's history, and the environment |
 | **3. Test scripts and scenarios** | Every test case: a folded index, then a card for each regression script and each exploratory scenario (grouped by approach category), with its result badge, test steps, expected result, the steps executed in this run (Playwright code and actual result), the actual result, and for a regression script the tests around its bug |
-| **4. Defect and QA summary** | The QA verdict and 8 quality gates (met or not met), defects by severity (with what each severity means), by area and by check, found and fixed over time, the defect register, then a card for every defect: severity and status badges, priority, type, area, environment, preconditions, steps to reproduce, expected and actual, screenshot evidence, the check's output, impact, root cause analysis, recommendation and acceptance criteria for closure. Ends with observations that are not defects, recommendations and scope |
+| **4. Defect and QA summary** | The QA verdict and 8 quality gates (met or not met), defects by severity (with what each severity means), by area and by check, found and fixed over time, the defect register, then a card for every defect: severity and status badges, priority, type, area, environment, preconditions, steps to reproduce, expected and actual, screenshot evidence, the check's output, impact, possible cause, recommendation and acceptance criteria for closure. Ends with observations that are not defects, recommendations and scope |
 
 **Separate for each target.** The Demo Shop and the Shopify store each have their own set of the four reports, in `reports/<target>/`, built only from that target's runs, tests, defects and [regression pack](#pack-versions-and-retired-defects). A regression run that covered both packs is divided between them. Choose the target at the top of the index to see its figures and reports. *All targets* on every report page goes back there.
 
 **How the numbers are worked out:**
-- **Exploratory sessions.** A session *passes* when it finds no bug and *fails* when it finds one.
-- **Regression tests.** A test *fails* while its bug is present. A defect counts as **fixed** only when its regression test passes. Tests around a bug are reported beside it but never decide whether the bug is fixed.
-- **Pass rates** are over tests and sessions that ran: skipped tests and sessions that stopped with an error are shown, not counted as failures.
+- **Exploratory sessions.** A session *passes* only when it finishes and finds no bug, and *fails* when it finds one. A session that got stuck or met a CAPTCHA before finding anything is *incomplete*: it says nothing about the approach, and the approach is not counted as covered.
+- **Regression tests.** A test *fails* while its bug is present. A defect counts as **fixed** only when its test has failed, now passes, and no later exploration has found the bug again. A test that has never failed has not shown it can catch the bug, so that defect stays open. Tests around a bug are reported beside it but never decide whether the bug is fixed.
+- **Pass rates** are over tests and sessions with a result: skipped tests, and sessions that were incomplete or stopped with an error, are shown but not counted.
+- **QA verdict.** When fewer than half of the latest run's sessions finished and no serious defect is open, the verdict is *Not enough evidence*. The Demo Shop is a *practice target* and gets no release verdict: explorations test its version with planted bugs, and regression tests its fixed version.
+- **Possible causes** are typical for the kind of check that found the bug, and say so. Nothing is presented as an investigated root cause.
+- **Shopify's own scripts.** Console errors that come only from the platform's analytics, wallet and login scripts are observations, not defects. The store cannot change them, and this tool causes some of them by blocking the analytics they send.
 - **AI-judged findings.** These are listed as *needs review* until a tester confirms them.
 
 **Charts:**
@@ -292,7 +295,7 @@ business_rules:
 | `completed` | Step budget used (`steps_per_charter` in the target profile) |
 | `out-of-time` | Time budget used (`minutes_per_charter`) |
 | `stopped-by-agent` | The AI decided the charter was covered |
-| `stuck` | 5 actions in a row could not be done |
+| `stuck` | 5 actions in a row could not be done, after loading the page again up to 3 times to clear what was in the way |
 | `blocked-captcha` | A CAPTCHA appeared: testing never bypasses bot protection |
 | `error` | The session failed; the run goes on with the next charter |
 
