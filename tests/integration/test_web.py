@@ -1,0 +1,653 @@
+"""The web app: API safety, WCAG 2.2 AA accessibility, keyboard use, and the regression pack in the browser."""
+
+import json
+import re
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Iterator
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from playwright.sync_api import Browser, Page, expect, sync_playwright
+
+from exploratest.oracles import run_axe
+from exploratest.web.server import RunningApp, start_web_app
+
+ROOT = Path(__file__).resolve().parents[2]
+SCREENSHOTS = ROOT / "docs" / "screenshots"
+RUN_URL = re.compile(r"#/runs/\d{8}-\d{6}-[0-9a-f]{4}$")
+
+pytestmark = pytest.mark.slow
+
+
+@pytest.fixture(scope="module")
+def app(tmp_path_factory: pytest.TempPathFactory) -> Iterator[RunningApp]:
+    base = tmp_path_factory.mktemp("web")
+    # Bugs found during these tests become regression tests in a scratch pack and history, never in the repository.
+    env = {"DEMO_SHOP_BUGS": "on", "EXPLORATEST_REGRESSION_DIR": str(base / "pack"), "EXPLORATEST_DB": str(base / "history.db")}
+    running = start_web_app(port=0, root=ROOT, runs_dir=base / "runs", env=env)
+    yield running
+    running.close()
+
+
+@pytest.fixture(scope="module")
+def browser() -> Iterator[Browser]:
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        yield b
+        b.close()
+
+
+@pytest.fixture(scope="module")
+def state() -> SimpleNamespace:
+    return SimpleNamespace(finished_run_id="")
+
+
+def wait_for_idle(app: RunningApp, seconds: int = 180) -> None:
+    deadline = time.time() + seconds
+    while not app.is_idle() and time.time() < deadline:
+        time.sleep(0.2)
+    assert app.is_idle()
+
+
+def request(app: RunningApp, path: str, body: Any = None, headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], Any]:
+    data = json.dumps(body).encode() if body is not None else None
+    hdrs = {"content-type": "application/json"} if headers is None else headers
+    req = urllib.request.Request(app.url + path, data=data, headers=hdrs if data else {}, method="POST" if data else "GET")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as res:  # noqa: S310 - local test server
+            raw, status, h = res.read(), res.status, dict(res.headers)
+    except urllib.error.HTTPError as err:
+        raw, status, h = err.read(), err.code, dict(err.headers)
+    try:
+        return status, {k.lower(): v for k, v in h.items()}, json.loads(raw)
+    except ValueError:
+        return status, {k.lower(): v for k, v in h.items()}, raw
+
+
+def expect_accessible(page: Page, label: str) -> None:
+    """Every WCAG 2.2 AA violation found by axe fails the test, with a readable list."""
+    violations = run_axe(page)
+    assert [f"{label}: {v['id']} ({v['impact']}) {', '.join(' '.join(n['target']) for n in v['nodes'])}" for v in violations] == []
+
+
+# ---------- API ----------
+
+
+def test_serves_the_app_with_strict_security_headers(app: RunningApp) -> None:
+    status, headers, _ = request(app, "/")
+    assert status == 200
+    assert "script-src 'self'" in headers["content-security-policy"] and "frame-ancestors 'none'" in headers["content-security-policy"]
+    assert headers["x-content-type-options"] == "nosniff"
+
+
+def test_lists_targets_and_flags_missing_secrets_without_revealing_any(app: RunningApp) -> None:
+    _, _, targets = request(app, "/api/targets")
+    assert {"demo-shop", "shopify-store"} <= {t["id"] for t in targets}
+    assert next(t for t in targets if t["id"] == "shopify-store")["needsSecret"] == "SHOPIFY_STOREFRONT_PASSWORD"
+
+
+def test_rejects_cross_site_and_non_json_requests_to_start_runs(app: RunningApp) -> None:
+    body = {"target": "demo-shop", "mode": "short"}
+    assert request(app, "/api/runs", body, {"content-type": "text/plain"})[0] == 403
+    assert request(app, "/api/runs", body, {"content-type": "application/json", "origin": "https://evil.test"})[0] == 403
+
+
+def test_validates_the_request_body_and_the_target(app: RunningApp) -> None:
+    assert request(app, "/api/runs", {"target": "demo-shop", "mode": "huge"})[0] == 400
+    assert request(app, "/api/runs", {"target": "../etc", "mode": "short"})[0] == 400
+    assert request(app, "/api/runs", {"target": "nope", "mode": "short"})[0] == 400
+
+
+def test_regression_pack_starts_empty_and_only_runs_tests_in_it(app: RunningApp) -> None:
+    # before any exploration the pack is empty: it only ever holds tests for bugs that were found
+    assert request(app, "/api/regression")[2] == []
+    assert request(app, "/api/runs", {"kind": "regression", "tests": []})[0] == 400
+    assert request(app, "/api/runs", {"kind": "regression", "tests": ["../../evil.py::test_x"]})[0] == 400
+    assert request(app, "/api/runs", {"kind": "regression", "tests": ["--alluredir=/tmp"]})[0] == 400
+    status, _, body = request(app, "/api/runs", {"kind": "regression", "tests": ["found/demo-shop/test_fp_00000000.py::test_fp_00000000"]})
+    assert status == 400 and "Not in the regression pack" in body["error"]
+
+
+def test_runs_one_exploration_at_a_time_and_serves_its_evidence_safely(app: RunningApp, state: SimpleNamespace) -> None:
+    status, _, meta = request(
+        app, "/api/runs", {"target": "demo-shop", "mode": "short", "charters": ["landmark-navigation"], "decider": "heuristic", "seed": 3}
+    )
+    assert status == 202
+    assert request(app, "/api/runs", {"target": "demo-shop", "mode": "short"})[0] == 409
+    wait_for_idle(app)
+
+    _, _, run = request(app, f"/api/runs/{meta['id']}")
+    assert run["meta"]["status"] == "completed", run["meta"]
+    broken = next(f for f in run["result"]["findings"] if f["oracle"] == "broken-links")
+    status, headers, _ = request(app, f"/api/runs/{meta['id']}/files/{broken['screenshot']}")
+    assert status == 200 and headers["content-type"] == "image/png"
+    status, headers, body = request(app, f"/api/runs/{meta['id']}/files/{broken['candidate']}")
+    assert status == 200 and headers["content-type"].startswith("text/markdown")
+    assert "## Steps to reproduce" in body.decode() and "Every link leads to a page that exists." in body.decode()
+    for bad in ["..%2F..%2Fpyproject.toml", "..%5C..%5Cpyproject.toml", "meta.json%00.png", "log.txt"]:
+        assert request(app, f"/api/runs/{meta['id']}/files/{bad}")[0] == 404, bad
+    assert request(app, "/api/runs/..%2F..%2Fetc")[0] == 404
+    state.finished_run_id = meta["id"]
+
+
+# ---------- accessibility and keyboard ----------
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_has_no_axe_violations_on_any_view(app: RunningApp, browser: Browser, state: SimpleNamespace, scheme: str) -> None:
+    assert state.finished_run_id
+    context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
+    page = context.new_page()
+    shots = scheme == "light"
+    SCREENSHOTS.mkdir(parents=True, exist_ok=True)
+
+    page.goto(f"{app.url}/#/new")
+    page.get_by_role("checkbox", name=re.compile("Landmark tour")).wait_for()
+    expect_accessible(page, "new run")
+    page.get_by_text("Advanced options").click()
+    expect_accessible(page, "new run (advanced open)")
+    if shots:
+        page.screenshot(path=SCREENSHOTS / "web-new-run.png", full_page=True)
+
+    page.goto(f"{app.url}/#/regression")
+    page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests$")).wait_for()
+    expect_accessible(page, "regression pack")
+    if shots:
+        page.screenshot(path=SCREENSHOTS / "web-regression.png", full_page=True)
+
+    page.goto(f"{app.url}/#/runs")
+    page.get_by_role("table").wait_for()
+    expect_accessible(page, "runs list")
+
+    page.goto(f"{app.url}/#/runs/{state.finished_run_id}")
+    page.get_by_role("heading", name=re.compile(r"^Findings \(\d+\)$")).wait_for()
+    expect_accessible(page, "run detail")
+    page.locator("details.finding summary").first.click()
+    expect_accessible(page, "run detail (finding open)")
+    if shots:
+        page.screenshot(path=SCREENSHOTS / "web-run.png", full_page=True)
+
+    # reflow at 320 CSS px (WCAG 1.4.10): no horizontal scrolling of the page itself
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
+    context.close()
+
+
+def test_can_be_used_with_the_keyboard_alone(app: RunningApp, browser: Browser) -> None:
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/new")
+    charter = page.get_by_role("checkbox", name=re.compile("Landmark tour"))
+    charter.wait_for()
+    assert page.evaluate("() => document.activeElement.tagName") == "BODY"  # first load must not steal focus
+
+    page.keyboard.press("Tab")
+    assert page.evaluate("() => document.activeElement.textContent") == "Skip to main content"
+    page.keyboard.press("Enter")
+    assert page.evaluate("() => document.activeElement.id") == "main"
+
+    for _ in range(40):
+        if charter.evaluate("el => el === document.activeElement"):
+            break
+        page.keyboard.press("Tab")
+    page.keyboard.press("Space")
+    assert charter.is_checked()
+    page.get_by_text("Advanced options").focus()
+    page.keyboard.press("Enter")
+    page.get_by_label("Decision maker").select_option("heuristic")
+    page.get_by_role("button", name="Start run").focus()
+    page.keyboard.press("Enter")
+
+    page.wait_for_url(RUN_URL)
+    expect(page.locator("h1")).to_be_focused()  # in-app navigation moves focus to the new heading
+    page.locator("#run-status").get_by_text("Completed").wait_for(timeout=120_000)  # live update when the run ends
+    assert page.get_by_role("table", name=re.compile("Problems found")).is_visible()
+    assert page.get_by_role("row", name=re.compile("Broken link")).count() > 0
+    wait_for_idle(app)
+    page.close()
+
+
+def test_error_summary_leads_to_the_invalid_field(app: RunningApp, browser: Browser) -> None:
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/new")
+    page.get_by_role("checkbox", name=re.compile("Landmark tour")).wait_for()
+    page.get_by_text("Advanced options").click()
+    page.get_by_label("Seed").fill("-1")
+    page.get_by_role("button", name="Start run").click()
+    summary = page.get_by_role("alert")
+    expect(summary).to_be_focused()
+    assert page.get_by_label("Seed").get_attribute("aria-invalid") == "true"
+    summary.get_by_role("link", name=re.compile("Seed must be a whole number")).click()
+    assert page.evaluate("() => document.activeElement.id") == "seed"
+    page.close()
+
+
+def test_selects_all_approaches_and_shows_a_mixed_state(app: RunningApp, browser: Browser) -> None:
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/new")
+    all_box = page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ approaches$"))
+    all_box.wait_for()
+    charters = page.locator('input[name="charter"]')
+    n = charters.count()
+    assert n == 16  # every approach the Demo Shop supports
+    # grouped by category and numbered from 1 in the order shown
+    titles = page.locator("fieldset.category .choice .title")
+    expect(titles.first).to_have_text("1. Discount code lifecycle")
+    expect(titles.last).to_have_text(f"{n}. Duplicate order prevention")
+    groups = page.locator("fieldset.category > legend")
+    expect(groups).to_have_text(
+        [
+            "Functional exploration",
+            "Boundary and negative testing",
+            "Navigation and usability",
+            "Resilience and integration",
+            "Security and data integrity",
+        ]
+    )
+    expect(page.locator("#charters-count")).to_contain_text("None ticked")
+    all_box.check()
+    assert all(charters.nth(i).is_checked() for i in range(n))
+    assert page.locator("#charters-count").text_content() == f"{n} of {n} ticked. All {n} run, up to 20 steps each."
+    assert page.get_by_role("checkbox", name=re.compile(r"^1\. ")).count() == 1  # approaches are numbered
+    charters.first.uncheck()
+    assert all_box.evaluate("el => el.indeterminate") and not all_box.is_checked()
+    all_box.check()  # a mixed box ticks everything
+    assert charters.first.is_checked()
+    all_box.uncheck()
+    assert not any(charters.nth(i).is_checked() for i in range(n))
+    page.close()
+
+
+# ---------- regression pack ----------
+
+
+def test_each_bug_found_has_a_test_linked_from_its_run(app: RunningApp, browser: Browser, state: SimpleNamespace) -> None:
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/runs/{state.finished_run_id}")
+    page.get_by_role("heading", name=re.compile(r"^Findings \(\d+\)$")).wait_for()
+    assert int(page.locator("#tests-added").text_content() or "0") > 0
+    broken = page.locator("details.finding", has_text="Broken link").first
+    broken.locator("summary").click()
+    expect(broken.get_by_text(re.compile("added to the pack by this run|already in the pack"))).to_have_count(1)
+    expect(broken.locator("code", has_text=re.compile(r"^found/demo-shop/test_fp_[0-9a-f]{8}\.py$"))).to_have_count(1)
+    page.close()
+
+
+def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app: RunningApp, browser: Browser) -> None:
+    wait_for_idle(app)
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(f"{app.url}/#/regression")
+    all_box = page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests$"))
+    all_box.wait_for()
+    assert all_box.is_checked()  # every test is ticked by default
+    # grouped into the five approach categories of the New run page
+    legends = page.locator("fieldset.category > legend").all_text_contents()
+    assert [re.sub(r" \(\d+ tests?\)$", "", x) for x in legends[:5]] == [
+        "Functional exploration",
+        "Boundary and negative testing",
+        "Navigation and usability",
+        "Resilience and integration",
+        "Security and data integrity",
+    ]
+    expect(page.get_by_text(re.compile(r"Approach: ")).first).to_be_visible()
+    # the bug's own test, not the tests around it ("… — around: …")
+    broken = page.get_by_role("checkbox", name=re.compile(r"Broken link: \/shipping returns 404(?! — around)"))
+    expect(broken).to_have_count(1)
+    expect(page.locator(".history").first).to_contain_text("Found by")  # history from SQLite
+    # the pack is versioned: adding defects made this version, and each earlier version can be downloaded
+    _, _, packs = request(app, "/api/regression/packs")
+    assert [p["target"] for p in packs] == ["demo-shop", "parabank", "shopify-store"]  # one for each target
+    pack = packs[0]
+    expect(page.get_by_role("radio", name=re.compile(r"^Demo Shop"))).to_be_checked()
+    assert pack["passesToRetire"] == 3 and pack["versions"][-1]["added"]
+    expect(page.locator("#pack-version")).to_have_text(f"Current version: {pack['version']}.")
+    versions = page.get_by_role("table", name=re.compile("Versions of the Demo Shop .* regression pack")).locator("tbody tr")
+    expect(versions).to_have_count(len(pack["versions"]))
+    expect(versions.first).to_contain_text("Current version")
+    expect(page.get_by_text(re.compile(r"Passed 0 of the 3 runs in a row needed to retire it")).first).to_be_visible()
+    for v in pack["versions"][:-1]:
+        status, headers, _ = request(app, f"/api/regression/archive/demo-shop/{v['archive'].split('/')[-1]}")
+        assert status == 200 and headers["content-type"] == "application/zip"
+    for bad in ["demo-shop/regression-pack-demo-shop-v9.9.9.zip", "demo-shop/..%2Fpack.json", "demo-shop/pack.json", "pack.json"]:
+        assert request(app, f"/api/regression/archive/{bad}")[0] == 404, bad
+    expect_accessible(page, "regression pack with versions")
+    page.get_by_role("radio", name=re.compile(r"^Shopify QA store")).check()  # another target's pack is separate
+    expect(page.get_by_role("heading", name=re.compile(r"^Shopify QA store .* pack$"))).to_be_visible()
+    expect(page.get_by_text("No bugs have been found yet, so the pack is empty.")).to_be_visible()
+    expect_accessible(page, "empty regression pack of a target")
+    page.get_by_role("radio", name=re.compile(r"^Demo Shop")).check()
+
+    all_box.uncheck()
+    page.get_by_role("button", name="Run selected tests").click()
+    summary = page.get_by_role("alert")
+    expect(summary).to_be_focused()
+    assert "Select at least one test" in (summary.text_content() or "")
+
+    broken.check()
+    assert re.fullmatch(r"1 of \d+ tests selected\.", page.locator("#tests-count").text_content() or "")
+    page.get_by_role("button", name="Run selected tests").click()
+    page.wait_for_url(RUN_URL)
+    page.locator("#run-status").get_by_text("Completed").wait_for(timeout=120_000)
+    rows = page.get_by_role("table", name=re.compile("Result of each selected test")).locator("tbody tr")
+    expect(rows).to_have_count(1)
+    expect(rows.locator(".badge", has_text="Failed")).to_have_count(1)  # this web app runs the Demo Shop with its bugs on
+    page.locator("details.finding summary").first.click()
+    expect(page.get_by_text(re.compile(r"Bug fp-[0-9a-f]{8} is still present: Broken link")).first).to_be_visible()
+    expect_accessible(page, "regression run")
+
+    page.goto(f"{app.url}/#/runs")
+    page.get_by_role("row", name=re.compile(r"Regression pack .*0 of 1 passed, 1 failed")).wait_for()
+    wait_for_idle(app)
+    context.close()
+
+
+def test_tests_from_earlier_versions_can_be_added_back_by_hand(app: RunningApp, browser: Browser) -> None:
+    from exploratest.pack import pack_defects, retire_passed
+
+    wait_for_idle(app)
+    pack = Path(app.server.app.env["EXPLORATEST_REGRESSION_DIR"])
+    broken = next(d for d in pack_defects(pack, "demo-shop") if d.defect.title.startswith("Broken link"))
+    passed = dict.fromkeys(broken.tests, "passed")
+    assert retire_passed(pack, "demo-shop", [(f"2999-01-01T00:00:0{n}+00:00", passed) for n in (3, 2, 1)])
+
+    page = browser.new_page()
+    page.goto(f"{app.url}/#/regression")
+    box = page.get_by_role("checkbox", name=re.compile(r"^Broken link: .*Retired in version"))
+    box.wait_for()
+    assert not box.is_checked()  # nothing is added unless it is ticked
+    button = page.get_by_role("button", name="Add selected tests to the pack")
+    button.click()
+    expect(page.get_by_text("Tick at least one defect to add its tests.")).to_be_visible()
+    expect_accessible(page, "regression pack with tests to add back")
+    box.check()
+    button.click()
+    expect(page.locator("#pack-message")).to_contain_text("Added back 1 defect(s) by hand", timeout=60_000)  # the pack is listed again
+    expect(page.locator("h1")).to_be_focused()
+    expect(page.locator("#archived-none")).to_be_visible()
+    assert broken.bug_test in {t["id"] for t in request(app, "/api/regression")[2]}
+    assert request(app, "/api/regression/restore", {"target": "demo-shop", "defects": ["demo-shop/fp-00000000"]})[0] == 400
+    assert request(app, "/api/regression/restore", {"target": "demo-shop", "defects": []})[0] == 400
+    page.close()
+
+
+# ---------- Schedules ----------
+
+
+def explore_schedule(name: str, times: list[str], **over: Any) -> dict[str, Any]:
+    run = {
+        "kind": "explore",
+        "target": "demo-shop",
+        "mode": "short",
+        "charters": ["landmark-navigation"],
+        "decider": "heuristic",
+        "seed": 1,
+    }
+    return {"name": name, "run": run, "days": list(range(7)), "times": times, **over}
+
+
+def test_schedules_are_validated_and_managed_through_the_api(app: RunningApp) -> None:
+    status, _, body = request(app, "/api/schedules", {"name": "Bad", "run": {"kind": "regression"}, "days": [0], "times": ["24:00"]})
+    assert status == 400 and '"24:00" is not a 24-hour time' in body["error"]
+    status, _, body = request(
+        app, "/api/schedules", explore_schedule("Bad target", ["02:00"], run={"kind": "explore", "target": "nope", "mode": "short"})
+    )
+    assert status == 400 and "not found" in body["error"]
+    status, _, body = request(
+        app,
+        "/api/schedules",
+        {"name": "Bad tests", "run": {"kind": "regression", "tests": ["found/x/test_fp_1.py::t"]}, "days": [0], "times": ["02:00"]},
+    )
+    assert status == 400 and "Not in the regression pack" in body["error"]
+    status, _, _ = request(
+        app, "/api/schedules", explore_schedule("x", ["02:00"]), {"content-type": "application/json", "origin": "https://evil.test"}
+    )
+    assert status == 403
+
+    status, _, created = request(app, "/api/schedules", explore_schedule("Twice a day", ["18:30", "6:00"], days=[0, 1, 2, 3, 4]))
+    assert status == 201 and created["times"] == ["06:00", "18:30"] and created["when"] == "Weekdays at 06:00, 18:30"
+    assert created["enabled"] and created["nextRunAt"]
+    sid = created["id"]
+    status, _, paused = request(app, f"/api/schedules/{sid}/pause", {})
+    assert status == 200 and not paused["enabled"] and paused["nextRunAt"] is None
+    status, _, edited = request(app, f"/api/schedules/{sid}", explore_schedule("Every evening", ["19:00"], enabled=True))
+    assert status == 200 and edited["name"] == "Every evening" and edited["enabled"]
+    assert [s["name"] for s in request(app, "/api/schedules")[2]] == ["Every evening"]
+    assert request(app, f"/api/schedules/{sid}/delete", {})[0] == 200
+    assert request(app, f"/api/schedules/{sid}/pause", {})[0] == 404
+    assert request(app, "/api/schedules")[2] == []
+
+
+def test_due_schedules_start_their_runs_one_at_a_time(app: RunningApp) -> None:
+    from datetime import datetime, timedelta
+
+    wait_for_idle(app)
+    now = datetime.now()
+    due = (now - timedelta(minutes=1)).strftime("%H:%M")
+    _, _, first = request(app, "/api/schedules", explore_schedule("First", [due]))
+    _, _, second = request(app, "/api/schedules", explore_schedule("Second", [due]))
+    # Both fall due at the same minute: the first starts, the second waits in the queue until the first finishes.
+    scheduler = app.server.app.scheduler
+    scheduler.last_check = now - timedelta(minutes=2)
+    scheduler.tick(now)
+    listed = {s["name"]: s for s in request(app, "/api/schedules")[2]}
+    assert listed["First"]["lastStatus"] == "running" and listed["Second"]["queued"]
+    deadline = time.time() + 240
+    while time.time() < deadline:
+        listed = {s["name"]: s for s in request(app, "/api/schedules")[2]}
+        if listed["Second"]["lastStatus"] == "completed" and app.is_idle():
+            break
+        time.sleep(0.5)
+    assert listed["First"]["lastStatus"] == "completed" and listed["Second"]["lastStatus"] == "completed"
+    runs = {r["id"]: r for r in request(app, "/api/runs")[2]}
+    for s in (first, second):
+        run = runs[listed[s["name"]]["lastRunId"]]
+        assert run["trigger"] == {"type": "schedule", "scheduleId": s["id"], "name": s["name"]} and run["status"] == "completed"
+
+    # Run now starts the schedule's run by hand, straight away.
+    status, _, meta = request(app, f"/api/schedules/{first['id']}/run", {})
+    assert status == 202 and meta["trigger"] == {"type": "manual", "scheduleId": first["id"], "name": "First"}
+    assert request(app, f"/api/schedules/{second['id']}/run", {})[0] == 409  # one run at a time
+    wait_for_idle(app)
+    for s in (first, second):
+        request(app, f"/api/schedules/{s['id']}/delete", {})
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_schedules_can_be_added_from_an_accessible_form(app: RunningApp, browser: Browser, scheme: str) -> None:
+    context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
+    page = context.new_page()
+    page.goto(f"{app.url}/#/schedules")
+    page.get_by_role("heading", name="Schedules").wait_for()
+    expect_accessible(page, "schedules (empty)")
+    page.get_by_role("link", name="Add a schedule").click()
+    expect(page.locator("h1")).to_be_focused()
+    page.get_by_role("checkbox", name=re.compile("Landmark tour")).wait_for()
+    expect_accessible(page, "add schedule (exploration)")
+
+    # errors: no name, a bad time, no days
+    page.get_by_label("Times").fill("7pm")
+    page.get_by_role("checkbox", name="Every day").uncheck()
+    page.get_by_role("button", name="Save schedule").click()
+    summary = page.get_by_role("alert")
+    expect(summary).to_be_focused()
+    for text in ("Enter a name for the schedule", '"7pm" is not a 24-hour time', "Choose at least one day"):
+        expect(summary).to_contain_text(text)
+    assert page.get_by_label("Times").get_attribute("aria-invalid") == "true"
+    expect_accessible(page, "add schedule (errors)")
+    summary.get_by_role("link", name=re.compile("not a 24-hour time")).click()
+    assert page.evaluate("() => document.activeElement.id") == "s-times"
+
+    # a regression schedule for the whole pack, twice a day on weekdays
+    page.get_by_label("Name").fill(f"Pack twice a day ({scheme})")
+    page.get_by_role("radio", name=re.compile("^Regression pack")).check()
+    expect(page.get_by_role("radio", name=re.compile("^Every target's regression pack"))).to_be_checked()
+    page.get_by_role("radio", name=re.compile("^Only the Demo Shop .*pack")).check()
+    expect(page.get_by_label("Target", exact=True)).to_be_hidden()
+    expect_accessible(page, "add schedule (regression)")
+    for day in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"):
+        page.get_by_role("checkbox", name=day, exact=True).check()
+    page.get_by_label("Times").fill("06:00, 18:30")
+    page.get_by_role("button", name="Save schedule").click()
+
+    page.wait_for_url(re.compile(r"#/schedules$"))
+    row = page.get_by_role("row", name=re.compile(f"Pack twice a day \\({scheme}\\)"))
+    expect(row).to_contain_text("Regression: the whole demo-shop pack")
+    expect(row).to_contain_text("Weekdays at 06:00, 18:30")
+    expect(row).to_contain_text("Active")
+    expect_accessible(page, "schedules list")
+    if scheme == "light":
+        page.screenshot(path=SCREENSHOTS / "web-schedules.png", full_page=True)
+    row.get_by_role("button", name=re.compile("^Pause")).click()
+    expect(page.get_by_role("row", name=re.compile(f"Pack twice a day \\({scheme}\\)"))).to_contain_text("Paused")
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
+    page.on("dialog", lambda d: d.accept())
+    page.get_by_role("button", name=re.compile(f"^Delete Pack twice a day \\({scheme}\\)")).click()
+    expect(page.get_by_text("No schedules yet.")).to_be_visible()
+    context.close()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, browser: Browser, state: SimpleNamespace, scheme: str) -> None:
+    assert state.finished_run_id
+    wait_for_idle(app)
+    status, _, data = request(app, "/api/reports")
+    assert status == 200 and set(data) == {"demo-shop"}  # a set of reports for each target with runs
+    data = data["demo-shop"]
+    assert set(data["reports"]) == {"exploratory", "regression", "scenarios", "defects"}
+    assert data["sources"]["explorations"] >= 1
+    charts = [b for blocks in data["reports"].values() for b in blocks if b["type"] == "chart"]
+    status, headers, _ = request(app, f"/api/reports/demo-shop/charts/{charts[0]['name']}-{scheme}.svg")
+    assert status == 200 and headers["content-type"].startswith("image/svg+xml")
+    assert request(app, "/api/reports/demo-shop/charts/no-such-chart-light.svg")[0] == 404
+    assert request(app, "/api/reports/nope/charts/no-such-chart-light.svg")[0] == 404
+
+    # The report pages: the same HTML as on GitHub Pages, under the app's strict Content-Security-Policy.
+    status, headers, _ = request(app, "/qa-reports/qa-reports.css")
+    assert status == 200 and headers["content-type"].startswith("text/css")
+    for bad in ["/qa-reports/..%2Fmeta.json", "/qa-reports/demo-shop/charts/../../meta.json", "/qa-reports/nope.html"]:
+        assert request(app, bad)[0] == 404, bad
+
+    context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
+    page = context.new_page()
+    errors: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)  # a CSP violation is a console error
+    page.goto(f"{app.url}/#/new")
+    page.get_by_role("link", name="Reports", exact=True).click()
+    expect(page).to_have_url(re.compile(r"/qa-reports/$"))
+    expect(page.get_by_role("heading", level=1, name="QA Reports")).to_be_visible()
+    expect(page.get_by_text("QA verdict")).to_be_visible()
+    expect_accessible(page, "reports index")
+    # the Target box chooses whose reports are shown, with no script; the Shopify store has none in this app
+    demo, store = page.locator(".for-demo-shop"), page.locator(".for-shopify-store")
+    expect(page.get_by_role("radio", name=re.compile("^Demo Shop"))).to_be_checked()
+    expect(demo).to_be_visible()
+    expect(store).to_be_hidden()
+    page.get_by_role("radio", name=re.compile("^Shopify QA store")).check()
+    expect(demo).to_be_hidden()
+    expect(store).to_contain_text("No runs yet")
+    expect_accessible(page, "reports index, target with no runs")
+    page.get_by_role("radio", name=re.compile("^Demo Shop")).check()
+    page.get_by_role("link", name=re.compile("^Demo Shop")).click()
+    expect(page).to_have_url(re.compile(r"/qa-reports/demo-shop/index\.html$"))
+    expect(page.get_by_text(re.compile(r"^Target: Demo Shop"))).to_be_visible()
+    expect_accessible(page, "one target's reports index")
+    for name in [
+        "1. Exploratory Automation Execution Report",
+        "2. Regression Automation Execution Report",
+        "3. Test Scripts and Scenarios",
+        "4. Defect and QA Summary",
+    ]:
+        page.get_by_role("navigation", name="QA reports").get_by_role("link", name=name.split(" ")[0], exact=False).first.click()
+        expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
+        page.wait_for_function("() => [...document.querySelectorAll('.viz img')].every((i) => i.complete && i.naturalWidth > 0)")
+        assert page.locator(".kpis .kpi").count() >= 5, name
+        page.locator(".viz details summary").first.click()  # each chart's data as a table
+        expect(page.locator(".viz details[open] table").first).to_be_visible()
+        expect_accessible(page, name)
+        if scheme == "light" and name.startswith("4."):
+            page.screenshot(path=SCREENSHOTS / "web-reports.png", full_page=False)
+        page.set_viewport_size({"width": 320, "height": 800})
+        assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), name
+        page.set_viewport_size({"width": 1280, "height": 900})
+    primary = page.get_by_role("navigation", name="Primary")  # the app's header links are on the report pages too
+    expect(primary.get_by_role("link", name="Reports")).to_have_attribute("aria-current", "page")
+    primary.get_by_role("link", name="Schedules").click()
+    expect(page.get_by_role("heading", level=1, name="Schedules")).to_be_visible()
+    page.go_back()
+    page.get_by_role("link", name="Exploratest: back to the app").click()
+    expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
+    assert errors == []
+    context.close()
+
+
+def test_a_page_left_while_loading_never_draws_over_the_next_page(app: RunningApp, browser: Browser) -> None:
+    page = browser.new_page()
+    # Hold back the regression pack's response, so the user leaves the page while it is still loading.
+    held: list[Any] = []
+    page.route("**/api/regression", lambda route: held.append(route))
+    page.goto(f"{app.url}/#/regression")
+    expect(page.get_by_role("heading", level=1, name="Regression pack")).to_be_visible()
+    page.get_by_role("navigation", name="Primary").get_by_role("link", name="New run").click()
+    expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
+    page.wait_for_function("n => n > 0", arg=1)
+    assert held, "the regression pack request was made"
+    held[0].continue_()
+    page.wait_for_timeout(1500)  # the late response arrives
+    expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
+    expect(page.get_by_role("heading", level=1, name="Regression pack")).to_have_count(0)
+    page.close()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_each_target_has_an_exploratory_test_pack_section(app: RunningApp, browser: Browser, scheme: str) -> None:
+    status, _, packs = request(app, "/api/test-packs")
+    assert status == 200 and [p["target"] for p in packs] == ["demo-shop", "parabank", "shopify-store"]
+    bank = packs[1]
+    context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
+    page = context.new_page()
+    page.goto(f"{app.url}/#/new")
+    # the bank can be chosen for a run like the other targets, and shows its own approaches
+    page.get_by_role("radio", name=re.compile("^ParaBank demo bank")).check()
+    expect(page.get_by_role("checkbox", name=re.compile("Money transfer boundaries"))).to_be_visible()
+
+    page.get_by_role("navigation", name="Primary").get_by_role("link", name="Test packs").click()
+    expect(page.get_by_role("radio", name=re.compile("^ParaBank demo bank"))).to_be_checked()
+    expect(page.get_by_text("58 tests in 10 sections")).to_be_visible()
+    expect(page.locator(".pack-section")).to_have_count(10)
+    expect_accessible(page, "test packs")
+    page.get_by_text("4. Money transfers").click()
+    table = page.get_by_role("table", name="Tests in section 4")
+    expect(table.get_by_role("row", name=re.compile("^TRF-01"))).to_contain_text("One account falls by $10.00")
+    expect_accessible(page, "test packs (section open)")
+    if scheme == "light":
+        page.screenshot(path=SCREENSHOTS / "web-test-packs.png")
+
+    # the button runs the section's approaches; without the bank's sign-in it is off, and the page says what is needed
+    button = page.get_by_role("button", name="Run the agent on section 4")
+    if bank["needsSecret"]:
+        expect(button).to_be_disabled()
+        expect(page.get_by_text(re.compile("PARABANK_USERNAME and PARABANK_PASSWORD environment variables"))).to_be_visible()
+    sent: list[Any] = []
+
+    def start(route: Any) -> None:
+        sent.append(route.request.post_data_json)
+        route.fulfill(status=409, json={"error": "Another run is in progress"})
+
+    page.route("**/api/runs", start)
+    page.route("**/api/test-packs", lambda route: route.fulfill(json=[{**p, "needsSecret": None} for p in packs]))
+    page.reload()
+    page.get_by_text("4. Money transfers").click()
+    button.click()
+    expect(page.get_by_role("alert")).to_contain_text("could not start: Another run is in progress")
+    assert sent[0]["target"] == "parabank" and sent[0]["charters"] == ["bank-transfer-boundaries", "bank-repeated-payments"]
+
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
+    page.get_by_role("radio", name=re.compile("^Shopify QA store")).check()
+    expect(page.get_by_text("No test pack has been written for this target yet.")).to_be_visible()
+    context.close()

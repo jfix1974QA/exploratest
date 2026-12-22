@@ -1,0 +1,229 @@
+name: CI
+
+# Regression pack gates every change. AI exploration runs after it and never blocks.
+# On main / nightly / manual runs, the QA reports, README live sections and qa/build-history.json are
+# updated on main. Nothing here creates a branch: the Allure report and new regression tests are kept with the build.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule: # several times a day; add more cron lines for more runs
+    - cron: '0 2 * * *' # 02:00 UTC: regression pack + full exploration
+    - cron: '0 14 * * *' # 14:00 UTC: regression pack only
+  workflow_dispatch:
+    inputs:
+      explore_mode:
+        description: 'Exploration depth'
+        type: choice
+        options: [short, medium, full]
+        default: medium
+      target:
+        description: 'Target profile'
+        type: choice
+        options: [demo-shop, parabank, shopify-store]
+        default: demo-shop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: '3.13'
+  TARGET: ${{ inputs.target || 'demo-shop' }}
+  EXPLORATEST_BASE_URL: ${{ secrets.EXPLORATEST_BASE_URL }}
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  checks:
+    name: Lint, types, unit and integration tests (gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run ruff check src tests scripts
+      - run: uv run ruff format --check src tests scripts
+      - run: uv run mypy
+      - run: uv run pytest tests/unit --alluredir allure-results
+      - name: Integration tests (agent benchmark against the Demo Shop, bug → regression test, web app accessibility)
+        run: uv run pytest tests/integration --alluredir allure-results
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results
+          path: allure-results/
+          retention-days: 14
+
+  regression:
+    name: Regression pack (gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run playwright install --with-deps chromium
+
+      # One pytest test per bug found by exploration (tests/regression/found). Each fails if its bug comes back.
+      # An empty pack passes: no bugs have been found yet. Quarantined tests are left out.
+      - name: Run regression pack
+        run: uv run exploratest regression --out results
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: regression-results
+          path: results/ # regression.json + allure-results/
+          retention-days: 14
+
+  explore:
+    name: AI exploration (non-blocking)
+    needs: regression
+    if: ${{ !cancelled() && github.event.schedule != '0 14 * * *' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # planner uses the git diff for risk ranking
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run playwright install --with-deps chromium
+
+      - name: Choose exploration depth
+        id: mode
+        run: |
+          case "${{ github.event_name }}" in
+            pull_request)      echo "mode=short"  >> "$GITHUB_OUTPUT" ;;
+            schedule)          echo "mode=full"   >> "$GITHUB_OUTPUT" ;;
+            workflow_dispatch) echo "mode=${{ inputs.explore_mode }}" >> "$GITHUB_OUTPUT" ;;
+            *)                 echo "mode=medium" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Explore
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          EXPLORATEST_MODEL: ${{ vars.EXPLORATEST_MODEL }}
+          SHOPIFY_STOREFRONT_PASSWORD: ${{ secrets.SHOPIFY_STOREFRONT_PASSWORD }}
+          PARABANK_USERNAME: ${{ secrets.PARABANK_USERNAME }}
+          PARABANK_PASSWORD: ${{ secrets.PARABANK_PASSWORD }}
+          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: uv run exploratest explore --target "$TARGET" --mode "${{ steps.mode.outputs.mode }}" --diff-base "$DIFF_BASE" --out exploratest-out
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: exploration-results
+          path: exploratest-out/ # traces, HARs, findings.json, summary.json, run.json, allure-results/
+          retention-days: 14
+
+  harvest:
+    name: Harvest bugs → regression tests to review
+    needs: explore
+    if: ${{ !cancelled() && needs.explore.result == 'success' && (github.event_name == 'schedule' || github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked
+      - uses: actions/download-artifact@v4
+        with:
+          name: exploration-results
+          path: exploratest-out
+      - name: Turn every new bug into a regression test
+        run: uv run exploratest harvest --in exploratest-out
+      - uses: actions/upload-artifact@v4 # kept with the build, not on a branch: add the ones you want to tests/regression/found/
+        with:
+          name: new-regression-tests
+          path: |
+            tests/regression/found/
+            tests/regression/archive/
+          retention-days: 90
+
+  publish:
+    name: Build the reports and update README
+    needs: [regression, explore]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-readme # serialise commits back to main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-java@v4 # the Allure command line runs on Java
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: regression-results
+          path: results
+      - uses: actions/download-artifact@v4
+        continue-on-error: true # exploration may have produced nothing
+        with:
+          name: exploration-results
+          path: exploratest-out
+
+      - name: Generate the Allure report (regression pack + exploration sessions)
+        run: |
+          mkdir -p allure-results
+          cp -r results/allure-results/. allure-results/ 2>/dev/null || true
+          cp -r exploratest-out/allure-results/. allure-results/ 2>/dev/null || true
+          npx --yes allure-commandline@2 generate allure-results --clean -o allure-report
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report/
+          retention-days: 90
+
+      - name: "Update the QA reports (qa-reports/: HTML pages and Markdown, with charts)"
+        # Adds this build's runs to qa-reports/data/history.json, so the reports keep their trends across builds.
+        run: |
+          uv sync --locked
+          uv run exploratest report results exploratest-out --out qa-reports
+
+      - name: Update README live sections and build history
+        env:
+          BUILD_STATUS: ${{ needs.regression.result == 'success' && 'passed' || 'failed' }}
+        run: uv run --no-project python scripts/update_readme.py
+
+      - name: Commit the reports, README and build history to main (GitHub Pages can serve them from there)
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md qa/ qa-reports/
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"; exit 0
+          fi
+          git commit -m "docs: update live build stats for #${{ github.run_number }} [skip ci]"
+          git pull --rebase origin "${{ github.event.repository.default_branch }}"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"

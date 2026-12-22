@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="310" viewBox="0 0 720 310" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Regression pass rate per run</title>
+<desc id="d">Percentage of tests that passed in each regression run.</desc>
+<rect width="720" height="310" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Regression pass rate per run</text>
+<line x1="56" x2="570" y1="260.0" y2="260.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="48" y="264.0" font-size="11" text-anchor="end" fill="#666666">0%</text>
+<line x1="56" x2="570" y1="211.5" y2="211.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="215.5" font-size="11" text-anchor="end" fill="#666666">25%</text>
+<line x1="56" x2="570" y1="163.0" y2="163.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="167.0" font-size="11" text-anchor="end" fill="#666666">50%</text>
+<line x1="56" x2="570" y1="114.5" y2="114.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="118.5" font-size="11" text-anchor="end" fill="#666666">75%</text>
+<line x1="56" x2="570" y1="66.0" y2="66.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="70.0" font-size="11" text-anchor="end" fill="#666666">100%</text>
+<text x="56.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 1</text>
+<text x="570.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 2</text>
+<polyline points="56.0,218.1 570.0,71.2" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="570.0" cy="71.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="580.0" y="75.2" font-size="12" fill="#191919">Pass rate: 97.3%</text>
+</svg>

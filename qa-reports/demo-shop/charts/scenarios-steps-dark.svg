@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="130" viewBox="0 0 720 130" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Scenario steps: actual compared with expected</title>
+<desc id="d">For every step listed in this report, whether the actual result matched the expected result.</desc>
+<rect width="720" height="130" rx="8" fill="#191919"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Scenario steps: actual compared with expected</text>
+<rect x="20.0" y="48" width="610.7" height="28" rx="4" fill="#0aac23"/>
+<text x="28.0" y="66" font-size="12" font-weight="600" fill="#ffffff">90%</text>
+<rect x="632.7" y="48" width="24.4" height="28" rx="4" fill="#dc3c3d"/>
+<rect x="659.1" y="48" width="40.9" height="28" rx="4" fill="#fbb315"/>
+<text x="667.1" y="66" font-size="12" font-weight="600" fill="#0b0b0b">6%</text>
+<rect x="20" y="95" width="10" height="10" rx="2" fill="#0aac23"/>
+<text x="35" y="104" font-size="12" fill="#9c9c9c">As expected: 464</text>
+<rect x="169" y="95" width="10" height="10" rx="2" fill="#dc3c3d"/>
+<text x="184" y="104" font-size="12" fill="#9c9c9c">Unexpected: 20</text>
+<rect x="304" y="95" width="10" height="10" rx="2" fill="#fbb315"/>
+<text x="319" y="104" font-size="12" fill="#9c9c9c">Unclear: 31</text>
+<rect x="418" y="95" width="10" height="10" rx="2" fill="#9c9c9c"/>
+<text x="433" y="104" font-size="12" fill="#9c9c9c">Not evaluated: 0</text>
+</svg>

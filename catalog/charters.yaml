@@ -1,0 +1,330 @@
+# Exploratory charters, catalogue v1.
+# Each charter: "Explore <explore> with <with> to discover <discover>".
+# technique names the tour or heuristic; oracles name the checks that decide what counts as a bug.
+# In order: an approach's number is its place in this file, so add new ones at the end.
+# category puts each approach in one of the five testing categories; the web app groups them by category.
+# Where a question needs a capability the agent does not have yet (a second browser session or customer, network control,
+# a phone-sized viewport, a forced session expiry), the session explores with one desktop browser and the checks it has.
+# Profiles select charters by area.
+
+charters:
+  - id: cart-quantity-boundaries
+    title: Cart quantity boundaries
+    area: cart
+    category: boundary
+    technique: boundary values / obsessive-compulsive tour
+    mission: { explore: "cart line quantities", with: "boundary and invalid numbers", discover: "crashes or wrong totals" }
+    start_paths: ['/products/canvas-tote', '/cart']
+    inputs: [boundary_numbers]
+    oracles: [http-5xx, page-errors, console-errors, cart-math]
+    priority: 5
+
+  - id: discount-lifecycle
+    title: Discount code lifecycle
+    area: discounts
+    category: functional
+    technique: antisocial tour / state transitions
+    mission: { explore: "discount codes", with: "valid and invalid codes while changing and emptying the cart", discover: "incorrect totals or stale discounts" }
+    start_paths: ['/products/linen-apron', '/cart']
+    inputs: [test_data.discount_codes, discount_codes_generic, boundary_numbers]
+    oracles: [cart-math, http-5xx, page-errors]
+    priority: 5
+
+  - id: checkout-form-inputs
+    title: Checkout form inputs
+    area: checkout
+    category: boundary
+    technique: naughty strings / equivalence classes
+    mission: { explore: "the checkout form", with: "unusual names and emails", discover: "crashes, injection or unclear errors" }
+    start_paths: ['/products/enamel-mug', '/checkout']
+    inputs: [names, emails, naughty_strings]
+    oracles: [http-5xx, page-errors, console-errors]
+    priority: 4
+
+  - id: landmark-navigation
+    title: Landmark tour of every page
+    area: navigation
+    category: navigation
+    technique: landmark / garbage collector's tour
+    mission: { explore: "every reachable page and link", with: "systematic navigation", discover: "broken links, script errors and server errors" }
+    start_paths: ['/']
+    inputs: []
+    oracles: [broken-links, console-errors, page-errors, http-5xx]
+    priority: 4
+
+  - id: accessibility-sweep
+    title: Accessibility sweep
+    area: accessibility
+    category: navigation
+    technique: supermodel tour / WCAG 2.2 AA
+    mission: { explore: "each page and form", with: "automated accessibility scans", discover: "missing labels, contrast and ARIA problems" }
+    start_paths: ['/', '/cart', '/products/canvas-tote']
+    inputs: []
+    oracles: [accessibility]
+    priority: 3
+
+  - id: newsletter-signup
+    title: Newsletter sign-up
+    area: forms
+    category: functional
+    technique: back-alley tour
+    mission: { explore: "the footer newsletter form", with: "invalid and edge-case emails", discover: "crashes or missing validation" }
+    start_paths: ['/']
+    inputs: [emails, naughty_strings]
+    oracles: [http-5xx, page-errors, console-errors]
+    priority: 2
+
+  - id: basket-persistence
+    title: Basket persistence
+    area: cart
+    category: functional
+    technique: state transitions / soap opera
+    mission: { explore: "the basket", with: "refreshes, revisits and navigation away and back", discover: "items, quantities or discounts that are lost or changed" }
+    start_paths: ['/', '/cart']
+    inputs: [boundary_numbers]
+    oracles: [cart-math, http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: multiple-browser-sessions
+    title: Multiple browser sessions
+    area: cart
+    category: resilience
+    technique: concurrency / interference
+    mission: { explore: "the basket", with: "changes made from more than one tab of the same customer", discover: "lost updates or totals that disagree between tabs" }
+    start_paths: ['/cart']
+    inputs: [boundary_numbers]
+    oracles: [cart-math, http-5xx, page-errors]
+    priority: 2
+
+  - id: stock-race-conditions
+    title: Stock race conditions
+    area: checkout
+    category: resilience
+    technique: concurrency / saboteur tour
+    mission: { explore: "the last item in stock", with: "two customers buying it at the same time", discover: "overselling or unclear stock errors" }
+    start_paths: ['/', '/cart']
+    inputs: [boundary_numbers]
+    oracles: [http-5xx, page-errors, cart-math]
+    priority: 2
+
+  - id: interrupted-checkout
+    title: Interrupted checkout
+    area: checkout
+    category: resilience
+    technique: interruptions / saboteur tour
+    mission: { explore: "checkout", with: "refreshes, abandoned steps and dropped connections", discover: "lost data, stuck orders or errors" }
+    start_paths: ['/cart', '/checkout']
+    inputs: [names, emails]
+    oracles: [http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: back-button-behaviour
+    title: Back-button behaviour
+    area: checkout
+    category: navigation
+    technique: back-button tour / state transitions
+    mission: { explore: "checkout and the basket", with: "the browser back button at every step", discover: "lost form data, stale pages or duplicate submissions" }
+    start_paths: ['/cart', '/checkout']
+    inputs: [names, emails]
+    oracles: [http-5xx, page-errors, console-errors, cart-math]
+    priority: 3
+
+  - id: price-calculation-integrity
+    title: Price calculation integrity
+    area: cart
+    category: security
+    technique: money tour / consistency oracles
+    mission: { explore: "subtotals, tax, shipping and discounts", with: "changing quantities, products and codes", discover: "totals that do not add up" }
+    start_paths: ['/', '/cart']
+    inputs: [boundary_numbers, test_data.discount_codes, discount_codes_generic]
+    oracles: [cart-math, http-5xx, page-errors]
+    priority: 4
+
+  - id: product-variant-switching
+    title: Product variant switching
+    area: products
+    category: functional
+    technique: variability tour / SFDIPOT data
+    mission: { explore: "product pages", with: "every size, colour and option", discover: "price, stock, image or SKU that does not follow the variant" }
+    start_paths: ['/collections/all']
+    inputs: [boundary_numbers]
+    oracles: [page-errors, console-errors, http-5xx, cart-math]
+    priority: 3
+
+  - id: session-expiry
+    title: Session expiry
+    area: checkout
+    category: resilience
+    technique: time / interruptions
+    mission: { explore: "checkout", with: "long pauses and an expired session part-way through", discover: "lost baskets, confusing errors or orders placed without a session" }
+    start_paths: ['/cart', '/checkout']
+    inputs: [names, emails]
+    oracles: [http-5xx, page-errors, console-errors]
+    priority: 2
+
+  - id: api-ui-consistency
+    title: API/UI consistency
+    area: cart
+    category: resilience
+    technique: consistency oracles / FEW HICCUPPS
+    mission: { explore: "the basket page and its data", with: "comparing what the page shows with the stored basket (/cart.js)", discover: "items, quantities or totals that disagree" }
+    start_paths: ['/cart', '/cart.js']
+    inputs: [boundary_numbers]
+    oracles: [cart-math, http-5xx, page-errors]
+    priority: 3
+
+  - id: error-recovery
+    title: Error recovery
+    area: forms
+    category: resilience
+    technique: saboteur tour / error handling
+    mission: { explore: "forms and checkout", with: "failed payments, invalid entries and server errors", discover: "dead ends, lost data or unclear messages" }
+    start_paths: ['/checkout', '/']
+    inputs: [names, emails, naughty_strings]
+    oracles: [http-5xx, page-errors, console-errors, accessibility]
+    priority: 3
+
+  - id: mobile-usability
+    title: Mobile usability
+    area: mobile
+    category: navigation
+    technique: mobile tour / platform
+    mission: { explore: "menus, forms, product pages and checkout", with: "a small screen and touch", discover: "hidden controls, overflow and unusable forms" }
+    start_paths: ['/', '/cart']
+    inputs: []
+    oracles: [accessibility, page-errors, console-errors]
+    priority: 2
+
+  - id: privacy-and-consent
+    title: Privacy and consent
+    area: privacy
+    category: security
+    technique: compliance tour / GDPR and PECR
+    mission: { explore: "cookie banners, marketing opt-ins and account data", with: "accepting, rejecting and changing consent", discover: "tracking before consent or consent that is not respected" }
+    start_paths: ['/', '/policies/privacy-policy']
+    inputs: [emails]
+    oracles: [page-errors, console-errors, http-5xx, accessibility]
+    priority: 3
+
+  - id: search-resilience
+    title: Search resilience
+    area: search
+    category: boundary
+    technique: naughty strings / equivalence classes
+    mission: { explore: "search", with: "misspellings, unusual characters and very long queries", discover: "crashes, empty results without help, or injection" }
+    start_paths: ['/search']
+    inputs: [search_queries, naughty_strings]
+    oracles: [http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: duplicate-order-prevention
+    title: Duplicate order prevention
+    area: checkout
+    category: security
+    technique: saboteur tour / idempotency
+    mission: { explore: "placing an order", with: "repeated clicks, refreshes and resubmitted forms", discover: "duplicate orders or charges" }
+    start_paths: ['/cart', '/checkout']
+    inputs: [names, emails]
+    oracles: [http-5xx, page-errors, console-errors]
+    priority: 3
+
+  # Approaches 21-29 are for a bank (the ParaBank target).
+
+  - id: bank-transfer-boundaries
+    title: Money transfer boundaries
+    area: transfers
+    category: boundary
+    technique: boundary values / money tour
+    mission: { explore: "transferring money between accounts", with: "zero, negative, tiny, huge and badly written amounts", discover: "amounts that should be refused, or balances that go wrong" }
+    start_paths: ['/parabank/transfer.htm', '/parabank/overview.htm']
+    inputs: [test_data.amounts]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 5
+
+  - id: bank-balance-integrity
+    title: Account balance integrity
+    area: accounts
+    category: security
+    technique: money tour / consistency oracles
+    mission: { explore: "account balances and totals", with: "transfers and payments, then checking the accounts page", discover: "totals that do not add up" }
+    start_paths: ['/parabank/overview.htm', '/parabank/transfer.htm']
+    inputs: [test_data.amounts]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 5
+
+  - id: bank-bill-payment-inputs
+    title: Bill payment inputs
+    area: payments
+    category: boundary
+    technique: equivalence classes / naughty strings
+    mission: { explore: "the bill payment form", with: "unusual payee names, account numbers and amounts", discover: "payments that should be refused, crashes or unclear errors" }
+    start_paths: ['/parabank/billpay.htm']
+    inputs: [test_data.amounts, test_data.account_numbers, names]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 4
+
+  - id: bank-loan-request-limits
+    title: Loan request limits
+    area: loans
+    category: boundary
+    technique: boundary values / obsessive-compulsive tour
+    mission: { explore: "loan requests", with: "zero, negative and very large loan amounts and down payments", discover: "loans that should be refused, or server errors" }
+    start_paths: ['/parabank/requestloan.htm']
+    inputs: [test_data.amounts]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: bank-open-account
+    title: Opening a new account
+    area: accounts
+    category: functional
+    technique: state transitions / soap opera
+    mission: { explore: "opening an account", with: "returning to the accounts page and its activity afterwards", discover: "accounts or opening balances that are missing or wrong" }
+    start_paths: ['/parabank/openaccount.htm', '/parabank/overview.htm']
+    inputs: []
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: bank-transaction-search
+    title: Transaction search
+    area: statements
+    category: functional
+    technique: back-alley tour / data variety
+    mission: { explore: "finding transactions", with: "unusual ids, dates and amounts", discover: "server errors or results that do not match" }
+    start_paths: ['/parabank/findtrans.htm', '/parabank/overview.htm']
+    inputs: [test_data.amounts, boundary_numbers]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: bank-page-tour
+    title: Landmark tour of the bank
+    area: bank-pages
+    category: navigation
+    technique: landmark / garbage collector's tour
+    mission: { explore: "every reachable page and link", with: "systematic navigation", discover: "broken links, script errors and server errors" }
+    start_paths: ['/parabank/overview.htm']
+    inputs: []
+    oracles: [broken-links, console-errors, page-errors, http-5xx]
+    priority: 4
+
+  - id: bank-accessibility
+    title: Bank accessibility sweep
+    area: bank-pages
+    category: navigation
+    technique: supermodel tour / WCAG 2.2 AA
+    mission: { explore: "each banking page and form", with: "automated accessibility scans", discover: "missing labels, contrast and ARIA problems" }
+    start_paths: ['/parabank/overview.htm', '/parabank/transfer.htm', '/parabank/billpay.htm']
+    inputs: []
+    oracles: [accessibility]
+    priority: 3
+
+  - id: bank-repeated-payments
+    title: Repeated payments
+    area: payments
+    category: resilience
+    technique: saboteur tour / idempotency
+    mission: { explore: "paying a bill and transferring money", with: "repeated submissions and returning to the form", discover: "money that moves twice or unclear results" }
+    start_paths: ['/parabank/billpay.htm', '/parabank/transfer.htm']
+    inputs: [test_data.amounts, test_data.account_numbers]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 3
