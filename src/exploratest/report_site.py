@@ -55,12 +55,12 @@ LONG_FIELDS = {
 
 CSS = """:root{
   --ink:#0b0b0b; --ink-2:#52514e; --good:#0a7d0a; --critical:#c62f2f; --blocked:#b04a14; --flaky:#8a5300;
-  --s1:#1f6fcf; --bg:#f4f4f2; --card:#ffffff; --line:#e4e3df}
+  --s1:#1f6fcf; --bg:#f4f4f2; --header:#fbdce6; --card:#ffffff; --line:#e4e3df}
 @media (prefers-color-scheme:dark){:root{
   --ink:#f0efec; --ink-2:#c3c2b7; --good:#3fc93f; --critical:#f06b6b; --blocked:#f0915c; --flaky:#f2b84b;
-  --s1:#6aa8f0; --bg:#121211; --card:#1a1a19; --line:#2e2e2b}}
+  --s1:#6aa8f0; --bg:#121211; --header:#4a2030; --card:#1a1a19; --line:#2e2e2b}}
 *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
-header.site{background:var(--card);border-bottom:1px solid var(--line)}
+header.site{background:var(--header);border-bottom:1px solid var(--line)}
 .brand{display:block;max-width:1080px;margin:0 auto;padding:10px 16px;font-size:2.5rem;font-weight:700;line-height:1.2;color:var(--ink);text-decoration:none}
 @media(min-width:640.1px){.brand{position:relative} .brand span{position:absolute;right:calc(100% - 16px);margin-right:8px}}
 main{max-width:1080px;margin:0 auto;padding:28px 16px 80px;overflow-wrap:break-word} h1{font-size:26px;margin:0 0 4px}
