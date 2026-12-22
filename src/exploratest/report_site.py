@@ -430,7 +430,7 @@ def write_target_reports(
     written = []
     for target, report in reports.items():
         written += write_markdown(report, out / target, pack_dir)
-        written += write_site(report, out / target, back_link, targets=labels, target=target)
+        written += write_site(report, out / target, back_link, target=labels[target])
     # The Target box of the app's Regression pack page. The page has no script: the stylesheet shows the chosen target's reports.
     every = {t: target_label(t, names) for t in dict.fromkeys([*reports, *names])}
 
@@ -486,14 +486,13 @@ def write_site(
     out: Path,
     back_link: str | None = None,
     links: dict[str, str] | None = None,
-    targets: Mapping[str, str] | None = None,
     target: str | None = None,
 ) -> list[Path]:
     """
     Writes index.html, the four report pages and qa-reports.css to out. Charts, evidence and scripts are read from
     out/charts, out/evidence and out/scripts (written by write_markdown). back_link adds a link back to the web app;
-    links (label → URL) are listed on the index, such as the Allure report. targets (target → name) are the sets of reports
-    beside this one, and target is this one's: every page links to the same page of the others.
+    links (label → URL) are listed on the index, such as the Allure report. target
+    (its name) is given when the index of every target is one folder up: each page links back to it.
     """
     out.mkdir(parents=True, exist_ok=True)
     # copies of the regression test scripts, by file name (the pack's files are found/<target>/test_x.py)
@@ -506,12 +505,10 @@ def write_site(
     )
 
     def switch(file: str) -> str:
-        if not targets or not target:
+        if not target:
             return ""
-        links = "".join(
-            f'<a href="../{t}/{file}"{' aria-current="page"' if t == target else ""}>{escape(label)}</a>' for t, label in targets.items()
-        )
-        return f'<nav aria-label="Target"><a href="../index.html">All targets</a>{links}</nav>'
+        here = f'<a href="{file}" aria-current="page">{escape(target)}</a>'
+        return f'<nav aria-label="Target"><a href="../index.html">All targets</a>{here}</nav>'
 
     written = []
     css = out / "qa-reports.css"

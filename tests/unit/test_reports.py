@@ -302,5 +302,5 @@ def test_each_target_has_its_own_reports(runs: Path, tmp_path: Path) -> None:
     assert "2 exploration runs, 3 regression runs" in index and "1 exploration run, 1 regression run" in index
     assert "Not run" in index and not (out / "third").exists()
     page = (out / "shopify-store" / PAGES["defects"]).read_text(encoding="utf-8")
-    assert f'href="../demo-shop/{PAGES["defects"]}"' in page and 'href="../index.html"' in page
+    assert '<a href="../index.html">All targets</a>' in page and "demo-shop" not in page  # back to every target, no link to another
     assert "(shopify-store/defect-and-qa-summary.md)" in (out / "README.md").read_text(encoding="utf-8")
