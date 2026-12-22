@@ -9,6 +9,7 @@ Content-Security-Policy. Charts are the light and dark SVGs written by the Markd
 
 from __future__ import annotations
 
+import re
 import shutil
 from html import escape
 from pathlib import Path
@@ -62,7 +63,7 @@ CSS = """:root{
 header.site{background:var(--card);border-bottom:1px solid var(--line)}
 .brand{display:block;max-width:1080px;margin:0 auto;padding:10px 16px;font-size:2.5rem;font-weight:700;line-height:1.2;color:var(--ink);text-decoration:none}
 @media(min-width:640.1px){.brand{position:relative} .brand span{position:absolute;right:calc(100% - 16px);margin-right:8px}}
-main{max-width:1080px;margin:0 auto;padding:28px 16px 80px} h1{font-size:26px;margin:0 0 4px}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 80px;overflow-wrap:break-word} h1{font-size:26px;margin:0 0 4px}
 h2{font-size:19px;margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:15px;margin:0}
 .sub{color:var(--ink-2);overflow-wrap:anywhere} nav{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:13px}
 nav a{color:var(--s1)} nav a[aria-current]{font-weight:700;color:var(--ink)}
@@ -87,15 +88,23 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow-wrap:an
 .shots{display:flex;gap:10px;flex-wrap:wrap} .shots figure{margin:0;max-width:320px}
 .shots img{width:100%;border:1px solid var(--line);border-radius:6px} figcaption{font-size:12px;color:var(--ink-2)}
 ol,ul{padding-left:20px;margin:6px 0} li{margin:2px 0} .muted{color:var(--ink-2);font-size:12px;margin:4px 0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
-table.steps th:first-child,table.steps td:first-child{width:3em} table.steps td{font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0} .grid2>*,.head>h3{min-width:0}
+table.steps{table-layout:fixed} table.steps th:first-child{width:3em} table.steps th:last-child{width:9em} table.steps td{font-size:13px}
+.card td,.long{overflow-wrap:anywhere}
 .act{font-size:12px} .act .ok{color:var(--good)} .act .ko{color:var(--critical)} .act .unclear{color:var(--flaky)}
 a{color:var(--s1)} details{margin:8px 0} details>summary{cursor:pointer;font-weight:600}
 .verdict{border-top:0;margin-top:20px} .skip{position:absolute;left:-9999px} .skip:focus{left:16px;top:8px}
 a:focus-visible,summary:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
-@media(max-width:760px){.grid2{grid-template-columns:1fr} table{display:block;overflow-x:auto} main{padding-top:20px;padding-bottom:60px} .kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1200px){th,td{padding:7px 6px} td .badge{white-space:normal}}
+@media(max-width:1000px){main>table{display:block;overflow-x:auto}}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)} .steps td{min-width:7em} .steps td.num{min-width:0} table{display:block;overflow-x:auto} main{padding-top:20px;padding-bottom:60px} .kpis{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:640.1px) and (max-width:1200px){.brand,main{padding-left:72px} .brand span{right:calc(100% - 72px)}}
 """
+
+
+def _breakable(text: str) -> str:
+    """Escaped text whose very long words (URLs, long test inputs) may break anywhere, so they never widen a table."""
+    return "".join(f'<span class="long">{escape(w)}</span>' if len(w) > 24 else escape(w) for w in re.split(r"(\s+)", text))
 
 
 def _tone(text: str) -> str | None:
@@ -158,7 +167,7 @@ class _Page:
         text = str(c)
         if column in STATUS_COLUMNS and _tone(text):
             return _badge(text, _tone(text))
-        return escape(text)
+        return _breakable(text)
 
     def table(self, b: dict[str, Any]) -> str:
         if not b["rows"]:
