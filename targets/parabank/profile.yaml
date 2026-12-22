@@ -1,0 +1,47 @@
+# ParaBank: Parasoft's public demo bank, made for practising software testing. The money and accounts are not real.
+# The sign-in is read at runtime from PARABANK_USERNAME and PARABANK_PASSWORD. Never commit them.
+# The site is shared with other testers, so: small budgets, no load tests, no active scanning, and blocked_paths below.
+# To test your own copy instead, run it locally and set PARABANK_BASE_URL (for example http://localhost:8080).
+name: ParaBank demo bank
+base_url: ${PARABANK_BASE_URL:-https://parabank.parasoft.com}
+allowed_hosts: [parabank.parasoft.com, localhost, 127.0.0.1]
+start_path: /parabank/overview.htm
+auth:
+  type: form_login
+  username_env: PARABANK_USERNAME
+  password_env: PARABANK_PASSWORD
+  path: /parabank/index.htm
+blocked_paths:
+  - /parabank/admin.htm # clears the database and changes settings for everyone using the site
+  - /parabank/jms.htm # stops a service for everyone
+  - /parabank/logout.htm # would end the session under test
+  - /parabank/lookup.htm # looks up customers by name and social security number
+  - /parabank/register.htm # would create a customer on every run
+  - /parabank/updateprofile.htm # would overwrite your own contact details
+  - /parabank/services # the raw bank API
+areas: [accounts, transfers, payments, loans, statements, bank-pages]
+security_tests: passive_only
+load_tests: false
+captcha_policy: stop_and_flag
+payments: test_mode_only
+personas: [everyday-saver, bill-payer, borrower]
+oracles: [http-5xx, page-errors, console-errors, broken-links, accessibility, bank-math]
+test_data:
+  amounts: ['10', '1', '0.01', '0', '-1', '-0.01', '10.999', '1e3', '1,000', '999999999', 'ten', '']
+  account_numbers: ['12345', '0', '-1', '12a45', '99999999999', '']
+budgets:
+  short: { charters: 2, steps_per_charter: 15, minutes_per_charter: 5 }
+  medium: { charters: 4, steps_per_charter: 25, minutes_per_charter: 10 }
+  full: { charters: 99, steps_per_charter: 40, minutes_per_charter: 15 }
+business_rules:
+  - { id: total-adds-up, rule: "The total on the accounts page equals the sum of the accounts.", checked_by: ["bank-math:total-equals-accounts"] }
+  - { id: balances-are-amounts, rule: "Every balance is shown as an amount of money.", checked_by: ["bank-math:balance-is-an-amount"] }
+  - { id: positive-amounts, rule: "Only an amount above zero can be transferred or paid.", checked_by: ["bank-math:only-positive-amounts-move"] }
+  - { id: no-server-errors, rule: "Customers never meet a server error: invalid input gets a clear message instead.", checked_by: [http-5xx] }
+  - { id: links-work, rule: "Every link leads to a page that exists.", checked_by: [broken-links] }
+  - { id: pages-work, rule: "Pages work without script errors.", checked_by: [page-errors, console-errors] }
+  - { id: accessible, rule: "Every page and form meets WCAG 2.2 AA.", checked_by: [accessibility] }
+  - { id: enough-money, rule: "A transfer or payment larger than the available balance is refused." }
+  - { id: both-sides, rule: "A transfer takes the same amount from one account as it adds to the other." }
+  - { id: one-payment, rule: "Repeated clicks, refreshes or going back never move money twice." }
+  - { id: clear-errors, rule: "Invalid input is rejected with a clear message, and what the customer typed is kept." }

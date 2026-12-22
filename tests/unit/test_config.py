@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pytest
 
+from exploratest.browser_agent import path_blocker
 from exploratest.config import CATEGORIES, ConfigError, interpolate_env, load_catalog, load_profile, plan_charters, resolve_inputs
+from exploratest.oracles import bank_invariants, money
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,8 +48,8 @@ def test_rejects_bad_target_names_and_hosts_outside_the_allowlist(tmp_path: Path
 
 def test_catalogue_loads_whole_missions() -> None:
     charters, inputs = load_catalog(ROOT)
-    assert len(charters) == 20
-    assert len({c.id for c in charters}) == 20, "charter ids are unique"
+    assert len(charters) == 29
+    assert len({c.id for c in charters}) == 29, "charter ids are unique"
     assert inputs["search_queries"], "search resilience has its own queries"
     assert {c.category for c in charters} == set(CATEGORIES), "every category has at least one approach"
     # approaches 1-20 in the README's order: an approach's number is its place in the catalogue
@@ -81,3 +83,37 @@ def test_planner_respects_budget_priority_and_choice() -> None:
         "discount_codes_generic",
         "boundary_numbers",
     ]
+
+
+def test_the_bank_profile_signs_in_from_the_environment_and_rules_out_shared_pages() -> None:
+    p = load_profile("parabank", ROOT, {})
+    assert p.missing_secrets({}) == ["PARABANK_USERNAME", "PARABANK_PASSWORD"]
+    assert p.missing_secrets({"PARABANK_USERNAME": "u", "PARABANK_PASSWORD": "p"}) == []
+    assert load_profile("demo-shop", ROOT, {}).missing_secrets({}) == []
+    charters, _ = load_catalog(ROOT)
+    assert len(plan_charters(charters, p, "full")) == 9
+    assert not any(
+        c.id.startswith("bank-") for t in ("demo-shop", "shopify-store") for c in plan_charters(charters, load_profile(t, ROOT, {}), "full")
+    )
+    is_blocked = path_blocker(p.blocked_paths)
+    site = "https://parabank.parasoft.com/parabank"
+    assert all(
+        is_blocked(site + u)
+        for u in ["/admin.htm", "/admin.htm;jsessionid=A1", "//ADMIN.htm?x=1", "/%61dmin.htm", "/services/bank/cleanDB"]
+    )
+    assert not any(is_blocked(site + u) for u in ["/services.htm", "/services_proxy/bank/accounts", "/transfer.htm", "/index.htm"])
+
+
+@pytest.mark.parametrize(
+    ("text", "cents"), [("$1,250.50", 125050), ("-$20.00", -2000), ("$-20", -2000), ("0.5", 50), ("NaN", None), ("", None), ("--5", None)]
+)
+def test_reads_amounts_of_money(text: str, cents: int | None) -> None:
+    assert money(text) == cents
+
+
+def test_bank_money_rules() -> None:
+    assert bank_invariants([["1", "$5.00"], ["2", "-$2.00"], ["Total", "$3.00"]], "$10.00 has been transferred from account #1") == []
+    assert [r for r, _ in bank_invariants([["1", "$5.00"], ["Total", "$6.00"]], "")] == ["total-equals-accounts"]
+    assert [r for r, _ in bank_invariants([["1", "$NaN"], ["Total", "$6.00"]], "")] == ["balance-is-an-amount"]
+    paid = "Bill Payment to A in the amount of $-5.00 from account 1 was successful."
+    assert bank_invariants([], paid) == [("only-positive-amounts-move", "Bill payment of $-5.00 was accepted")]

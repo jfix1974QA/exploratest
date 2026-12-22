@@ -3,8 +3,8 @@ Exploratest README updater.
 
 Runs in CI after every build on main. It:
   1. reads the regression results (regression.json) and the exploration summary/showcase,
-  2. appends a record to docs/build-history.json (the portfolio feed),
-  3. writes shields.io endpoint badges to docs/badges/*.json,
+  2. appends a record to qa/build-history.json (the portfolio feed),
+  3. writes shields.io endpoint badges to qa-reports/badges/*.json,
   4. rewrites the marker sections of README.md.
 
 Every input is optional: missing files produce "n/a" values instead of failing the build.
@@ -27,8 +27,8 @@ PATHS = {
     "regression": env.get("REGRESSION_RESULTS", "results/regression.json"),
     "summary": env.get("EXPLORE_SUMMARY", "exploratest-out/summary.json"),
     "showcase": env.get("EXPLORE_SHOWCASE", "exploratest-out/showcase.json"),
-    "history": env.get("BUILD_HISTORY", "docs/build-history.json"),
-    "badges": env.get("BADGE_DIR", "docs/badges"),
+    "history": env.get("BUILD_HISTORY", "qa/build-history.json"),
+    "badges": env.get("BADGE_DIR", "qa-reports/badges"),
 }
 HISTORY_LIMIT = int(env.get("HISTORY_LIMIT", "100"))
 TABLE_ROWS = int(env.get("TABLE_ROWS", "10"))
@@ -72,7 +72,6 @@ def main() -> None:
     repo = env.get("GITHUB_REPOSITORY", "your-user/exploratest")
     owner, repo_name = repo.split("/", 1)
     server = env.get("GITHUB_SERVER_URL", "https://github.com")
-    pages = env.get("PAGES_URL", f"https://{owner.lower()}.github.io/{repo_name}").rstrip("/")  # Pages hostnames are lowercase
     run = int(env.get("GITHUB_RUN_NUMBER", "0"))
     run_url = f"{server}/{repo}/actions/runs/{env['GITHUB_RUN_ID']}" if env.get("GITHUB_RUN_ID") else None
 
@@ -102,7 +101,7 @@ def main() -> None:
             "durationSec": duration,
         },
         "exploration": {k: summary.get(k) for k in ("charters", "findings", "confirmed", "testsGenerated")},
-        "reportUrl": f"{pages}/builds/{run}/" if run else None,
+        "reportUrl": f"{run_url}#artifacts" if run_url else None,
         "runUrl": run_url,
     }
 
@@ -143,7 +142,7 @@ def main() -> None:
     badges = "\n".join(
         [
             f"[![CI]({server}/{repo}/actions/workflows/ci.yml/badge.svg?branch=main)]({server}/{repo}/actions/workflows/ci.yml)",
-            f"[![Regression]({endpoint('tests.json')})]({pages}/builds/latest/)",
+            f"[![Regression]({endpoint('tests.json')})](qa-reports/README.md)",
             f"[![AI findings]({endpoint('findings.json')})]({server}/{repo}/actions)",
             f"[![AI-generated tests]({endpoint('generated.json')})](tests/regression)",
         ]
@@ -167,7 +166,7 @@ def main() -> None:
             *rows,
             "",
             f"<sub>Showing the last {min(TABLE_ROWS, len(history))} of {len(history)} recorded builds. "
-            "Full history: [`docs/build-history.json`](docs/build-history.json).</sub>",
+            "Full history: [`qa/build-history.json`](qa/build-history.json).</sub>",
         ]
     )
 

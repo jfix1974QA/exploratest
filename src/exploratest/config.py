@@ -58,6 +58,17 @@ class StorefrontPasswordAuth(_Model):
         return v
 
 
+class FormLoginAuth(_Model):
+    """A sign-in form with a username and a password, both read from the environment."""
+
+    type: Literal["form_login"]
+    username_env: str = Field(min_length=1)
+    password_env: str = Field(min_length=1)
+    path: str = Field(pattern=r"^/([^/]|$)")
+    username_field: str = 'input[name="username"]'
+    password_field: str = 'input[type="password"]'  # noqa: S105 - a selector
+
+
 class BusinessRule(_Model):
     """A rule the application must keep, in plain words, and the checks (oracle or oracle:rule) that verify it."""
 
@@ -75,7 +86,9 @@ class Profile(_Model):
     base_url: str
     allowed_hosts: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
     start_path: str = "/"
-    auth: Annotated[NoAuth | StorefrontPasswordAuth, Field(discriminator="type")] = NoAuth(type="none")
+    auth: Annotated[NoAuth | StorefrontPasswordAuth | FormLoginAuth, Field(discriminator="type")] = NoAuth(type="none")
+    blocked_paths: list[Annotated[str, Field(pattern=r"^/([^/]|$)")]] = []
+    """Pages the agent must never open, with everything below them: sign-out, administration, other customers' data."""
     areas: list[str] = Field(min_length=1)
     security_tests: Literal["none", "passive_only", "active"]
     load_tests: bool
@@ -96,6 +109,11 @@ class Profile(_Model):
         if any(not p.startswith("/") or p.startswith("//") for p in v.values()):
             raise ValueError("state paths must start with a single /")
         return v
+
+    def missing_secrets(self, env: Env) -> list[str]:
+        """The environment variables the target's sign-in needs that are not set."""
+        names = [getattr(self.auth, field, None) for field in ("username_env", "password_env")]
+        return [n for n in names if n and not env.get(n)]
 
     def rule_for(self, oracle: str, rule: str) -> BusinessRule | None:
         """The business rule a deterministic check's finding breaks, if the profile names one."""

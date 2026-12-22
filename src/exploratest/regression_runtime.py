@@ -19,7 +19,7 @@ from playwright.sync_api import Page, sync_playwright
 from pydantic import BaseModel
 
 from .browser import launch_browser
-from .browser_agent import authenticate, host_checker, install_host_guard
+from .browser_agent import authenticate, host_checker, install_host_guard, path_blocker
 from .config import load_profile
 from .models import Detection, Severity, fingerprint_of
 from .oracles import OracleContext, create_oracles
@@ -106,15 +106,15 @@ def bug_replay(bug: Bug) -> Iterator[Page]:
 
     env = _env_for(bug.target)
     profile = load_profile(bug.target, project_root(), env)
-    if profile.auth.type == "storefront_password" and not env.get(profile.auth.password_env):
+    if missing := profile.missing_secrets(env):
         import pytest
 
-        pytest.skip(f"Set {profile.auth.password_env} to run regression tests against {profile.name}")
+        pytest.skip(f"Set {' and '.join(missing)} to run regression tests against {profile.name}")
 
     with sync_playwright() as pw:
         browser = launch_browser(pw)
         context = browser.new_context(base_url=profile.base_url)
-        install_host_guard(context, host_checker(profile.allowed_hosts), [])
+        install_host_guard(context, host_checker(profile.allowed_hosts), [], path_blocker(profile.blocked_paths))
         page = context.new_page()
         try:
             authenticate(page, profile, env)
@@ -165,13 +165,13 @@ def around_replay(bug: Bug, description: str, watch: str = "bug") -> Iterator[Pa
 
     env = _env_for(bug.target)
     profile = load_profile(bug.target, project_root(), env)
-    if profile.auth.type == "storefront_password" and not env.get(profile.auth.password_env):
-        pytest.skip(f"Set {profile.auth.password_env} to run regression tests against {profile.name}")
+    if missing := profile.missing_secrets(env):
+        pytest.skip(f"Set {' and '.join(missing)} to run regression tests against {profile.name}")
 
     with sync_playwright() as pw:
         browser = launch_browser(pw)
         context = browser.new_context(base_url=profile.base_url)
-        install_host_guard(context, host_checker(profile.allowed_hosts), [])
+        install_host_guard(context, host_checker(profile.allowed_hosts), [], path_blocker(profile.blocked_paths))
         page = context.new_page()
         skip: str | None = None
         try:

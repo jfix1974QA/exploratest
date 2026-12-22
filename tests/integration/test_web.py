@@ -300,7 +300,7 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
     expect(page.locator(".history").first).to_contain_text("Found by")  # history from SQLite
     # the pack is versioned: adding defects made this version, and each earlier version can be downloaded
     _, _, packs = request(app, "/api/regression/packs")
-    assert [p["target"] for p in packs] == ["demo-shop", "shopify-store"]  # one for each target
+    assert [p["target"] for p in packs] == ["demo-shop", "parabank", "shopify-store"]  # one for each target
     pack = packs[0]
     expect(page.get_by_role("radio", name=re.compile(r"^Demo Shop"))).to_be_checked()
     assert pack["passesToRetire"] == 3 and pack["versions"][-1]["added"]
@@ -601,3 +601,53 @@ def test_a_page_left_while_loading_never_draws_over_the_next_page(app: RunningAp
     expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
     expect(page.get_by_role("heading", level=1, name="Regression pack")).to_have_count(0)
     page.close()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_each_target_has_an_exploratory_test_pack_section(app: RunningApp, browser: Browser, scheme: str) -> None:
+    status, _, packs = request(app, "/api/test-packs")
+    assert status == 200 and [p["target"] for p in packs] == ["demo-shop", "parabank", "shopify-store"]
+    bank = packs[1]
+    context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
+    page = context.new_page()
+    page.goto(f"{app.url}/#/new")
+    # the bank can be chosen for a run like the other targets, and shows its own approaches
+    page.get_by_role("radio", name=re.compile("^ParaBank demo bank")).check()
+    expect(page.get_by_role("checkbox", name=re.compile("Money transfer boundaries"))).to_be_visible()
+
+    page.get_by_role("navigation", name="Primary").get_by_role("link", name="Test packs").click()
+    expect(page.get_by_role("radio", name=re.compile("^ParaBank demo bank"))).to_be_checked()
+    expect(page.get_by_text("58 tests in 10 sections")).to_be_visible()
+    expect(page.locator(".pack-section")).to_have_count(10)
+    expect_accessible(page, "test packs")
+    page.get_by_text("4. Money transfers").click()
+    table = page.get_by_role("table", name="Tests in section 4")
+    expect(table.get_by_role("row", name=re.compile("^TRF-01"))).to_contain_text("One account falls by $10.00")
+    expect_accessible(page, "test packs (section open)")
+    if scheme == "light":
+        page.screenshot(path=SCREENSHOTS / "web-test-packs.png")
+
+    # the button runs the section's approaches; without the bank's sign-in it is off, and the page says what is needed
+    button = page.get_by_role("button", name="Run the agent on section 4")
+    if bank["needsSecret"]:
+        expect(button).to_be_disabled()
+        expect(page.get_by_text(re.compile("PARABANK_USERNAME and PARABANK_PASSWORD environment variables"))).to_be_visible()
+    sent: list[Any] = []
+
+    def start(route: Any) -> None:
+        sent.append(route.request.post_data_json)
+        route.fulfill(status=409, json={"error": "Another run is in progress"})
+
+    page.route("**/api/runs", start)
+    page.route("**/api/test-packs", lambda route: route.fulfill(json=[{**p, "needsSecret": None} for p in packs]))
+    page.reload()
+    page.get_by_text("4. Money transfers").click()
+    button.click()
+    expect(page.get_by_role("alert")).to_contain_text("could not start: Another run is in progress")
+    assert sent[0]["target"] == "parabank" and sent[0]["charters"] == ["bank-transfer-boundaries", "bank-repeated-payments"]
+
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
+    page.get_by_role("radio", name=re.compile("^Shopify QA store")).check()
+    expect(page.get_by_text("No test pack has been written for this target yet.")).to_be_visible()
+    context.close()

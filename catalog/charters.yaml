@@ -1,7 +1,7 @@
 # Exploratory charters, catalogue v1.
 # Each charter: "Explore <explore> with <with> to discover <discover>".
 # technique names the tour or heuristic; oracles name the checks that decide what counts as a bug.
-# Approaches 1-20, in order: an approach's number is its place in this file, so add new ones at the end.
+# In order: an approach's number is its place in this file, so add new ones at the end.
 # category puts each approach in one of the five testing categories; the web app groups them by category.
 # Where a question needs a capability the agent does not have yet (a second browser session or customer, network control,
 # a phone-sized viewport, a forced session expiry), the session explores with one desktop browser and the checks it has.
@@ -226,4 +226,105 @@ charters:
     start_paths: ['/cart', '/checkout']
     inputs: [names, emails]
     oracles: [http-5xx, page-errors, console-errors]
+    priority: 3
+
+  # Approaches 21-29 are for a bank (the ParaBank target).
+
+  - id: bank-transfer-boundaries
+    title: Money transfer boundaries
+    area: transfers
+    category: boundary
+    technique: boundary values / money tour
+    mission: { explore: "transferring money between accounts", with: "zero, negative, tiny, huge and badly written amounts", discover: "amounts that should be refused, or balances that go wrong" }
+    start_paths: ['/parabank/transfer.htm', '/parabank/overview.htm']
+    inputs: [test_data.amounts]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 5
+
+  - id: bank-balance-integrity
+    title: Account balance integrity
+    area: accounts
+    category: security
+    technique: money tour / consistency oracles
+    mission: { explore: "account balances and totals", with: "transfers and payments, then checking the accounts page", discover: "totals that do not add up" }
+    start_paths: ['/parabank/overview.htm', '/parabank/transfer.htm']
+    inputs: [test_data.amounts]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 5
+
+  - id: bank-bill-payment-inputs
+    title: Bill payment inputs
+    area: payments
+    category: boundary
+    technique: equivalence classes / naughty strings
+    mission: { explore: "the bill payment form", with: "unusual payee names, account numbers and amounts", discover: "payments that should be refused, crashes or unclear errors" }
+    start_paths: ['/parabank/billpay.htm']
+    inputs: [test_data.amounts, test_data.account_numbers, names]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 4
+
+  - id: bank-loan-request-limits
+    title: Loan request limits
+    area: loans
+    category: boundary
+    technique: boundary values / obsessive-compulsive tour
+    mission: { explore: "loan requests", with: "zero, negative and very large loan amounts and down payments", discover: "loans that should be refused, or server errors" }
+    start_paths: ['/parabank/requestloan.htm']
+    inputs: [test_data.amounts]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: bank-open-account
+    title: Opening a new account
+    area: accounts
+    category: functional
+    technique: state transitions / soap opera
+    mission: { explore: "opening an account", with: "returning to the accounts page and its activity afterwards", discover: "accounts or opening balances that are missing or wrong" }
+    start_paths: ['/parabank/openaccount.htm', '/parabank/overview.htm']
+    inputs: []
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: bank-transaction-search
+    title: Transaction search
+    area: statements
+    category: functional
+    technique: back-alley tour / data variety
+    mission: { explore: "finding transactions", with: "unusual ids, dates and amounts", discover: "server errors or results that do not match" }
+    start_paths: ['/parabank/findtrans.htm', '/parabank/overview.htm']
+    inputs: [test_data.amounts, boundary_numbers]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: bank-page-tour
+    title: Landmark tour of the bank
+    area: bank-pages
+    category: navigation
+    technique: landmark / garbage collector's tour
+    mission: { explore: "every reachable page and link", with: "systematic navigation", discover: "broken links, script errors and server errors" }
+    start_paths: ['/parabank/overview.htm']
+    inputs: []
+    oracles: [broken-links, console-errors, page-errors, http-5xx]
+    priority: 4
+
+  - id: bank-accessibility
+    title: Bank accessibility sweep
+    area: bank-pages
+    category: navigation
+    technique: supermodel tour / WCAG 2.2 AA
+    mission: { explore: "each banking page and form", with: "automated accessibility scans", discover: "missing labels, contrast and ARIA problems" }
+    start_paths: ['/parabank/overview.htm', '/parabank/transfer.htm', '/parabank/billpay.htm']
+    inputs: []
+    oracles: [accessibility]
+    priority: 3
+
+  - id: bank-repeated-payments
+    title: Repeated payments
+    area: payments
+    category: resilience
+    technique: saboteur tour / idempotency
+    mission: { explore: "paying a bill and transferring money", with: "repeated submissions and returning to the form", discover: "money that moves twice or unclear results" }
+    start_paths: ['/parabank/billpay.htm', '/parabank/transfer.htm']
+    inputs: [test_data.amounts, test_data.account_numbers]
+    oracles: [bank-math, http-5xx, page-errors, console-errors]
     priority: 3

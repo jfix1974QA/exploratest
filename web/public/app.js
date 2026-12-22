@@ -120,7 +120,7 @@ function render(title, ...content) {
   }
   document.title = `${title} · Exploratest`;
   setChildren(main, content);
-  const route = location.hash.startsWith('#/runs') ? 'runs' : location.hash.startsWith('#/regression') ? 'regression' : location.hash.startsWith('#/schedules') ? 'schedules' : location.hash.startsWith('#/reports') ? 'reports' : 'new';
+  const route = location.hash.startsWith('#/runs') ? 'runs' : location.hash.startsWith('#/test-packs') ? 'test-packs' : location.hash.startsWith('#/regression') ? 'regression' : location.hash.startsWith('#/schedules') ? 'schedules' : location.hash.startsWith('#/reports') ? 'reports' : 'new';
   for (const a of document.querySelectorAll('[data-route]')) {
     if (a.dataset.route === route) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -166,7 +166,7 @@ async function newRunView() {
   const usable = targets.filter((t) => !t.error);
 
   const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
-  // the target as one option per site, like Depth: the local Demo Shop or the Shopify store
+  // the target as one option per site, like Depth: the Demo Shop, ParaBank or the Shopify store
   const targetRadios = usable.map((t, i) => h('input', { type: 'radio', name: 'target', id: `target-${t.id}`, value: t.id, checked: i === 0 }));
   const targetFieldset = h(
     'fieldset',
@@ -201,7 +201,7 @@ async function newRunView() {
     const t = usable.find((x) => x.id === targetSelect.value);
     if (!t) return;
     secretNotice.hidden = !t.needsSecret;
-    secretNotice.textContent = t.needsSecret ? `This target needs the ${t.needsSecret} environment variable on the server. Set it in the .env file, then restart the web app.` : '';
+    secretNotice.textContent = t.needsSecret ? secretMessage(t.needsSecret) : '';
     submit.disabled = !!t.needsSecret;
     setChildren(modeFieldset, 
       h('legend', {}, 'Depth'),
@@ -319,6 +319,122 @@ async function newRunView() {
     ),
   );
   await updateForTarget();
+}
+
+// ---------- Exploratory test packs ----------
+
+let chosenTestPack = null; // the target whose test pack is shown, kept while the app is open
+
+/** What a target needs in .env before it can run. */
+const secretMessage = (names) => {
+  const several = names.includes(' and ');
+  return `This target needs the ${names} environment variable${several ? 's' : ''} on the server. Set ${several ? 'them' : 'it'} in the .env file, then restart the web app.`;
+};
+
+/** One exploratory test pack for each target, in sections: choose a target to see its tests and run the agent's part. */
+async function testPacksView() {
+  const title = 'Exploratory test packs';
+  render(title, h('h1', {}, title), h('p', { role: 'status' }, 'Loading the test packs…'));
+  let packs;
+  try {
+    packs = await api('/api/test-packs');
+  } catch (err) {
+    return render(title, h('h1', {}, title), h('p', { class: 'notice warning', role: 'alert' }, `Could not load the test packs: ${err.message}`));
+  }
+  const size = (p) => p.sections.reduce((n, s) => n + s.tests.length, 0);
+  if (!packs.some((p) => p.target === chosenTestPack)) chosenTestPack = (packs.find(size) ?? packs[0])?.target;
+  const body = h('div', { id: 'test-pack' });
+  const show = () => showTestPack(body, packs.find((p) => p.target === chosenTestPack));
+  render(
+    title,
+    h('h1', {}, title),
+    h('p', {}, 'Each target can have its own pack of exploratory tests, in sections. Run the agent on a section, then do the tests marked You and Agent + you by hand.'),
+    h(
+      'fieldset',
+      { onchange: (ev) => ((chosenTestPack = ev.target.value), show()) },
+      h('legend', {}, 'Target'),
+      packs.map((p) =>
+        h(
+          'div',
+          { class: 'choice' },
+          h('input', { type: 'radio', name: 'test-pack-target', id: `test-pack-${p.target}`, value: p.target, checked: p.target === chosenTestPack }),
+          h('label', { for: `test-pack-${p.target}` }, h('span', { class: 'title' }, p.targetLabel), size(p) ? `${size(p)} tests in ${p.sections.length} sections` : 'No test pack written yet'),
+        ),
+      ),
+    ),
+    body,
+  );
+  show();
+}
+
+/** Fills the page with one target's test pack: a folded grid for each section, with a button for the agent's part. */
+function showTestPack(body, pack) {
+  if (!pack) return;
+  const heading = h('h2', {}, `${pack.targetLabel} test pack`);
+  if (!pack.sections.length) {
+    return setChildren(body, heading, h('p', { class: 'notice' }, 'No test pack has been written for this target yet. ', h('a', { href: '#/new' }, 'Start an exploration run'), ' to test it with the agent\'s approaches.'));
+  }
+  const problem = h('p', { class: 'notice warning', role: 'alert', hidden: true });
+  const runButton = (section) => {
+    const button = h('button', { class: 'button go', type: 'button', disabled: !!pack.needsSecret }, `Run the agent on section ${section.number}`);
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      problem.hidden = true;
+      try {
+        const run = await api('/api/runs', { method: 'POST', body: JSON.stringify({ kind: 'explore', target: pack.target, mode: 'short', charters: section.charters }) });
+        location.hash = `#/runs/${run.id}`;
+      } catch (err) {
+        button.disabled = false;
+        problem.hidden = false;
+        problem.textContent = `The run could not start: ${err.message}`;
+        problem.scrollIntoView({ block: 'center' });
+      }
+    });
+    return button;
+  };
+  setChildren(
+    body,
+    heading,
+    pack.needsSecret ? h('p', { class: 'notice warning' }, `The tests can be read now. To run the agent: ${secretMessage(pack.needsSecret)}`) : null,
+    problem,
+    pack.sections.map((s) =>
+      h(
+        'details',
+        { class: 'finding pack-section' },
+        h('summary', {}, h('span', {}, `${s.number}. ${s.title}`), h('span', { class: 'tag' }, `${s.tests.length} tests`)),
+        h('p', {}, h('strong', {}, 'Mission: '), s.mission),
+        tableWrap(
+          `${s.title} tests`,
+          h(
+            'table',
+            {},
+            h('caption', {}, `Tests in section ${s.number}`),
+            h('thead', {}, h('tr', {}, ['ID', 'Test', 'Steps', 'Expected result', 'Priority', 'Type', 'Run by'].map((c) => h('th', { scope: 'col' }, c)))),
+            h(
+              'tbody',
+              {},
+              s.tests.map((t) =>
+                h(
+                  'tr',
+                  {},
+                  h('th', { scope: 'row' }, t.id),
+                  h('td', {}, t.test),
+                  h('td', { class: 'steps-cell' }, h('ol', {}, t.steps.map((step) => h('li', {}, step)))),
+                  h('td', { class: 'steps-cell' }, t.expected),
+                  h('td', {}, t.priority),
+                  h('td', {}, t.type),
+                  h('td', {}, t.runBy),
+                ),
+              ),
+            ),
+          ),
+        ),
+        s.charters.length
+          ? h('p', { class: 'form-actions' }, runButton(s), h('span', { class: 'hint' }, `Runs: ${s.charters.map((c) => pack.approaches[c]).join(', ')}.`))
+          : h('p', { class: 'hint' }, 'The agent has no approach for this section: run these tests by hand.'),
+      ),
+    ),
+  );
 }
 
 // ---------- Regression pack ----------
@@ -1264,6 +1380,7 @@ function route() {
   navigation += 1; // a new page: drop the results of anything the previous page was still loading
   if (runMatch) return runView(decodeURIComponent(runMatch[1]));
   if (hash === '#/runs') return runsView();
+  if (hash === '#/test-packs') return testPacksView();
   if (hash === '#/regression') return regressionView();
   if (hash === '#/schedules') return schedulesView();
   // The QA reports are their own pages (the same as on GitHub Pages), served at /qa-reports/.

@@ -10,7 +10,7 @@ from pathlib import Path
 from .config import MODES, ConfigError
 
 DESCRIPTION = "Exploratest: agentic AI exploratory testing"
-ENV_HELP = "Environment: OPENAI_API_KEY, EXPLORATEST_MODEL, EXPLORATEST_BASE_URL, SHOPIFY_STOREFRONT_PASSWORD (see README). A .env file in the current folder is loaded automatically."
+ENV_HELP = "Environment: OPENAI_API_KEY, EXPLORATEST_MODEL, EXPLORATEST_BASE_URL, SHOPIFY_STOREFRONT_PASSWORD, PARABANK_USERNAME, PARABANK_PASSWORD (see README). A .env file in the current folder is loaded automatically."
 
 
 def load_dotenv(path: Path = Path(".env")) -> None:
@@ -73,7 +73,7 @@ def parser() -> argparse.ArgumentParser:
         "runs", nargs="*", default=["exploratest-runs", "exploratest-out", "exploratest-regression"],
         help="Run folders, or folders of runs, to report on (default: the web app's runs and the CLI's output folders)",
     )  # fmt: skip
-    rep.add_argument("--out", default="reports", help="Folder for the reports (default: reports, committed to GitHub)")
+    rep.add_argument("--out", default="qa-reports", help="Folder for the reports (default: qa-reports, committed to GitHub)")
 
     pk = sub.add_parser("pack", help="Versions of the regression pack: what each added or retired, and its archive")
     pk.add_argument("--archived", action="store_true", help="List the defects in earlier versions that are not in the pack now")

@@ -220,7 +220,7 @@ class HeuristicDecider:
         )
         if lead is not None:
             els, focus = lead
-            tried = {s.action.value for s in input.history if isinstance(s.action, Fill) and f'name="{focus.name}"' in s.code}
+            tried = {s.action.value for s in input.history if isinstance(s.action, Fill) and s.code.startswith(focus.locator)}
             untried = [
                 v for v in [*boundary_values(focus), *(v for g in groups_for_field(focus, inputs) for v in g.values)] if v not in tried
             ]

@@ -292,6 +292,82 @@ class CartMathOracle(Oracle):
         return out
 
 
+_BANK_JS = """() => {
+  const table = document.querySelector('#accountTable');
+  const cell = (row, i) => (row.cells[i]?.innerText ?? '').trim();
+  const balance = table ? Array.from(table.rows[0]?.cells ?? []).findIndex((c) => /balance/i.test(c.innerText)) : -1;
+  return {
+    rows: balance > 0 ? Array.from(table.rows).slice(1).filter((r) => cell(r, balance)).map((r) => [cell(r, 0), cell(r, balance)]) : [],
+    text: document.body ? document.body.innerText : '',
+  };
+}"""
+_AMOUNT = r"-?\s?\$?\s?-?[\d,]+(?:\.\d+)?"
+_MOVED = re.compile(rf"({_AMOUNT}) has been transferred from|Bill Payment to .{{0,300}}? in the amount of ({_AMOUNT}) from", re.S)
+
+
+def money(text: str) -> int | None:
+    """An amount such as "$1,250.50", "-$20.00" or "$-20.00" in cents; None when it is not an amount."""
+    t = re.sub(r"[\s,]", "", text)
+    m = re.fullmatch(r"(-?)\$?(-?)(\d+)(?:\.(\d{1,2}))?", t)
+    if not m or (m[1] and m[2]):
+        return None
+    cents = int(m[3]) * 100 + int((m[4] or "0").ljust(2, "0"))
+    return -cents if m[1] or m[2] else cents
+
+
+def bank_invariants(rows: list[list[str]], text: str) -> list[tuple[str, str]]:
+    """Money rules on a bank's pages: the accounts table (name, balance) and the page's text. (rule, message) for each one broken."""
+    broken = []
+    amounts = [(name, balance, money(balance)) for name, balance in rows]
+    bad = next(((name, balance) for name, balance, cents in amounts if cents is None), None)
+    total = next((cents for name, _, cents in amounts if name.lower() == "total"), None)
+    if bad:
+        broken.append(("balance-is-an-amount", f"The balance of {bad[0] or 'an account'} is shown as {bad[1]!r}"))
+    elif total is not None:
+        accounts = sum(cents or 0 for name, _, cents in amounts if name.lower() != "total")
+        if accounts != total:
+            broken.append(("total-equals-accounts", f"Total {_fmt(total)} ≠ sum of the accounts {_fmt(accounts)}"))
+    for m in _MOVED.finditer(text):
+        shown = (m[1] or m[2]).strip()
+        cents = money(shown)
+        if cents is not None and cents <= 0:
+            what = "Transfer" if m[1] else "Bill payment"
+            broken.append(("only-positive-amounts-move", f"{what} of {shown} was accepted"))
+    return broken
+
+
+class BankMathOracle(Oracle):
+    """Money rules read from a bank's pages (ParaBank's layout). Each broken rule is reported once per session."""
+
+    id = "bank-math"
+
+    def __init__(self) -> None:
+        self.reported: set[str] = set()
+
+    def check(self, ctx: OracleContext) -> list[Detection]:
+        page = ctx.page
+        if not ctx.is_allowed_host(page.url):
+            return []
+        try:
+            try:
+                page.wait_for_load_state("networkidle", timeout=3_000)  # balances and results are filled in by script
+            except PlaywrightError:
+                pass
+            seen = page.evaluate(_BANK_JS)
+        except PlaywrightError:
+            return []
+        out = []
+        for rule, message in bank_invariants(seen["rows"], seen["text"]):
+            if rule in self.reported:
+                continue
+            self.reported.add(rule)
+            detail = f"{message}\nAccounts shown: {json.dumps(seen['rows'])}"
+            out.append(
+                Detection(oracle=self.id, rule=rule, severity="sev-high", title=f"Bank maths: {message}", detail=detail, url=page.url)
+            )
+        return out
+
+
 FACTORIES: dict[str, Callable[[], Oracle]] = {
     "console-errors": ConsoleErrorsOracle,
     "page-errors": PageErrorsOracle,
@@ -299,6 +375,7 @@ FACTORIES: dict[str, Callable[[], Oracle]] = {
     "broken-links": BrokenLinksOracle,
     "accessibility": AccessibilityOracle,
     "cart-math": CartMathOracle,
+    "bank-math": BankMathOracle,
 }
 ORACLE_IDS = list(FACTORIES)
 

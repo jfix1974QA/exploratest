@@ -1,5 +1,5 @@
 """
-Generates the QA reports in reports/ from real runs against the Demo Shop, so the repository shows complete reports
+Generates the QA reports in qa-reports/ from real runs against the Demo Shop, so the repository shows complete reports
 before CI has built up its own history.
 
 The sequence is a realistic release cycle:
@@ -30,7 +30,7 @@ from exploratest.run import run_exploration  # noqa: E402
 
 
 def main() -> None:
-    out = ROOT / "reports"
+    out = ROOT / "qa-reports"
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         env = {"EXPLORATEST_REGRESSION_DIR": str(base / "pack"), "EXPLORATEST_DB": str(base / "history.db")}
@@ -69,12 +69,12 @@ def main() -> None:
         for folder in ("demo-shop", "data"):
             shutil.rmtree(out / folder, ignore_errors=True)
         reports, _ = generate([runs], out, ROOT, env)
-    print("\nIndex: reports/index.html")
+    print("\nIndex: qa-reports/index.html")
     for target, report in reports.items():
         s = report["sources"]
         print(f"{target}: {s['explorations']} exploration and {s['regressions']} regression runs")
         for key, title in REPORTS.items():
-            print(f"  {title}: reports/{target}/{PAGES[key]} (Markdown: reports/{target}/{FILES[key]})")
+            print(f"  {title}: qa-reports/{target}/{PAGES[key]} (Markdown: qa-reports/{target}/{FILES[key]})")
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ from playwright.sync_api import Browser
 from playwright.sync_api import Error as PlaywrightError
 
 from .analysis import AnalyseInput, Analyser, EvaluateInput, Evaluator, RuleAnalyser, RuleEvaluator, expected_for
-from .browser_agent import authenticate, execute, host_checker, install_host_guard, observe
+from .browser_agent import AuthError, execute, host_checker, install_host_guard, observe, path_blocker, sign_in, signed_out
 from .config import InputGroup, PlannedCharter, Profile
 from .deciders import DecideInput, Decider
 from .investigation import (
@@ -127,7 +127,8 @@ def run_session(
     is_allowed = host_checker(profile.allowed_hosts)
     blocked: list[str] = []
     context = browser.new_context(record_har_path=str(har_path), record_har_content="omit")
-    install_host_guard(context, is_allowed, blocked)
+    is_blocked = path_blocker(profile.blocked_paths)
+    install_host_guard(context, is_allowed, blocked, is_blocked)
     context.tracing.start(screenshots=True, snapshots=True, sources=False)
     page = context.new_page()
     ctx = OracleContext(page=page, is_allowed_host=is_allowed)
@@ -140,7 +141,9 @@ def run_session(
 
     def look() -> Observation:
         """The page and the application state behind it."""
-        obs = observe(page)
+        if is_allowed(page.url) and signed_out(page, profile):  # never explore a sign-in form, or report on pages not reached
+            raise AuthError(f"{profile.name} is asking to sign in again: the session ended")
+        obs = observe(page, is_blocked)
         return obs.model_copy(update={"state": read_state(page, profile.state)}) if obs.status == "ok" else obs
 
     def off_site(url: str) -> bool:
@@ -350,7 +353,7 @@ def run_session(
     final: dict = {"steps": [], "findings": [], "status": "running", "stop_reason": ""}
     error: str | None = None
     try:
-        authenticate(page, profile, env)
+        sign_in(context, profile, env)
         page.goto(urljoin(profile.base_url, charter.start_paths[0] if charter.start_paths else profile.start_path))
         note(0, "start", f"{charter.id} on {page.url}; budget {charter.max_steps} steps, {charter.max_minutes:g} min")
         start = look()

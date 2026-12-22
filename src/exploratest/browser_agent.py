@@ -8,12 +8,12 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Mapping
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from playwright.sync_api import BrowserContext, Page, Route
 from playwright.sync_api import Error as PlaywrightError
 
-from .config import Profile, StorefrontPasswordAuth
+from .config import FormLoginAuth, Profile, StorefrontPasswordAuth
 from .models import Action, Back, Click, Done, Fill, Goto, Observation, PageElement, Step
 
 CAPTCHA_TEXT = re.compile(r"verify (that )?you are (a )?human|complete the captcha", re.I)
@@ -73,6 +73,9 @@ _OBSERVE_JS = r"""
       (role === 'link' || role === 'button' ? text(el.textContent) || text(el.value) : '') ||
       text(el.getAttribute('title')) ||
       text(el.getAttribute('placeholder'));
+    // A field with no accessible name is still described by its code name ("payee.zipCode" is "payee zip code")
+    const hint = role === 'textbox' || role === 'spinbutton' || role === 'combobox'
+      ? text((el.getAttribute('name') || el.getAttribute('id') || '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[._[\]-]+/g, ' ')).toLowerCase() : '';
     const ref = out.length + 1;
     el.setAttribute('data-xt-ref', String(ref));
     const nav = el.closest('nav[aria-label]');
@@ -106,7 +109,10 @@ _OBSERVE_JS = r"""
       min: num('min'),
       max: num('max'),
       href: tag === 'a' ? el.href : null,
-      submits: role === 'button' && formIndex >= 0 && (tag === 'button' ? (el.type || 'submit') === 'submit' : type === 'submit' || type === 'image'),
+      submits: role === 'button' && formIndex >= 0 && (tag === 'button' ? (el.type || 'submit') === 'submit' : type === 'submit' || type === 'image'
+        // a form sent by script: its only button is <input type="button">
+        || (type === 'button' && formEl.querySelectorAll('button, input[type=submit], input[type=image], input[type=button]').length === 1)),
+      hint,
       css,
       landmark,
     });
@@ -132,16 +138,18 @@ def _by_role(role: str, name: str | None = None) -> str:
     return f"get_by_role({_lit(role)}, name={_lit(name)}, exact=True)" if name else f"get_by_role({_lit(role)})"
 
 
-def observe(page: Page) -> Observation:
+def observe(page: Page, is_blocked: Callable[[str], bool] = lambda url: False) -> Observation:
     """
     The page's interactive elements, each with a replayable locator: get_by_role(role, name=…, exact=True) inside its
     page region (main content, header, footer or a named navigation) when unique there, else on the page, otherwise
-    a CSS fallback. Scoping keeps a replayed step on the same element when other parts of the page change.
+    a CSS fallback. Links to blocked pages are left out. Scoping keeps a replayed step on the same element when other parts of the page change.
     """
     raw = page.evaluate(_OBSERVE_JS)
     elements: list[PageElement] = []
     for r in raw:
-        css, landmark = r.pop("css"), r.pop("landmark")
+        css, landmark, hint = r.pop("css"), r.pop("landmark"), r.pop("hint")
+        if r["href"] and is_blocked(r["href"]):
+            continue
         locator = f"page.locator({_lit(css)})"
         if r["name"]:
             role, name = r["role"], r["name"]
@@ -156,7 +164,7 @@ def observe(page: Page) -> Observation:
                 locator = f"page.{_by_role(landmark['role'], landmark.get('name'))}.{_by_role(role, name)}"
             elif page.get_by_role(role, name=name, exact=True).count() == 1:
                 locator = f"page.{_by_role(role, name)}"
-        elements.append(PageElement.model_validate({**r, "locator": locator}))
+        elements.append(PageElement.model_validate({**r, "name": r["name"] or hint, "locator": locator}))
 
     body_text = page.evaluate("() => document.body ? document.body.innerText : ''")
     # Only a *visible* challenge counts: many storefronts load CAPTCHA scripts on every page without showing one.
@@ -238,16 +246,33 @@ def host_checker(allowed_hosts: list[str]) -> Callable[[str], bool]:
     return is_allowed
 
 
-def install_host_guard(context: BrowserContext, is_allowed: Callable[[str], bool], blocked: list[str]) -> None:
+def path_blocker(blocked_paths: list[str]) -> Callable[[str], bool]:
+    """Whether a URL is one of the pages a profile rules out, or below one."""
+    ruled_out = [p.rstrip("/").lower() for p in blocked_paths]
+
+    def is_blocked(url: str) -> bool:
+        path = unquote(urlsplit(url).path).split(";")[0].lower()  # ";jsessionid=…" is not part of the page
+        path = re.sub(r"/+", "/", path)
+        return any(path == p or path.startswith(p + "/") for p in ruled_out)
+
+    return is_blocked
+
+
+def install_host_guard(
+    context: BrowserContext, is_allowed: Callable[[str], bool], blocked: list[str], is_blocked: Callable[[str], bool] = lambda url: False
+) -> None:
     """
-    Safety net: the browser may load assets from anywhere (CDNs), but may only navigate to or send data to
+    Safety net: pages the profile rules out are never requested, and the browser may load assets from anywhere (CDNs), but may only navigate to or send data to
     (non-GET) allowed hosts. Blocked requests are recorded.
     """
 
     def handle(route: Route) -> None:
         req = route.request
         url = req.url
-        if url.startswith(("data:", "blob:")) or is_allowed(url):
+        if is_allowed(url) and is_blocked(url):
+            blocked.append(f"{req.method} {url}")
+            route.abort("blockedbyclient")
+        elif url.startswith(("data:", "blob:")) or is_allowed(url):
             route.continue_()
         elif req.is_navigation_request() or req.method != "GET":
             blocked.append(f"{req.method} {url}")
@@ -262,9 +287,46 @@ class AuthError(Exception):
     pass
 
 
+def signed_out(page: Page, profile: Profile) -> bool:
+    """Whether a site the agent signs in to is asking for a password again."""
+    return isinstance(profile.auth, FormLoginAuth) and page.locator(profile.auth.password_field).count() > 0
+
+
+def sign_in(context: BrowserContext, profile: Profile, env: Mapping[str, str]) -> None:
+    """
+    Signs in with a separate browser context and hands its cookies to this one. The context being recorded never sees
+    the password, so it cannot end up in the trace or the network log.
+    """
+    if profile.auth.type == "none":
+        return
+    assert context.browser is not None
+    private = context.browser.new_context()
+    try:
+        install_host_guard(private, host_checker(profile.allowed_hosts), [], path_blocker(profile.blocked_paths))
+        authenticate(private.new_page(), profile, env)
+        context.add_cookies(private.cookies())  # type: ignore[arg-type]
+    finally:
+        private.close()
+
+
 def authenticate(page: Page, profile: Profile, env: Mapping[str, str]) -> None:
-    """Gets past a storefront password page. The password is read from the environment, never from config."""
+    """Signs in, or gets past a storefront password page. Credentials are read from the environment, never from config."""
     auth = profile.auth
+    if isinstance(auth, FormLoginAuth):
+        if missing := profile.missing_secrets(env):
+            raise AuthError(f"Set {' and '.join(missing)} to sign in to {profile.name}")
+        page.goto(urljoin(profile.base_url, auth.path))
+        page.locator(auth.username_field).first.fill(env[auth.username_env])
+        page.locator(auth.password_field).first.fill(env[auth.password_env])
+        try:
+            with page.expect_navigation(timeout=LOAD_TIMEOUT):
+                page.locator(auth.password_field).first.press("Enter")
+        except PlaywrightError:
+            pass  # no navigation: the check below decides
+        page.wait_for_load_state("load")
+        if signed_out(page, profile):
+            raise AuthError(f"The username and password were not accepted for {profile.name}: the account may no longer exist")
+        return
     if not isinstance(auth, StorefrontPasswordAuth):
         return
     password = env.get(auth.password_env)

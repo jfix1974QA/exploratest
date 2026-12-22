@@ -91,6 +91,7 @@ CHECK_NAME = {
     "broken-links": "Broken links",
     "accessibility": "Accessibility (axe)",
     "cart-math": "Cart maths",
+    "bank-math": "Bank maths",
     "ai-judge": "AI judgement",
 }
 EXPECTED = {
@@ -99,6 +100,7 @@ EXPECTED = {
     "http-5xx": "The server handles every request without a 5xx error.",
     "broken-links": "Every link leads to a page that exists.",
     "accessibility": "The page meets WCAG 2.2 AA: axe finds no violations.",
+    "bank-math": "Money adds up: the total equals the sum of the accounts, every balance is an amount, and only amounts above zero can be moved.",
     "cart-math": "Cart totals are consistent: lines add up to the subtotal, discounts never make a total negative, an empty cart totals zero.",
 }
 RECOMMEND = {
@@ -108,6 +110,7 @@ RECOMMEND = {
     "http-5xx-page": "Open the page again by hand and re-run the regression test. If the error returns, check the server logs for that time; if it does not, record it as intermittent and watch for it.",
     "broken-links": "Point the link at a page that exists or restore the missing page (with a redirect if it moved); add a link check to CI.",
     "accessibility": "Fix the element named in the axe rule (for example, give the input a visible label tied to it with <label for>), then re-test with a screen reader; add axe checks to component tests.",
+    "bank-math": "Check amounts on the server before any money moves (above zero, two decimals, within the limits), and work out totals from the stored transactions.",
     "cart-math": "Recalculate discounts and totals on the server whenever the cart changes, never trust a stale discount, and add unit tests for the invariants (empty cart = 0, total never negative).",
     "ai-judge": "A tester should first confirm this AI-judged behaviour is a real defect and agree the expected behaviour; if confirmed, fix it and add a deterministic check so a regression test can guard it.",
 }
@@ -119,6 +122,7 @@ IMPACT = {
     "http-5xx": "The shopper's action fails with a server error and what they entered is lost. Repeated errors suggest unvalidated input reaching the server, a reliability and security risk.",
     "broken-links": "Shoppers following the link reach a dead end and may leave; search engines lower the site's ranking for broken links.",
     "accessibility": "Shoppers using screen readers, keyboards or magnification cannot use the element, which also breaks WCAG 2.2 AA and creates legal risk (European Accessibility Act, ADA).",
+    "bank-math": "Customers see wrong balances, or money moves the wrong way, which loses money and trust and may have to be reported to the regulator.",
     "cart-math": "Customers are charged the wrong amount (or shown a total that cannot be paid), which loses money or trust and can breach consumer-protection rules on price display.",
     "ai-judge": "Depends on the behaviour: the AI judged it would mislead a shopper or break the flow. Confirm the impact when reviewing it.",
 }
@@ -129,6 +133,7 @@ POSSIBLE_CAUSE = {
     "http-5xx": "Often input the server does not validate. The steps show the values that were entered before the error.",
     "broken-links": "Often a page that was removed, renamed or never created, without a redirect.",
     "accessibility": "Often an element built without the name, role or contrast the rule requires. The details name the rule and element.",
+    "bank-math": "Often an amount the server does not check, or a total worked out separately from the balances it adds up.",
     "cart-math": "Often a total or discount that is not recalculated when the cart's lines change.",
 }
 NOT_INVESTIGATED = "This is a typical cause for this kind of problem, not the result of an investigation."
@@ -146,6 +151,11 @@ ACCEPTANCE = {
         "axe reports no serious or critical violation on the page.",
         "The element can be used with a keyboard and a screen reader.",
         "The regression test passes.",
+    ],
+    "bank-math": [
+        "A transfer or payment of zero or less is refused with a clear message, and no balance changes.",
+        "The total on the accounts page equals the sum of the accounts.",
+        "The regression test and every test around the bug pass.",
     ],
     "cart-math": [
         "Subtotal equals the sum of the lines, total equals subtotal minus discounts, a total is never negative and an empty cart totals 0, after any sequence of changes.",
@@ -1900,7 +1910,8 @@ def _defect_summary(
                     f"Targets: {', '.join(targets) or '—'}. {len(ran & set(charters))} of {len(charters)} exploratory approaches run, in "
                     f"{len({c.get('category') for cid, c in charters.items() if cid in ran})} categories. Checks: "
                     + ", ".join(
-                        CHECK_NAME[k] for k in ("http-5xx", "page-errors", "console-errors", "broken-links", "accessibility", "cart-math")
+                        CHECK_NAME[k]
+                        for k in ("http-5xx", "page-errors", "console-errors", "broken-links", "accessibility", "cart-math", "bank-math")
                     )
                     + ", plus AI judgement against the target's business rules. Every deterministic defect is guarded by a regression test and tests around it.",
                     " ".join(OUT_OF_SCOPE),
@@ -2155,8 +2166,7 @@ def generate(run_paths: list[Path], out: Path, root: Path, env: Mapping[str, str
 
     pack_dir, names = regression_pack_dir(root, env), target_names(root)
     reports = build_target_reports(history, charters, pack, areas, names, read_manifests(pack_dir))
-    # On GitHub Pages the reports sit at qa-reports/, beside the Allure report at builds/latest/.
-    written = write_target_reports(reports, out, names, pack_dir, links={"Allure report (latest build)": "../builds/latest/index.html"})
+    written = write_target_reports(reports, out, names, pack_dir)
     history_file.parent.mkdir(parents=True, exist_ok=True)
     portable = {**history, "explorations": [{**r, "dir": None} for r in history["explorations"]]}
     history_file.write_text(json.dumps(portable, indent=1, ensure_ascii=False), encoding="utf-8")

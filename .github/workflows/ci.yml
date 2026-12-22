@@ -1,8 +1,8 @@
 name: CI
 
 # Regression pack gates every change. AI exploration runs after it and never blocks.
-# On main / nightly / manual runs, the Allure report is published to GitHub Pages and the
-# README live sections + docs/build-history.json (portfolio feed) are updated.
+# On main / nightly / manual runs, the QA reports, README live sections and qa/build-history.json are
+# updated on main. Nothing here creates a branch: the Allure report and new regression tests are kept with the build.
 
 on:
   pull_request:
@@ -21,7 +21,7 @@ on:
       target:
         description: 'Target profile'
         type: choice
-        options: [demo-shop, shopify-store]
+        options: [demo-shop, parabank, shopify-store]
         default: demo-shop
 
 permissions:
@@ -121,6 +121,8 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           EXPLORATEST_MODEL: ${{ vars.EXPLORATEST_MODEL }}
           SHOPIFY_STOREFRONT_PASSWORD: ${{ secrets.SHOPIFY_STOREFRONT_PASSWORD }}
+          PARABANK_USERNAME: ${{ secrets.PARABANK_USERNAME }}
+          PARABANK_PASSWORD: ${{ secrets.PARABANK_PASSWORD }}
           DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: uv run exploratest explore --target "$TARGET" --mode "${{ steps.mode.outputs.mode }}" --diff-base "$DIFF_BASE" --out exploratest-out
 
@@ -132,14 +134,11 @@ jobs:
           retention-days: 14
 
   harvest:
-    name: Harvest bugs → regression-test PR
+    name: Harvest bugs → regression tests to review
     needs: explore
     if: ${{ !cancelled() && needs.explore.result == 'success' && (github.event_name == 'schedule' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -153,22 +152,16 @@ jobs:
           path: exploratest-out
       - name: Turn every new bug into a regression test
         run: uv run exploratest harvest --in exploratest-out
-      - name: Open a pull request with the new regression tests
-        uses: peter-evans/create-pull-request@v7
+      - uses: actions/upload-artifact@v4 # kept with the build, not on a branch: add the ones you want to tests/regression/found/
         with:
-          branch: exploratest/regression-tests
-          add-paths: |
-            tests/regression/found/**
-            tests/regression/archive/**
-          commit-message: "test(regression): add tests for bugs found by exploration"
-          title: "Regression tests for bugs found by exploration"
-          body: |
-            Exploratest found new bugs and generated one pytest regression test for each.
-            Each test replays the steps that revealed its bug and fails while the bug is present.
-            Review the tests, then merge them so these bugs stay fixed.
+          name: new-regression-tests
+          path: |
+            tests/regression/found/
+            tests/regression/archive/
+          retention-days: 90
 
   publish:
-    name: Publish Allure report + update README & portfolio feed
+    name: Build the reports and update README
     needs: [regression, explore]
     if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
@@ -199,60 +192,35 @@ jobs:
           name: exploration-results
           path: exploratest-out
 
-      - name: Keep Allure's history (trend charts) from the last published report
-        continue-on-error: true
-        uses: actions/checkout@v4
-        with:
-          ref: gh-pages
-          path: gh-pages
       - name: Generate the Allure report (regression pack + exploration sessions)
         run: |
           mkdir -p allure-results
           cp -r results/allure-results/. allure-results/ 2>/dev/null || true
           cp -r exploratest-out/allure-results/. allure-results/ 2>/dev/null || true
-          cp -r gh-pages/builds/latest/history allure-results/ 2>/dev/null || true
           npx --yes allure-commandline@2 generate allure-results --clean -o allure-report
 
-      - name: Publish the report for this build
-        uses: peaceiris/actions-gh-pages@v4
+      - uses: actions/upload-artifact@v4
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: allure-report
-          destination_dir: builds/${{ github.run_number }}
-          keep_files: true
+          name: allure-report
+          path: allure-report/
+          retention-days: 90
 
-      - name: Publish as latest
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: allure-report
-          destination_dir: builds/latest
-          keep_files: true
-
-      - name: "Update the QA reports (reports/: HTML pages and Markdown, with charts)"
-        # Adds this build's runs to reports/data/history.json, so the reports keep their trends across builds.
+      - name: "Update the QA reports (qa-reports/: HTML pages and Markdown, with charts)"
+        # Adds this build's runs to qa-reports/data/history.json, so the reports keep their trends across builds.
         run: |
           uv sync --locked
-          uv run exploratest report results exploratest-out --out reports
-
-      - name: Publish the QA reports to GitHub Pages (qa-reports/)
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: reports
-          destination_dir: qa-reports
-          keep_files: false # reports/ is the whole site, so pages that have moved do not linger
+          uv run exploratest report results exploratest-out --out qa-reports
 
       - name: Update README live sections and build history
         env:
           BUILD_STATUS: ${{ needs.regression.result == 'success' && 'passed' || 'failed' }}
         run: uv run --no-project python scripts/update_readme.py
 
-      - name: Commit README and feed
+      - name: Commit the reports, README and build history to main (GitHub Pages can serve them from there)
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md docs/ reports/
+          git add README.md qa/ qa-reports/
           if git diff --cached --quiet; then
             echo "Nothing to commit"; exit 0
           fi

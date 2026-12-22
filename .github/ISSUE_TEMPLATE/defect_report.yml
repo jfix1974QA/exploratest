@@ -1,0 +1,72 @@
+name: Defect report
+description: Report a defect found in a target (by exploration, a regression test or by hand)
+title: "DEF-XXX: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target
+      options: [Shopify QA store, ParaBank demo bank, Demo Shop, Exploratest itself]
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: "Critical: blocks customers or exposes data · High: breaks a key journey · Medium: degrades a feature, workaround exists · Low: cosmetic or minor"
+      options: [Critical, High, Medium, Low]
+    validations:
+      required: true
+  - type: input
+    id: found-by
+    attributes:
+      label: Found by
+      description: The approach and the defect's fingerprint, or "manual"
+      placeholder: "e.g. Money transfer boundaries, fp-1a2b3c4d"
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Page, browser and run or build
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshots or check output. Remove passwords and personal data first
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+  - type: textarea
+    id: cause
+    attributes:
+      label: Possible cause
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Recommendation

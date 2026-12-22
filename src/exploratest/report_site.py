@@ -339,6 +339,7 @@ class _Page:
 # The app's own header links (web/public/index.html), shown when the reports are opened in the app.
 APP_LINKS = [
     ("/#/new", "New run"),
+    ("/#/test-packs", "Test packs"),
     ("/#/regression", "Regression pack"),
     ("/#/schedules", "Schedules"),
     ("/#/runs", "Runs"),
