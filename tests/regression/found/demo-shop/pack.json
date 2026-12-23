@@ -1,0 +1,115 @@
+{
+  "target": "demo-shop",
+  "version": "2.2.0",
+  "versions": [
+    {
+      "target": "demo-shop",
+      "version": "1.0.0",
+      "createdAt": "2026-12-20T14:07:15+00:00",
+      "summary": "The pack when versioning began",
+      "added": [],
+      "retired": [],
+      "defects": 6,
+      "tests": 41,
+      "archive": "archive/demo-shop/regression-pack-demo-shop-v1.0.0.zip"
+    },
+    {
+      "target": "demo-shop",
+      "version": "2.0.0",
+      "createdAt": "2026-12-22T06:23:11+00:00",
+      "summary": "Retired 6 defect(s) and their 41 test(s): passed 3 runs in a row",
+      "run": "20261222-060017-1fc5",
+      "added": [],
+      "retired": [
+        {
+          "fingerprint": "fp-09d9869d",
+          "target": "demo-shop",
+          "title": "Uncaught TypeError: Cannot read properties of undefined (reading 'render')"
+        },
+        {
+          "fingerprint": "fp-59cf6203",
+          "target": "demo-shop",
+          "title": "Accessibility (critical): Form elements must have labels"
+        },
+        {
+          "fingerprint": "fp-6d537183",
+          "target": "demo-shop",
+          "title": "Server error 500 on POST /cart/update"
+        },
+        {
+          "fingerprint": "fp-701dbfcd",
+          "target": "demo-shop",
+          "title": "Cart maths: Total is negative: -10.00"
+        },
+        {
+          "fingerprint": "fp-7eaae27b",
+          "target": "demo-shop",
+          "title": "Cart maths: Cart is empty but total is -10.00"
+        },
+        {
+          "fingerprint": "fp-b69492be",
+          "target": "demo-shop",
+          "title": "Broken link: /shipping returns 404"
+        }
+      ],
+      "defects": 0,
+      "tests": 0,
+      "archive": "archive/demo-shop/regression-pack-demo-shop-v2.0.0.zip"
+    },
+    {
+      "target": "demo-shop",
+      "version": "2.1.0",
+      "createdAt": "2026-12-22T14:21:52+00:00",
+      "summary": "Added 4 defect(s), with 23 test(s)",
+      "run": "20261222-140010-7873",
+      "added": [
+        {
+          "fingerprint": "fp-59cf6203",
+          "target": "demo-shop",
+          "title": "Accessibility (critical): Form elements must have labels"
+        },
+        {
+          "fingerprint": "fp-6d537183",
+          "target": "demo-shop",
+          "title": "Server error 500 on POST /cart/update"
+        },
+        {
+          "fingerprint": "fp-b69492be",
+          "target": "demo-shop",
+          "title": "Broken link: /shipping returns 404"
+        },
+        {
+          "fingerprint": "fp-09d9869d",
+          "target": "demo-shop",
+          "title": "Uncaught TypeError: Cannot read properties of undefined (reading 'render')"
+        }
+      ],
+      "retired": [],
+      "defects": 4,
+      "tests": 23,
+      "archive": "archive/demo-shop/regression-pack-demo-shop-v2.1.0.zip"
+    },
+    {
+      "target": "demo-shop",
+      "version": "2.2.0",
+      "createdAt": "2026-12-23T14:05:29+00:00",
+      "summary": "Added 2 defect(s), with 14 test(s)",
+      "run": "20261223-140018-2b55",
+      "added": [
+        {
+          "fingerprint": "fp-7eaae27b",
+          "target": "demo-shop",
+          "title": "Cart maths: Cart is empty but total is -10.00"
+        },
+        {
+          "fingerprint": "fp-701dbfcd",
+          "target": "demo-shop",
+          "title": "Cart maths: Total is negative: -10.00"
+        }
+      ],
+      "retired": [],
+      "defects": 6,
+      "tests": 37
+    }
+  ]
+}

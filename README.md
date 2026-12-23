@@ -265,7 +265,7 @@ flowchart LR
 |---|---|
 | Triggers | Push to `main`, pull requests, 02:00 UTC (regression and a full exploration), 14:00 UTC (regression only), and manual runs with a choice of target and depth |
 | Test | ruff, mypy, and over 200 unit and integration tests, including the Demo Shop benchmark and planted-bug tests of the money rules |
-| Regression | Every test in the pack. A failure fails the build. No tests are committed to the pack yet, because a person reviews generated tests first |
+| Regression | Every test in the Demo Shop's pack. A failure fails the build. The ParaBank and Shopify packs are in the repository too, but run on your computer: their bugs are still there, so their tests fail |
 | Explore | Explores the target: with AI when an API key is saved as a repository secret, and with the offline rules when not (as now). New bugs do not fail the build |
 | Harvest | New bugs become regression tests, kept with the build as the `new-regression-tests` download for a person to review |
 | Publish | QA reports are committed to `main`, and the Allure report is kept with the build; the badges and [Build results](#build-results) update themselves |
