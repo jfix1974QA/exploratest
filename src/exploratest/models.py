@@ -34,6 +34,8 @@ class PageElement(Model):
     max: float | None = None
     href: str | None = None
     submits: bool = False
+    options: list[str] | None = None
+    """The choices of a drop-down list, as shown."""
     locator: str = ""
     """Replayable Playwright (Python) locator expression, e.g. page.get_by_role("button", name="Apply", exact=True)."""
 
@@ -62,6 +64,8 @@ class Observation(Model):
 class Click(Model):
     type: Literal["click"] = "click"
     ref: int
+    double: bool = False
+    """Clicks twice quickly, as an impatient customer does."""
     reason: str
     expected: str | None = None
     """What a tester expects to happen when the action is done; the evaluate stage compares it with what happened."""

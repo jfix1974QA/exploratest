@@ -48,8 +48,8 @@ def test_rejects_bad_target_names_and_hosts_outside_the_allowlist(tmp_path: Path
 
 def test_catalogue_loads_whole_missions() -> None:
     charters, inputs = load_catalog(ROOT)
-    assert len(charters) == 29
-    assert len({c.id for c in charters}) == 29, "charter ids are unique"
+    assert len(charters) == 34
+    assert len({c.id for c in charters}) == 34, "charter ids are unique"
     assert inputs["search_queries"], "search resilience has its own queries"
     assert {c.category for c in charters} == set(CATEGORIES), "every category has at least one approach"
     # approaches 1-20 in the README's order: an approach's number is its place in the catalogue
@@ -91,7 +91,7 @@ def test_the_bank_profile_signs_in_from_the_environment_and_rules_out_shared_pag
     assert p.missing_secrets({"PARABANK_USERNAME": "u", "PARABANK_PASSWORD": "p"}) == []
     assert load_profile("demo-shop", ROOT, {}).missing_secrets({}) == []
     charters, _ = load_catalog(ROOT)
-    assert len(plan_charters(charters, p, "full")) == 9
+    assert len(plan_charters(charters, p, "full")) == 14
     assert not any(
         c.id.startswith("bank-") for t in ("demo-shop", "shopify-store") for c in plan_charters(charters, load_profile(t, ROOT, {}), "full")
     )

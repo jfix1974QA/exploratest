@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from collections.abc import Callable, Mapping
 from urllib.parse import unquote, urljoin, urlsplit
 
-from playwright.sync_api import BrowserContext, Page, Route
+from playwright.sync_api import BrowserContext, Frame, Page, Request, Route
 from playwright.sync_api import Error as PlaywrightError
 
 from .config import FormLoginAuth, Profile, StorefrontPasswordAuth
@@ -112,6 +113,7 @@ _OBSERVE_JS = r"""
       submits: role === 'button' && formIndex >= 0 && (tag === 'button' ? (el.type || 'submit') === 'submit' : type === 'submit' || type === 'image'
         // a form sent by script: its only button is <input type="button">
         || (type === 'button' && formEl.querySelectorAll('button, input[type=submit], input[type=image], input[type=button]').length === 1)),
+      options: tag === 'select' ? Array.from(el.options).filter((o) => !o.disabled && text(o.text)).slice(0, 15).map((o) => text(o.text)) : null,
       hint,
       css,
       landmark,
@@ -188,9 +190,11 @@ def code_for(action: Action, obs: Observation) -> str:
     match action:
         case Click(ref=ref):
             el = _element(obs, ref)
-            return f"{el.locator}.click()" if el else f"# click on unknown element {ref}"
+            return f"{el.locator}.{'dblclick' if action.double else 'click'}()" if el else f"# click on unknown element {ref}"
         case Fill(ref=ref, value=value):
             el = _element(obs, ref)
+            if el and el.role == "combobox":
+                return f"{el.locator}.select_option(label={_lit(value)})"
             return f"{el.locator}.fill({_lit(value)})" if el else f"# fill on unknown element {ref}"
         case Goto(path=path):
             return f"page.goto({_lit(path)})"
@@ -208,11 +212,14 @@ def execute(page: Page, action: Action, obs: Observation, index: int, base_url: 
     try:
         match action:
             case Click(ref=ref) | Fill(ref=ref):
-                if not _element(obs, ref):
+                el = _element(obs, ref)
+                if not el:
                     raise ValueError(f"No element with ref {ref} on the page")
                 target = page.locator(f'[data-xt-ref="{ref}"]')
                 if isinstance(action, Click):
-                    target.click(timeout=ACTION_TIMEOUT)
+                    (target.dblclick if action.double else target.click)(timeout=ACTION_TIMEOUT)
+                elif el.role == "combobox":
+                    target.select_option(label=action.value, timeout=ACTION_TIMEOUT)
                 else:
                     target.fill(action.value, timeout=ACTION_TIMEOUT)
             case Goto(path=path):
@@ -232,6 +239,44 @@ def execute(page: Page, action: Action, obs: Observation, index: int, base_url: 
         step.error = str(err).split("\n")[0]
     step.url_after = page.url
     return step
+
+
+class RequestTracker:
+    """
+    Waits for the answers to the requests a page's scripts send. A page that is already loaded counts as loaded while a
+    form is being sent in the background, so without this a result could be read before it is shown.
+    """
+
+    MOST = 5.0
+    """Seconds to wait at most: a page may keep a request open on purpose."""
+
+    def __init__(self, page: Page, is_allowed: Callable[[str], bool]) -> None:
+        self.page, self.is_allowed = page, is_allowed
+        self.open: set[Request] = set()
+        page.on("request", self._sent)
+        page.on("requestfinished", self.open.discard)
+        page.on("requestfailed", self.open.discard)
+        page.on("framenavigated", self._navigated)
+
+    def _sent(self, req: Request) -> None:
+        if req.resource_type in ("xhr", "fetch") and self.is_allowed(req.url):
+            self.open.add(req)
+
+    def _navigated(self, frame: Frame) -> None:
+        if frame.parent_frame is None:
+            self.open.difference_update([r for r in self.open if r.frame == frame])  # in place: the handlers hold this set
+
+    def wait(self) -> None:
+        """Returns once nothing is open, and the page has had a moment to show the last answer."""
+        deadline = time.monotonic() + self.MOST
+        try:
+            self.page.wait_for_timeout(50)
+            while self.open and time.monotonic() < deadline:
+                while self.open and time.monotonic() < deadline:
+                    self.page.wait_for_timeout(25)
+                self.page.wait_for_timeout(75)
+        except PlaywrightError:
+            pass
 
 
 def host_checker(allowed_hosts: list[str]) -> Callable[[str], bool]:

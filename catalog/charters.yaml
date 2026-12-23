@@ -238,7 +238,7 @@ charters:
     mission: { explore: "transferring money between accounts", with: "zero, negative, tiny, huge and badly written amounts", discover: "amounts that should be refused, or balances that go wrong" }
     start_paths: ['/parabank/transfer.htm', '/parabank/overview.htm']
     inputs: [test_data.amounts]
-    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
     priority: 5
 
   - id: bank-balance-integrity
@@ -249,7 +249,7 @@ charters:
     mission: { explore: "account balances and totals", with: "transfers and payments, then checking the accounts page", discover: "totals that do not add up" }
     start_paths: ['/parabank/overview.htm', '/parabank/transfer.htm']
     inputs: [test_data.amounts]
-    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
     priority: 5
 
   - id: bank-bill-payment-inputs
@@ -260,7 +260,7 @@ charters:
     mission: { explore: "the bill payment form", with: "unusual payee names, account numbers and amounts", discover: "payments that should be refused, crashes or unclear errors" }
     start_paths: ['/parabank/billpay.htm']
     inputs: [test_data.amounts, test_data.account_numbers, names]
-    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
     priority: 4
 
   - id: bank-loan-request-limits
@@ -271,7 +271,7 @@ charters:
     mission: { explore: "loan requests", with: "zero, negative and very large loan amounts and down payments", discover: "loans that should be refused, or server errors" }
     start_paths: ['/parabank/requestloan.htm']
     inputs: [test_data.amounts]
-    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
     priority: 3
 
   - id: bank-open-account
@@ -282,7 +282,7 @@ charters:
     mission: { explore: "opening an account", with: "returning to the accounts page and its activity afterwards", discover: "accounts or opening balances that are missing or wrong" }
     start_paths: ['/parabank/openaccount.htm', '/parabank/overview.htm']
     inputs: []
-    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
     priority: 3
 
   - id: bank-transaction-search
@@ -293,7 +293,7 @@ charters:
     mission: { explore: "finding transactions", with: "unusual ids, dates and amounts", discover: "server errors or results that do not match" }
     start_paths: ['/parabank/findtrans.htm', '/parabank/overview.htm']
     inputs: [test_data.amounts, boundary_numbers]
-    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
     priority: 3
 
   - id: bank-page-tour
@@ -322,9 +322,64 @@ charters:
     title: Repeated payments
     area: payments
     category: resilience
-    technique: saboteur tour / idempotency
+    technique: saboteur tour / double click / idempotency
     mission: { explore: "paying a bill and transferring money", with: "repeated submissions and returning to the form", discover: "money that moves twice or unclear results" }
     start_paths: ['/parabank/billpay.htm', '/parabank/transfer.htm']
     inputs: [test_data.amounts, test_data.account_numbers]
-    oracles: [bank-math, http-5xx, page-errors, console-errors]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
     priority: 3
+
+  - id: bank-decimal-precision
+    title: Financial rounding and decimal precision
+    area: transfers
+    category: boundary
+    technique: boundary values / financial invariants
+    mission: { explore: "transfers and payments", with: "fractional amounts, multiple decimal places and very small values", discover: "rounding errors, unexpected precision or incorrect account balances" }
+    start_paths: ['/parabank/transfer.htm', '/parabank/billpay.htm']
+    inputs: [test_data.cent_amounts]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
+    priority: 4
+
+  - id: bank-available-balance
+    title: Available balance versus account balance
+    area: transfers
+    category: boundary
+    technique: boundary values / financial invariants
+    mission: { explore: "transactions", with: "amounts that approach or exceed the available balance", discover: "incorrect balance calculations, unexpected overdrafts or inconsistent validation" }
+    start_paths: ['/parabank/transfer.htm', '/parabank/billpay.htm', '/parabank/overview.htm']
+    inputs: [test_data.limit_amounts]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
+    priority: 4
+
+  - id: bank-transaction-order
+    title: Transaction ordering and date integrity
+    area: statements
+    category: functional
+    technique: data variety / timeline tour
+    mission: { explore: "transactions created in quick succession", with: "different dates and unusual date inputs", discover: "incorrect transaction ordering, missing records or inconsistent timestamps" }
+    start_paths: ['/parabank/findtrans.htm', '/parabank/transfer.htm']
+    inputs: [test_data.dates, test_data.amounts]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
+    priority: 3
+
+  - id: bank-multiple-reconciliation
+    title: Multiple transaction reconciliation
+    area: accounts
+    category: security
+    technique: soap opera / financial invariants
+    mission: { explore: "combinations of transfers, bill payments and new accounts", with: "many transactions in a row", discover: "discrepancies between individual transactions, transaction history and account totals" }
+    start_paths: ['/parabank/transfer.htm', '/parabank/billpay.htm', '/parabank/overview.htm']
+    inputs: [test_data.cent_amounts, test_data.account_numbers]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
+    priority: 5
+
+  - id: bank-transaction-limits
+    title: Financial transaction limits
+    area: payments
+    category: boundary
+    technique: boundary values / repetition
+    mission: { explore: "repeated transactions and different transaction combinations", with: "unusually large values", discover: "missing limits, inconsistent validation or unexpected processing" }
+    start_paths: ['/parabank/billpay.htm', '/parabank/transfer.htm']
+    inputs: [test_data.limit_amounts, test_data.account_numbers]
+    oracles: [bank-math, ledger, http-5xx, page-errors, console-errors]
+    priority: 4

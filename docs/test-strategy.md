@@ -69,11 +69,35 @@ Exploratest has 20 exploratory testing approaches. Each is a charter in [`catalo
 | 26 | **Transaction search** | Do unusual ids, dates and amounts cause errors? |
 | 27 | **Landmark tour of the bank** | Does every page and link work? |
 | 28 | **Bank accessibility sweep** | Does every banking page meet WCAG 2.2 AA? |
-| 29 | **Repeated payments** | Does submitting again move money twice? *(errors and totals are checked; a duplicate-payment check is planned)* |
+| 29 | **Repeated payments** | Does submitting again move money twice? *(including double clicks)* |
+| 30 | **Financial rounding and decimal precision** | Are fractions of a cent refused, or rounded the same way everywhere? |
+| 31 | **Available balance versus account balance** | Can a customer spend more than the account holds? |
+| 32 | **Transaction ordering and date integrity** | Are quick transactions all recorded, and odd dates handled? |
+| 33 | **Multiple transaction reconciliation** | Do balances still match the history after many transactions? |
+| 34 | **Financial transaction limits** | Are very large and repeated amounts limited? |
 
-The [ParaBank exploratory test pack](parabank-exploratory-test-pack.md) sets out 128 banking tests in 12 sections, and which of them these approaches cover.
+The [ParaBank exploratory test pack](parabank-exploratory-test-pack.md) sets out 150 banking tests in 13 sections, and which of them these approaches cover.
 
-**The bank check (`bank-math`)** reads the accounts page and the messages after a transfer or payment. It reports a total that is not the sum of the accounts, a balance that is not an amount, and any transfer or payment of zero or less that was accepted. Whether a transfer larger than the balance should be refused is a rule for the AI evaluator. The agent does not choose from drop-down lists yet, so it uses the accounts each form preselects.
+**The bank check (`bank-math`)** reads the accounts page and the messages after a transfer or payment. It reports a total that is not the sum of the accounts, a balance that is not an amount, and any transfer or payment of zero or less that was accepted.
+
+**The financial invariants (`ledger`)** are rules that hold whatever a customer does. After every step the check reads the bank's own balances and histories, through the same addresses its pages use, and compares them with the step before. It never moves money itself.
+
+| ID | Rule | A planted bug that proves the check |
+|---|---|---|
+| FI01 | The source debit equals the destination credit | A transfer that loses a cent |
+| FI02 | A failed transaction changes no balance and no history | A refused transfer that takes $1 |
+| FI03 | A completed transaction is in the history of every account it touched | A missing credit line |
+| FI04 | Each balance is its opening balance plus credits minus debits | A balance that drifts |
+| FI05 | Repeated submissions do not duplicate a payment | A double click that pays twice |
+| FI06 | A zero-value transaction moves nothing and is not recorded | A recorded $0.00 transfer |
+| FI07 | A negative amount is rejected | An accepted -1 |
+| FI08 | An account shows the same balance on every page | A page that shows $1 less |
+| FI09 | A transaction affects only the accounts it names | A credit to another account |
+| FI10 | Amounts keep their precision | Two sides rounded differently |
+
+It also reports a transfer or payment larger than the balance. That is a business rule, not an invariant, because a bank may agree an overdraft.
+
+**Limits:** loan accounts are left out. Two identical payments sent on purpose, with the form opened again in between, are not called duplicates. If the bank's records cannot be read, nothing is judged.
 
 ### The five testing categories
 

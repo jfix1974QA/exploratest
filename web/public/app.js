@@ -120,7 +120,7 @@ function render(title, ...content) {
   }
   document.title = `${title} · Exploratest`;
   setChildren(main, content);
-  const route = location.hash.startsWith('#/runs') ? 'runs' : location.hash.startsWith('#/test-packs') ? 'test-packs' : location.hash.startsWith('#/regression') ? 'regression' : location.hash.startsWith('#/schedules') ? 'schedules' : location.hash.startsWith('#/reports') ? 'reports' : 'new';
+  const route = location.hash.startsWith('#/runs') ? 'runs' : location.hash.startsWith('#/regression') ? 'regression' : location.hash.startsWith('#/schedules') ? 'schedules' : location.hash.startsWith('#/reports') ? 'reports' : 'new';
   for (const a of document.querySelectorAll('[data-route]')) {
     if (a.dataset.route === route) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -153,6 +153,9 @@ function categoryGroups(charters, item) {
   });
 }
 
+/** Targets in the order New run and Regression pack list them: ParaBank first, then the rest as they come. */
+const bankFirst = (list, id) => [...list].sort((a, b) => (id(b) === 'parabank') - (id(a) === 'parabank'));
+
 // ---------- New run ----------
 
 async function newRunView() {
@@ -163,11 +166,12 @@ async function newRunView() {
   } catch (err) {
     return render('Start a run', h('h1', {}, 'Start an exploration run'), h('p', { class: 'notice warning', role: 'alert' }, `Could not load targets: ${err.message}`));
   }
-  const usable = targets.filter((t) => !t.error);
+  const usable = bankFirst(targets.filter((t) => !t.error), (t) => t.id);
+  const first = usable.find((t) => !t.needsSecret) ?? usable[0]; // selected at the start: the first that can run
 
   const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
   // the target as one option per site, like Depth: the Demo Shop, ParaBank or the Shopify store
-  const targetRadios = usable.map((t, i) => h('input', { type: 'radio', name: 'target', id: `target-${t.id}`, value: t.id, checked: i === 0 }));
+  const targetRadios = usable.map((t) => h('input', { type: 'radio', name: 'target', id: `target-${t.id}`, value: t.id, checked: t === first }));
   const targetFieldset = h(
     'fieldset',
     { 'aria-describedby': 'target-hint' },
@@ -187,6 +191,7 @@ async function newRunView() {
   const aiNotice = h('p', { class: 'notice', id: 'ai-notice', hidden: true });
   const modeFieldset = h('fieldset', { 'aria-describedby': 'mode-hint' });
   const chartersFieldset = h('fieldset', { 'aria-describedby': 'charters-hint' });
+  const packNotes = h('div', { id: 'pack-notes' });
   const deciderSelect = h(
     'select',
     { id: 'decider', name: 'decider', 'aria-describedby': 'decider-hint' },
@@ -197,6 +202,7 @@ async function newRunView() {
   const seedError = h('p', { class: 'error-message', id: 'seed-error', hidden: true });
   const seedInput = h('input', { id: 'seed', name: 'seed', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: '1', 'aria-describedby': 'seed-hint seed-error' });
   const submit = h('button', { class: 'button', type: 'submit' }, 'Start run');
+  let tickedCharters = () => []; // the approaches ticked, set when a target's list has loaded
 
   async function updateForTarget() {
     const t = usable.find((x) => x.id === targetSelect.value);
@@ -218,21 +224,42 @@ async function newRunView() {
         ),
       ),
     );
-    const legend = () => h('legend', {}, 'Exploratory testing approaches');
+    const legend = (text = 'Exploratory testing approaches') => h('legend', {}, text);
+    tickedCharters = () => [];
     setChildren(chartersFieldset, legend(), h('p', { class: 'hint', id: 'charters-hint' }, 'Loading approaches…'));
+    setChildren(packNotes);
     try {
-      const charters = byCategory(await api(`/api/charters?target=${encodeURIComponent(t.id)}`));
+      const query = `?target=${encodeURIComponent(t.id)}`;
+      const [list, pack] = await Promise.all([api(`/api/charters${query}`), api(`/api/test-pack${query}`)]);
+      const charters = byCategory(list);
       if (targetSelect.value !== t.id) return; // another target was chosen while this one's list was loading
-      const boxes = charters.map((c) => h('input', { type: 'checkbox', name: 'charter', id: `charter-${c.id}`, value: c.id }));
+      const written = pack.sections.length ? packTests(pack) : null; // a written pack's tests stand in for the plain list
+      const boxes = written?.boxes ?? charters.map((c) => h('input', { type: 'checkbox', name: 'charter', id: `charter-${c.id}`, value: c.id }));
+      tickedCharters = written?.ticked ?? (() => boxes.filter((b) => b.checked).map((b) => b.value));
       const count = h('p', { class: 'hint count', id: 'charters-count', 'aria-live': 'polite' });
       const budget = () => t.budgets[document.querySelector('input[name="mode"]:checked')?.value ?? 'short'];
       const showCount = (n) => {
-        count.textContent = n
+        const approaches = tickedCharters().length;
+        count.textContent = n && written
+          ? `${n} of ${boxes.length} ticked. They use ${approaches} of the agent's approaches, up to ${budget().steps_per_charter} steps each.`
+          : n
           ? `${n} of ${boxes.length} ticked. ${n === 1 ? 'It runs' : `All ${n} run`}, up to ${budget().steps_per_charter} steps each.`
           : `None ticked: the planner picks up to ${budget().charters} by priority.`;
       };
-      const all = selectAll('charters-all', `Select all ${boxes.length} approaches`, boxes, showCount);
+      const all = selectAll('charters-all', written ? `Select all ${boxes.length} tests the agent can run` : `Select all ${boxes.length} approaches`, boxes, showCount);
       modeFieldset.onchange = () => all.sync();
+      if (written) {
+        setChildren(
+          chartersFieldset,
+          legend(`Exploratory tests (${written.total})`),
+          h('p', { class: 'hint', id: 'charters-hint' }, `Tick the tests for the agent to run: every approach they use runs, whatever the depth. The ${written.total - boxes.length} tests with no tick box are done by hand. Leave them all unticked to let the planner choose by priority.`),
+          all.element,
+          written.groups,
+          count,
+        );
+        setChildren(packNotes, written.notes);
+        return all.sync();
+      }
       setChildren(
         chartersFieldset,
         legend(),
@@ -282,7 +309,7 @@ async function newRunView() {
       kind: 'explore',
       target: targetSelect.value,
       mode: document.querySelector('input[name="mode"]:checked')?.value ?? 'short',
-      charters: [...document.querySelectorAll('input[name="charter"]:checked')].map((c) => c.value),
+      charters: tickedCharters(),
       decider: deciderSelect.value,
       seed,
     };
@@ -314,6 +341,7 @@ async function newRunView() {
       aiNotice,
       modeFieldset,
       chartersFieldset,
+      packNotes,
       h(
         'details',
         {},
@@ -327,10 +355,6 @@ async function newRunView() {
   await updateForTarget();
 }
 
-// ---------- Exploratory test packs ----------
-
-let chosenTestPack = null; // the target whose test pack is shown, kept while the app is open
-
 /** What a target needs in .env before it can run. */
 const secretMessage = (names) => {
   const several = names.includes(' and ');
@@ -342,42 +366,6 @@ const aiMessage = (ai) =>
   ai.ready
     ? `${ai.name} (${ai.model}) plans each step, states a hypothesis and compares the result with the test pack. Each run is charged to your ${ai.name} API account.`
     : `${ai.name} is off, so built-in rules choose the steps. To turn it on, set ${ai.key} in the .env file, then restart the web app.`;
-
-/** One exploratory test pack for each target, in sections: choose a target to see its tests and run the agent's part. */
-async function testPacksView() {
-  const title = 'Exploratory test packs';
-  render(title, h('h1', {}, title), h('p', { role: 'status' }, 'Loading the test packs…'));
-  let packs;
-  try {
-    packs = await api('/api/test-packs');
-  } catch (err) {
-    return render(title, h('h1', {}, title), h('p', { class: 'notice warning', role: 'alert' }, `Could not load the test packs: ${err.message}`));
-  }
-  const size = (p) => p.sections.reduce((n, s) => n + s.tests.length, 0);
-  if (!packs.some((p) => p.target === chosenTestPack)) chosenTestPack = (packs.find(size) ?? packs[0])?.target;
-  const body = h('div', { id: 'test-pack' });
-  const show = () => showTestPack(body, packs.find((p) => p.target === chosenTestPack));
-  render(
-    title,
-    h('h1', {}, title),
-    h('p', {}, 'Each target can have its own pack of exploratory tests, in sections. Tick tests for the agent to run, then do the tests marked You and Agent + you by hand.'),
-    h(
-      'fieldset',
-      { onchange: (ev) => ((chosenTestPack = ev.target.value), show()) },
-      h('legend', {}, 'Target'),
-      packs.map((p) =>
-        h(
-          'div',
-          { class: 'choice' },
-          h('input', { type: 'radio', name: 'test-pack-target', id: `test-pack-${p.target}`, value: p.target, checked: p.target === chosenTestPack }),
-          h('label', { for: `test-pack-${p.target}` }, h('span', { class: 'title' }, p.targetLabel), size(p) ? `${size(p)} tests in ${p.sections.length} sections` : 'No test pack written yet'),
-        ),
-      ),
-    ),
-    body,
-  );
-  show();
-}
 
 /** A bordered grid of text. rows: arrays of cells; the first cell of each is its heading. */
 const grid = (label, caption, columns, rows) =>
@@ -392,106 +380,73 @@ const grid = (label, caption, columns, rows) =>
     ),
   );
 
-/** Fills the page with one target's test pack, laid out like a regression pack: tests to tick in groups, and a button to run them. */
-function showTestPack(body, pack) {
-  if (!pack) return;
-  const heading = h('h2', {}, `${pack.targetLabel} test pack`);
-  if (!pack.sections.length) {
-    return setChildren(body, heading, h('p', { class: 'notice' }, 'No test pack has been written for this target yet. ', h('a', { href: '#/new' }, 'Start an exploration run'), ' to test it with the agent\'s approaches.'));
-  }
-  const errorSummary = h('div', { class: 'error-summary', role: 'alert', tabindex: '-1', hidden: true });
-  const showError = (content) => {
-    errorSummary.hidden = false;
-    setChildren(errorSummary, h('h2', {}, 'There is a problem'), h('ul', {}, h('li', {}, content)));
-    errorSummary.focus();
-  };
-  const tests = pack.sections.flatMap((s) => s.tests);
-  // the agent runs approaches, and several tests can share one; the rest of the tests are done by hand
+/**
+ * A target's exploratory test pack as New run's test list: each test in its testing category, under its pack section.
+ * Tests the agent can run have a tick box; the others are done by hand. Several tests can share one of the agent's approaches.
+ */
+function packTests(pack) {
+  const tests = pack.sections.flatMap((s) => s.tests.map((t) => ({ ...t, section: s })));
   const runnable = tests.filter((t) => t.charters.length);
-  const boxOf = new Map(runnable.map((t) => [t.id, h('input', { type: 'checkbox', name: 'pack-test', id: `pack-test-${t.id}`, value: t.id, checked: true })]));
-  const chosen = () => [...new Set(runnable.filter((t) => boxOf.get(t.id).checked).flatMap((t) => t.charters))];
-  const count = h('p', { class: 'hint count', id: 'pack-tests-count', 'aria-live': 'polite' });
-  const all = selectAll('pack-tests-all', `Select all ${runnable.length} tests the agent can run`, [...boxOf.values()], (n) => {
-    const approaches = chosen().length;
-    count.textContent = `${n} of ${runnable.length} tests selected. They use ${approaches} of the agent's approaches.`;
-  });
-  const submit = h('button', { class: 'button', type: 'submit', disabled: !!pack.needsSecret }, 'Run selected tests');
-
-  async function onSubmit(event) {
-    event.preventDefault();
-    const charters = chosen();
-    if (!charters.length) {
-      return showError(h('a', { href: '#pack-tests-all', onclick: (ev) => (ev.preventDefault(), document.getElementById('pack-tests-all').focus()) }, 'Select at least one test to run'));
-    }
-    submit.disabled = true;
-    submit.textContent = 'Starting…';
-    try {
-      const run = await api('/api/runs', { method: 'POST', body: JSON.stringify({ kind: 'explore', target: pack.target, mode: 'short', charters }) });
-      location.hash = `#/runs/${run.id}`;
-    } catch (err) {
-      submit.disabled = false;
-      submit.textContent = 'Run selected tests';
-      showError(err.message);
-    }
-  }
-
-  let number = 0;
-  const choice = (t) => {
-    number += 1;
-    const title = h('span', { class: 'title' }, `${number}. ${t.test}`);
-    const meta = h('span', { class: 'meta' }, [t.id, t.priority, t.type, `Run by: ${t.runBy}`].join(' · '));
+  const boxOf = new Map(runnable.map((t) => [t.id, h('input', { type: 'checkbox', name: 'pack-test', id: `pack-test-${t.id}`, value: t.id })]));
+  const item = (t) => {
+    const title = h('span', { class: 'title' }, `${t.id}. ${t.test}`);
+    const meta = h('span', { class: 'meta' }, [t.priority, `Run by: ${t.runBy}`].join(' · '));
     const box = boxOf.get(t.id);
     return box
       ? h('div', { class: 'choice' }, box, h('label', { for: box.id }, title, meta))
       : h('div', { class: 'choice by-hand' }, h('div', {}, title, meta));
   };
-  setChildren(
-    body,
-    heading,
-    pack.needsSecret ? h('p', { class: 'notice warning' }, `The tests can be read now. To run the agent: ${secretMessage(pack.needsSecret)}`) : null,
-    pack.ai ? h('p', { class: 'notice' }, aiMessage(pack.ai)) : null,
-    errorSummary,
-    h(
-      'form',
-      { novalidate: true, onsubmit: onSubmit },
-      h(
-        'fieldset',
-        { 'aria-describedby': 'pack-tests-hint' },
-        h('legend', {}, `Tests (${tests.length})`),
-        h('p', { class: 'hint', id: 'pack-tests-hint' }, `Tick the tests for the agent to run. The ${tests.length - runnable.length} tests with no tick box are done by hand. Open a section's grid for the steps and expected results.`),
-        all.element,
-        pack.sections.map((s) =>
+  const groups = CATEGORY_ORDER.map((cat) => {
+    const name = CATEGORY_NAMES[cat];
+    const members = tests.filter((t) => t.type === name.split(' ')[0]);
+    return h(
+      'fieldset',
+      { class: 'category' },
+      h('legend', {}, `${name} (${members.length} tests)`),
+      pack.sections.map((s) => {
+        const own = members.filter((t) => t.section === s);
+        if (!own.length) return null;
+        return h(
+          'fieldset',
+          { class: 'pack-section' },
+          h('legend', {}, `${s.number}. ${s.title} (${own.length} test${own.length === 1 ? '' : 's'})`),
+          own.map(item),
           h(
-            'fieldset',
-            { class: 'category pack-section' },
-            h('legend', {}, `${s.number}. ${s.title} (${s.tests.length} tests)`),
-            s.objective ? h('p', { class: 'hint' }, h('strong', {}, 'Objective: '), s.objective) : null,
-            s.risks.length ? h('p', { class: 'hint' }, h('strong', {}, 'Risk areas: '), `${s.risks.join('; ')}.`) : null,
-            s.missions.map((m) => h('p', { class: 'hint' }, h('strong', {}, `Charter: ${m.title}${m.priority ? ` (${m.priority} priority)` : ''}: `), m.mission)),
-            s.tests.map(choice),
-            h(
-              'details',
-              {},
-              h('summary', {}, `Steps and expected results for section ${s.number}`),
-              grid(
-                `${s.title}: steps and expected results`,
-                `Tests in section ${s.number}`,
-                ['ID', 'Test case', 'Steps', 'Expected result', 'Priority', 'Type', 'Run by'],
-                s.tests.map((t) => [t.id, t.test, h('td', { class: 'steps-cell' }, h('ol', {}, t.steps.map((step) => h('li', {}, step)))), h('td', { class: 'steps-cell' }, t.expected), t.priority, t.type, t.runBy]),
-              ),
+            'details',
+            {},
+            h('summary', {}, 'Steps and expected results'),
+            grid(
+              `${s.title}, ${name}: steps and expected results`,
+              `${s.title}: ${name.toLowerCase()}`,
+              ['ID', 'Test case', 'Steps', 'Expected result', 'Priority', 'Run by'],
+              own.map((t) => [t.id, t.test, h('td', { class: 'steps-cell' }, h('ol', {}, t.steps.map((step) => h('li', {}, step)))), h('td', { class: 'steps-cell' }, t.expected), t.priority, t.runBy]),
             ),
           ),
-        ),
-        count,
-      ),
-      submit,
+        );
+      }),
+    );
+  });
+  const notes = [
+    h(
+      'details',
+      { id: 'pack-charters' },
+      h('summary', {}, 'Objectives, risk areas and charters'),
+      pack.sections.map((s) => [
+        h('h3', {}, `${s.number}. ${s.title}`),
+        h('p', {}, h('strong', {}, 'Objective: '), s.objective),
+        h('p', {}, h('strong', {}, 'Risk areas: '), `${s.risks.join('; ')}.`),
+        s.missions.map((m) => h('p', {}, h('strong', {}, `Charter: ${m.title}${m.priority ? ` (${m.priority} priority)` : ''}: `), m.mission)),
+      ]),
     ),
-    pack.reference.map((r) => [
-      h('h2', {}, r.title),
-      r.rows.length ? grid(`${r.title} table`, r.title, r.columns, r.rows) : h('ul', {}, r.items.map((i) => h('li', {}, i))),
-    ]),
-  );
-  all.sync();
+    h(
+      'details',
+      { id: 'pack-reference' },
+      h('summary', {}, 'Execution template, defect classification and exit criteria'),
+      pack.reference.map((r) => [h('h3', {}, r.title), r.rows.length ? grid(`${r.title} table`, r.title, r.columns, r.rows) : h('ul', {}, r.items.map((i) => h('li', {}, i)))]),
+    ),
+  ];
+  const ticked = () => [...new Set(runnable.filter((t) => boxOf.get(t.id).checked).flatMap((t) => t.charters))];
+  return { groups, notes, boxes: [...boxOf.values()], ticked, total: tests.length };
 }
 
 // ---------- Regression pack ----------
@@ -621,6 +576,7 @@ async function regressionView(message) {
     'Each target has its own regression pack. Every bug an exploration run finds becomes a pytest regression test in its target\'s pack. Each test replays the steps that revealed its bug and fails while the bug is still there, so you can see when it is fixed. Demo Shop tests run against its fixed version.',
   );
   const testsOf = (p) => allTests.filter((t) => t.target === p.target);
+  packs = bankFirst(packs, (p) => p.target);
   if (!packs.some((p) => p.target === chosenPack)) chosenPack = (packs.find((p) => testsOf(p).length) ?? packs[0])?.target;
   const body = h('div', { id: 'pack' });
   const show = () => showPack(body, packs.find((p) => p.target === chosenPack), allTests.filter((t) => t.target === chosenPack), allArchived.filter((a) => a.defect.target === chosenPack));
@@ -692,6 +648,12 @@ function showPack(body, pack, tests, archived) {
   }
 
   const quarantined = tests.filter((t) => t.quarantined).length;
+  // numbered in the order shown: by category, then by approach
+  const inOrder = [...CATEGORY_ORDER, 'other'].flatMap((cat) => {
+    const members = tests.filter((t) => t.category === cat);
+    return [...new Set(members.map((t) => t.approach))].flatMap((approach) => members.filter((t) => t.approach === approach));
+  });
+  const numberOf = new Map(inOrder.map((t, i) => [t, i + 1]));
   setChildren(body, [
     heading,
     h('p', { id: 'pack-version' }, 'Current version: ', h('strong', {}, pack.version), '.'),
@@ -711,32 +673,51 @@ function showPack(body, pack, tests, archived) {
           .filter((cat) => cat !== 'other' || tests.some((t) => t.category === cat))
           .map((cat) => {
             const members = tests.map((t, i) => [t, i]).filter(([t]) => t.category === cat);
+            const approaches = [...new Set(members.map(([t]) => t.approach ?? 'Other tests'))];
             return h(
               'fieldset',
               { class: 'category' },
               h('legend', {}, `${CATEGORY_NAMES[cat]} (${members.length} test${members.length === 1 ? '' : 's'})`),
               members.length ? null : h('p', { class: 'hint' }, 'No bugs found by these approaches yet, so no tests.'),
-              members.map(([t, i]) =>
-                h(
-                'div',
-                { class: 'choice' },
-                boxes[i],
-                h(
-                  'label',
-                  { for: boxes[i].id },
-                  h('span', { class: 'title' }, bugTitle(t.title), t.quarantined ? ' (quarantined)' : ''),
-                  h(
-                    'span',
-                    { class: 'meta' },
-                    severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null,
-                    [t.approach ? `Approach: ${t.approach}` : null, bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite, t.file].filter(Boolean).join(' · '),
+              approaches.map((approach) => {
+                const own = members.filter(([t]) => (t.approach ?? 'Other tests') === approach);
+                return h(
+                  'fieldset',
+                  { class: 'pack-section' },
+                  h('legend', {}, `${approach} (${own.length} test${own.length === 1 ? '' : 's'})`),
+                  own.map(([t, i]) =>
+                    h(
+                      'div',
+                      { class: 'choice' },
+                      boxes[i],
+                      h(
+                        'label',
+                        { for: boxes[i].id },
+                        h('span', { class: 'title' }, `${numberOf.get(t)}. ${bugTitle(t.title)}`, t.quarantined ? ' (quarantined)' : ''),
+                        h('span', { class: 'meta' }, severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null, bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite),
+                      ),
+                    ),
                   ),
-                  t.history ? h('span', { class: 'meta history' }, historyText(t.history)) : null,
-                  t.passingStreak !== undefined ? h('span', { class: 'meta' }, `Passed ${Math.min(t.passingStreak, pack.passesToRetire)} of the ${pack.passesToRetire} runs in a row needed to retire it, with its related tests`) : null,
-                  t.tags.length ? h('span', { class: 'tags' }, t.tags.filter((tag) => !tag.startsWith('sev-')).map((tag) => h('span', { class: 'tag' }, `@${tag}`))) : null,
-                ),
-              ),
-              ),
+                  h(
+                    'details',
+                    {},
+                    h('summary', {}, 'History and test files'),
+                    grid(
+                      `${approach}, ${CATEGORY_NAMES[cat]}: history and test files`,
+                      `${approach}: history and test files`,
+                      ['No.', 'Test', 'History', `Passes in a row (${pack.passesToRetire} retire it, with its related tests)`, 'File', 'Tags'],
+                      own.map(([t]) => [
+                        String(numberOf.get(t)),
+                        bugTitle(t.title),
+                        h('td', { class: 'history' }, t.history ? historyText(t.history) : '—'),
+                        t.passingStreak === undefined ? '—' : `${Math.min(t.passingStreak, pack.passesToRetire)} of ${pack.passesToRetire}`,
+                        h('td', {}, h('code', {}, t.file)),
+                        t.tags.filter((tag) => !tag.startsWith('sev-')).map((tag) => `@${tag}`).join(', ') || '—',
+                      ]),
+                    ),
+                  ),
+                );
+              }),
             );
           }),
         count,
@@ -1109,7 +1090,31 @@ async function scheduleFormView(id) {
 
 // ---------- Runs list ----------
 
-async function runsView() {
+const RUNS_PER_PAGE = 25;
+const runsPage = (n) => (n > 1 ? `#/runs?page=${n}` : '#/runs');
+
+/** Links to the pages of a list: previous, the first, last and nearby pages, and next. Nothing when there is only one page. */
+function pagination(label, page, pages, href) {
+  if (pages < 2) return null;
+  const shown = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1);
+  return h(
+    'nav',
+    { class: 'pagination', 'aria-label': label },
+    h(
+      'ul',
+      {},
+      page > 1 ? h('li', {}, h('a', { href: href(page - 1), rel: 'prev' }, 'Previous', h('span', { class: 'visually-hidden' }, ' page'))) : null,
+      shown.flatMap((n, i) => [
+        i && n - shown[i - 1] > 1 ? h('li', { 'aria-hidden': 'true' }, '…') : null,
+        h('li', {}, h('a', { href: href(n), 'aria-current': n === page ? 'page' : null }, h('span', { class: 'visually-hidden' }, 'Page '), String(n))),
+      ]),
+      page < pages ? h('li', {}, h('a', { href: href(page + 1), rel: 'next' }, 'Next', h('span', { class: 'visually-hidden' }, ' page'))) : null,
+    ),
+  );
+}
+
+/** The runs, newest first, 25 to a page. */
+async function runsView(wanted = 1) {
   render('Runs', h('h1', {}, 'Runs'), h('p', {}, 'Loading runs…'));
   let runs;
   try {
@@ -1120,20 +1125,24 @@ async function runsView() {
   if (!runs.length) {
     return render('Runs', h('h1', {}, 'Runs'), h('p', {}, 'No runs yet. ', h('a', { href: '#/new' }, 'Start your first run'), '.'));
   }
+  const pages = Math.ceil(runs.length / RUNS_PER_PAGE);
+  const page = Math.min(Math.max(wanted, 1), pages);
+  const from = (page - 1) * RUNS_PER_PAGE;
+  const shown = runs.slice(from, from + RUNS_PER_PAGE);
   render(
-    'Runs',
+    pages > 1 ? `Runs (page ${page} of ${pages})` : 'Runs',
     h('h1', {}, 'Runs'),
     tableWrap(
       'Runs table',
       h(
         'table',
         {},
-        h('caption', {}, `${runs.length} run${runs.length === 1 ? '' : 's'}, newest first`),
+        h('caption', {}, pages > 1 ? `Runs ${from + 1} to ${from + shown.length} of ${runs.length}, newest first` : `${runs.length} run${runs.length === 1 ? '' : 's'}, newest first`),
         h('thead', {}, h('tr', {}, ['Run', 'Type', 'Target', 'Depth', 'Status', 'Result', 'Started', 'Started by'].map((c) => h('th', { scope: 'col' }, c)))),
         h(
           'tbody',
           {},
-          runs.map((r) =>
+          shown.map((r) =>
             h(
               'tr',
               {},
@@ -1150,6 +1159,7 @@ async function runsView() {
         ),
       ),
     ),
+    pagination('Pages of runs', page, pages, runsPage),
   );
 }
 
@@ -1442,8 +1452,8 @@ function route() {
   }
   navigation += 1; // a new page: drop the results of anything the previous page was still loading
   if (runMatch) return runView(decodeURIComponent(runMatch[1]));
-  if (hash === '#/runs') return runsView();
-  if (hash === '#/test-packs') return testPacksView();
+  const runsMatch = /^#\/runs(?:\?page=(\d+))?$/.exec(hash);
+  if (runsMatch) return runsView(Number(runsMatch[1] ?? 1));
   if (hash === '#/regression') return regressionView();
   if (hash === '#/schedules') return schedulesView();
   // The QA reports are their own pages (the same as on GitHub Pages), served at /qa-reports/.

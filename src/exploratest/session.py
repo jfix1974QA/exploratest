@@ -26,7 +26,7 @@ from playwright.sync_api import Browser
 from playwright.sync_api import Error as PlaywrightError
 
 from .analysis import AnalyseInput, Analyser, EvaluateInput, Evaluator, RuleAnalyser, RuleEvaluator, expected_for
-from .browser_agent import AuthError, execute, host_checker, install_host_guard, observe, path_blocker, sign_in, signed_out
+from .browser_agent import AuthError, RequestTracker, execute, host_checker, install_host_guard, observe, path_blocker, sign_in, signed_out
 from .config import InputGroup, PlannedCharter, Profile
 from .deciders import DecideInput, Decider
 from .investigation import (
@@ -41,6 +41,7 @@ from .investigation import (
     unusual_behaviour,
     write_candidate,
 )
+from .ledger import LedgerOracle
 from .models import Action, AppState, Detection, Done, Finding, Goto, Hypothesis, Model, Observation, Step, fingerprint_of
 from .oracles import OracleContext, create_oracles, is_platform_noise
 
@@ -137,6 +138,8 @@ def run_session(
     oracles = create_oracles(charter.oracles)
     for o in oracles:
         o.attach(ctx)
+    ledger = next((o for o in oracles if isinstance(o, LedgerOracle)), None)
+    requests = RequestTracker(page, is_allowed)
     evidence = EvidenceRecorder(is_allowed)
     evidence.attach(page)
     seen: set[str] = set()
@@ -146,22 +149,31 @@ def run_session(
         if is_allowed(page.url) and signed_out(page, profile):  # never explore a sign-in form, or report on pages not reached
             raise AuthError(f"{profile.name} is asking to sign in again: the session ended")
         obs = observe(page, is_blocked)
-        return obs.model_copy(update={"state": read_state(page, profile.state)}) if obs.status == "ok" else obs
+        if obs.status != "ok":
+            return obs
+        state = read_state(page, profile.state)
+        if ledger:
+            state.data |= ledger.summary()
+        return obs.model_copy(update={"state": state})
 
     def off_site(url: str) -> bool:
         return bool(urlsplit(url).hostname) and not is_allowed(url)
 
     def new_detections() -> list[Detection]:
         out = []
-        for o in oracles:
-            for d in o.check(ctx):
-                if off_site(page.url) or is_platform_noise(d.oracle, d.detail):
-                    note(evidence.step, "ignore", f"not the target's: {d.title} (on {urlsplit(page.url).hostname})")
-                    continue
-                if fingerprint_of(d) not in seen:
-                    seen.add(fingerprint_of(d))
-                    rule = profile.rule_for(d.oracle, d.rule)
-                    out.append(d.model_copy(update={"business_rule": rule.rule}) if rule and not d.business_rule else d)
+        requests.wait()
+        found = [d for o in oracles for d in o.check(ctx)]
+        rules = {d.rule for d in found if d.oracle == "ledger"}
+        if rules & {"zero-moves-nothing", "negative-is-rejected"}:  # the same problem, with what it did to the money
+            found = [d for d in found if (d.oracle, d.rule) != ("bank-math", "only-positive-amounts-move")]
+        for d in found:
+            if off_site(page.url) or is_platform_noise(d.oracle, d.detail):
+                note(evidence.step, "ignore", f"not the target's: {d.title} (on {urlsplit(page.url).hostname})")
+                continue
+            if fingerprint_of(d) not in seen:
+                seen.add(fingerprint_of(d))
+                rule = profile.rule_for(d.oracle, d.rule)
+                out.append(d.model_copy(update={"business_rule": rule.rule}) if rule and not d.business_rule else d)
         return out
 
     def record(detections: list[Detection], steps: list[Step], state: AppState | None) -> list[Finding]:

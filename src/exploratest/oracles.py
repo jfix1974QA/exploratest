@@ -368,6 +368,12 @@ class BankMathOracle(Oracle):
         return out
 
 
+def _ledger() -> Oracle:
+    from .ledger import LedgerOracle  # it builds on this module
+
+    return LedgerOracle()
+
+
 FACTORIES: dict[str, Callable[[], Oracle]] = {
     "console-errors": ConsoleErrorsOracle,
     "page-errors": PageErrorsOracle,
@@ -376,6 +382,7 @@ FACTORIES: dict[str, Callable[[], Oracle]] = {
     "accessibility": AccessibilityOracle,
     "cart-math": CartMathOracle,
     "bank-math": BankMathOracle,
+    "ledger": _ledger,
 }
 ORACLE_IDS = list(FACTORIES)
 

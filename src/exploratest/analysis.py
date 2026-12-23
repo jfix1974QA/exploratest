@@ -154,10 +154,14 @@ def expected_for(action: Action, observation: Observation) -> str:
     el = next((e for e in observation.elements if isinstance(action, Click | Fill) and e.ref == action.ref), None)
     if isinstance(action, Click) and el is not None and el.role == "link" and el.href:
         return f"Opens {_path(el.href)} without errors."
+    if isinstance(action, Click) and action.double and el is not None and el.submits:
+        return "The form is submitted once, however many times it is clicked."
     if isinstance(action, Click) and el is not None and el.submits:
         return "The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors."
     if isinstance(action, Click):
         return f'"{el.name if el else "The control"}" responds and the page stays usable, with no errors.'
+    if isinstance(action, Fill) and el is not None and el.role == "combobox":
+        return f'"{action.value}" is selected.'
     if isinstance(action, Fill):
         return f'The field accepts "{action.value}", or rejects it with a clear message.'
     if isinstance(action, Goto):
@@ -226,7 +230,7 @@ def _rules(input: EvaluateInput) -> Evaluation:
         return ev("unclear", f"Expected {_path(a.path)}, {now_on}.", "The page redirected.")
     if isinstance(a, Fill):
         el = next((e for e in after.elements if e.ref == a.ref), None)
-        if el is not None and el.value is not None and el.value != a.value:
+        if el is not None and el.role != "combobox" and el.value is not None and el.value != a.value:
             return ev("unclear", f'The field holds "{el.value}" instead of "{a.value}".', "The browser or the page changed the value.")
     return ev("as-expected", f"No errors; {now_on}.", "The application responded with no problems detected.")
 

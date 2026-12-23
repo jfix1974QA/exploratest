@@ -19,7 +19,7 @@ from playwright.sync_api import Page, sync_playwright
 from pydantic import BaseModel
 
 from .browser import launch_browser
-from .browser_agent import authenticate, host_checker, install_host_guard, path_blocker
+from .browser_agent import RequestTracker, authenticate, host_checker, install_host_guard, path_blocker
 from .config import load_profile
 from .models import Detection, Severity, fingerprint_of
 from .oracles import OracleContext, create_oracles
@@ -78,7 +78,7 @@ def _env_for(target: str) -> dict[str, str]:
     return env
 
 
-def settle(page: Page) -> None:
+def settle(page: Page, requests: RequestTracker) -> None:
     """
     Waits for the page to finish loading. Playwright's sync API delivers browser events (script errors, responses)
     only while it is called, so this also hands the oracle everything that happened during the last step.
@@ -87,6 +87,7 @@ def settle(page: Page) -> None:
         page.wait_for_load_state("load", timeout=15_000)
     except PlaywrightError:
         pass
+    requests.wait()
 
 
 @contextmanager
@@ -121,15 +122,16 @@ def bug_replay(bug: Bug) -> Iterator[Page]:
             ctx = OracleContext(page=page, is_allowed_host=host_checker(profile.allowed_hosts))
             [oracle] = create_oracles([bug.oracle])
             oracle.attach(ctx)
+            requests = RequestTracker(page, ctx.is_allowed_host)
             seen: list[Detection] = []
             with allure.step(f"Open {bug.start}"):
                 page.goto(bug.start)
-                settle(page)
+                settle(page, requests)
                 seen += oracle.check(ctx)
             with allure.step("Replay the steps that revealed the bug"):
                 yield page
             with allure.step(f"Check with the {bug.oracle} oracle that the bug is gone"):
-                settle(page)
+                settle(page, requests)
                 seen += oracle.check(ctx)
                 allure.attach(page.screenshot(full_page=True), name="Page after the replay", attachment_type=allure.attachment_type.PNG)
             again = [d for d in seen if fingerprint_of(d) == bug.fingerprint]
@@ -181,10 +183,11 @@ def around_replay(bug: Bug, description: str, watch: str = "bug") -> Iterator[Pa
             oracles = create_oracles(profile.oracles if watch == "all" else [bug.oracle])
             for o in oracles:
                 o.attach(ctx)
+            requests = RequestTracker(page, ctx.is_allowed_host)
             seen: list[Detection] = []
 
             def check() -> None:
-                settle(page)
+                settle(page, requests)
                 for o in oracles:
                     seen.extend(o.check(ctx))
 

@@ -92,6 +92,7 @@ CHECK_NAME = {
     "accessibility": "Accessibility (axe)",
     "cart-math": "Cart maths",
     "bank-math": "Bank maths",
+    "ledger": "Financial invariants",
     "ai-judge": "AI judgement",
 }
 EXPECTED = {
@@ -100,6 +101,7 @@ EXPECTED = {
     "http-5xx": "The server handles every request without a 5xx error.",
     "broken-links": "Every link leads to a page that exists.",
     "accessibility": "The page meets WCAG 2.2 AA: axe finds no violations.",
+    "ledger": "Money rules always hold: debits equal credits, a failed transaction moves nothing, a completed one is in the history, one submission pays once, and balances reconcile.",
     "bank-math": "Money adds up: the total equals the sum of the accounts, every balance is an amount, and only amounts above zero can be moved.",
     "cart-math": "Cart totals are consistent: lines add up to the subtotal, discounts never make a total negative, an empty cart totals zero.",
 }
@@ -110,6 +112,7 @@ RECOMMEND = {
     "http-5xx-page": "Open the page again by hand and re-run the regression test. If the error returns, check the server logs for that time; if it does not, record it as intermittent and watch for it.",
     "broken-links": "Point the link at a page that exists or restore the missing page (with a redirect if it moved); add a link check to CI.",
     "accessibility": "Fix the element named in the axe rule (for example, give the input a visible label tied to it with <label for>), then re-test with a screen reader; add axe checks to component tests.",
+    "ledger": "Make each money movement one database transaction that writes both sides and both history lines, or nothing. Give each submission a unique key so a repeat is ignored, and reconcile balances against the history every day.",
     "bank-math": "Check amounts on the server before any money moves (above zero, two decimals, within the limits), and work out totals from the stored transactions.",
     "cart-math": "Recalculate discounts and totals on the server whenever the cart changes, never trust a stale discount, and add unit tests for the invariants (empty cart = 0, total never negative).",
     "ai-judge": "A tester should first confirm this AI-judged behaviour is a real defect and agree the expected behaviour; if confirmed, fix it and add a deterministic check so a regression test can guard it.",
@@ -122,6 +125,7 @@ IMPACT = {
     "http-5xx": "The shopper's action fails with a server error and what they entered is lost. Repeated errors suggest unvalidated input reaching the server, a reliability and security risk.",
     "broken-links": "Shoppers following the link reach a dead end and may leave; search engines lower the site's ranking for broken links.",
     "accessibility": "Shoppers using screen readers, keyboards or magnification cannot use the element, which also breaks WCAG 2.2 AA and creates legal risk (European Accessibility Act, ADA).",
+    "ledger": "Money is lost, created or paid twice, and the records cannot prove what happened. The bank must put it right, and may have to report it to the regulator.",
     "bank-math": "Customers see wrong balances, or money moves the wrong way, which loses money and trust and may have to be reported to the regulator.",
     "cart-math": "Customers are charged the wrong amount (or shown a total that cannot be paid), which loses money or trust and can breach consumer-protection rules on price display.",
     "ai-judge": "Depends on the behaviour: the AI judged it would mislead a customer or break the flow. Confirm the impact when reviewing it.",
@@ -133,6 +137,7 @@ POSSIBLE_CAUSE = {
     "http-5xx": "Often input the server does not validate. The steps show the values that were entered before the error.",
     "broken-links": "Often a page that was removed, renamed or never created, without a redirect.",
     "accessibility": "Often an element built without the name, role or contrast the rule requires. The details name the rule and element.",
+    "ledger": "Often the two sides of a movement saved separately, a balance changed before the checks finish, or a submission with nothing to mark it as already done.",
     "bank-math": "Often an amount the server does not check, or a total worked out separately from the balances it adds up.",
     "cart-math": "Often a total or discount that is not recalculated when the cart's lines change.",
 }
@@ -151,6 +156,11 @@ ACCEPTANCE = {
         "axe reports no serious or critical violation on the page.",
         "The element can be used with a keyboard and a screen reader.",
         "The regression test passes.",
+    ],
+    "ledger": [
+        "The rule holds after the same steps: the balances and both histories agree to the cent.",
+        "The same is true after a double click, a refresh, and a refused transaction.",
+        "The regression test and every test around the bug pass.",
     ],
     "bank-math": [
         "A transfer or payment of zero or less is refused with a clear message, and no balance changes.",
@@ -231,11 +241,13 @@ def describe_step(step: dict[str, Any]) -> str:
     role, name = roles[-1] if roles else ("element", "")
     named = f'the "{name}" {role}' if name else f"the {role}"
     if kind == "click":
-        return f"Click {named}"
+        return f"{'Double-click' if a.get('double') else 'Click'} {named}"
     if kind == "fill":
         if not roles:
             field = re.search(r'\[name=\\?"([^"\\]+)', step.get("code", ""))
             named = f'the "{field.group(1)}" field' if field else "the field"
+        if ".select_option(" in step.get("code", ""):
+            return f'Choose "{a.get("value", "")}" in {named}'
         return f'Enter "{a.get("value", "")}" in {named}'
     if kind == "goto":
         return f"Go to {a.get('path', '/')}"
@@ -1984,7 +1996,16 @@ def _defect_summary(
                     f"{len({c.get('category') for cid, c in charters.items() if cid in ran})} categories. Checks: "
                     + ", ".join(
                         CHECK_NAME[k]
-                        for k in ("http-5xx", "page-errors", "console-errors", "broken-links", "accessibility", "cart-math", "bank-math")
+                        for k in (
+                            "http-5xx",
+                            "page-errors",
+                            "console-errors",
+                            "broken-links",
+                            "accessibility",
+                            "cart-math",
+                            "bank-math",
+                            "ledger",
+                        )
                     )
                     + ", plus AI judgement against the target's business rules. Every deterministic defect is guarded by a regression test and tests around it.",
                     " ".join(OUT_OF_SCOPE),

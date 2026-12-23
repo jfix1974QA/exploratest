@@ -121,8 +121,8 @@ def explore(bank: Bank, tmp_path: Path, *charters: str) -> RunResult:
 
 
 def test_explores_the_bank_and_finds_the_money_bugs_without_recording_the_sign_in(bank: Bank, tmp_path: Path) -> None:
-    result = explore(bank, tmp_path, "bank-transfer-boundaries", "bank-bill-payment-inputs", "bank-page-tour")
-    assert [s.status for s in result.sessions] == ["completed"] * 3
+    result = explore(bank, tmp_path, "bank-transfer-boundaries", "bank-bill-payment-inputs", "bank-page-tour", "bank-balance-integrity")
+    assert [s.status for s in result.sessions] == ["completed"] * 4
     titles = " | ".join(f.title for f in result.findings)
     assert "Total 600.00 ≠ sum of the accounts 615.50" in titles
     assert re.search(r"Transfer of \$(0|-\S+) was accepted", titles)
@@ -137,7 +137,7 @@ def test_explores_the_bank_and_finds_the_money_bugs_without_recording_the_sign_i
     # the password is in no evidence file: not the trace, the network log, the session log or the results
     secrets = [s.encode() for s in (SECRET, quote_plus(SECRET), json.dumps(SECRET)[1:-1])]
     files = [f for f in tmp_path.rglob("*") if f.is_file()]
-    assert sum(f.name == "trace.zip" for f in files) == 3
+    assert sum(f.name == "trace.zip" for f in files) == 4
     for f in files:
         parts = [zipfile.ZipFile(f).read(n) for n in zipfile.ZipFile(f).namelist()] if f.suffix == ".zip" else [f.read_bytes()]
         assert not any(s in p for s in secrets for p in parts), f"{f.name} holds the password"

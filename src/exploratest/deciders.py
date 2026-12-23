@@ -254,23 +254,39 @@ class HeuristicDecider:
             self.submissions[signature(els)] = self.submissions.get(signature(els), 0) + 1
             fields = [e for e in els if e.role in _FILLABLE]
             target_ref = self._pick(fields).ref if fields else None
+            money = "ledger" in charter.oracles  # one good transaction first, then each value in turn: its list is in order of risk
+            entered = {(s.code.split(".fill(")[0], s.action.value) for s in input.history if isinstance(s.action, Fill)}
+            valid = money and not any(
+                isinstance(s.action, Click) and s.code.startswith(e.locator) for s in input.history for e in els if e.submits
+            )
             actions: list[Action] = []
             for f in fields:
                 # Mix valid and exploratory values, like a tester: the flow must get deep enough for state bugs to appear.
-                if f.ref != target_ref or self.random() < VALID_VALUE_RATE:
+                if f.ref != target_ref or valid or (not money and self.random() < VALID_VALUE_RATE):
                     actions.append(Fill(ref=f.ref, value=valid_value(f, inputs), reason="valid value so the flow can continue"))
                     continue
                 pool = [v for g in groups_for_field(f, inputs) for v in g.values]
                 bounds = boundary_values(f)
-                if bounds and (not pool or self.random() < 0.5):
+                untried = [v for v in pool if (f.locator, v) not in entered]
+                if money and untried:
+                    value = untried[0]
+                elif bounds and (not pool or self.random() < 0.5):
                     value = self._pick(bounds)
                 elif pool:
                     value = self._pick(pool)
                 else:
                     value = valid_value(f, inputs)
                 actions.append(Fill(ref=f.ref, value=value, reason=f'{charter.technique}: try "{value}" in "{f.name or "unnamed field"}"'))
+            # Two lists with the same choices (from and to accounts) start on the same one: money must go somewhere else.
+            lists = [e for e in els if e.role == "combobox" and len(e.options or []) > 1]
+            pair = next(((a, b) for a, b in zip(lists, lists[1:], strict=False) if a.options == b.options and a.value == b.value), None)
+            if pair:
+                other = next(o for o in reversed(pair[1].options or []) if o != pair[1].value)
+                actions.append(Fill(ref=pair[1].ref, value=other, reason=f'choose a different "{pair[1].name}" from "{pair[0].name}"'))
             submit = self._pick([e for e in els if e.submits])
-            actions.append(Click(ref=submit.ref, reason=f'submit "{submit.name or "form"}"'))
+            double = "double click" in charter.technique and (valid or self.random() < 0.5)
+            twice = " twice quickly: it must count once" if double else ""
+            actions.append(Click(ref=submit.ref, double=double, reason=f'submit "{submit.name or "form"}"{twice}'))
             self.queue = self._plan(obs, actions[1:])
             return actions[0]
 
@@ -307,6 +323,8 @@ def _describe(e: PageElement) -> str:
         parts.append(f'value="{e.value[:40]}"')
     if e.form >= 0:
         parts.append(f"form={e.form}")
+    if e.options and len(e.options) > 1:
+        parts.append(f"options={json.dumps(e.options, ensure_ascii=False)}")
     if e.submits:
         parts.append("submits")
     if e.href:
@@ -320,7 +338,8 @@ def _describe_step(s: Step) -> str:
     detail += f' "{a.value}"' if isinstance(a, Fill) else ""
     detail += f" {a.path}" if isinstance(a, Goto) else ""
     result = "" if s.ok else f" FAILED: {s.error}"
-    return f"{s.index}. {a.type}{detail} on {urlsplit(s.url_before).path} → {urlsplit(s.url_after).path}{result}"
+    kind = "double-click" if isinstance(a, Click) and a.double else a.type
+    return f"{s.index}. {kind}{detail} on {urlsplit(s.url_before).path} → {urlsplit(s.url_after).path}{result}"
 
 
 def build_user_prompt(input: DecideInput) -> str:

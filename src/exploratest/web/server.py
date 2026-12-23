@@ -274,28 +274,11 @@ class WebApp:
                 out.append({"id": target, "name": target, "error": str(err)})
         return out
 
-    def test_packs(self) -> list[dict[str, Any]]:
-        """Each target's exploratory test pack in sections; a target with none written yet has no sections."""
-        names = target_names(self.root)
+    def test_pack(self, target: str) -> dict[str, Any]:
+        """A target's written exploratory test pack in sections; one with none written has no sections."""
         catalog, _ = load_catalog(self.root)
-        titles = {c.id: c.title for c in catalog}
-        out = []
-        for t in self.list_targets():
-            plan = [] if "error" in t else plan_charters(catalog, load_profile(t["id"], self.root, self.env), "full", list(titles))
-            sections = read_test_pack(self.root, t["id"], plan)
-            used = {c: titles[c] for s in sections for c in s["charters"]}
-            out.append(
-                {
-                    "target": t["id"],
-                    "targetLabel": target_label(t["id"], names),
-                    "needsSecret": t.get("needsSecret"),
-                    "ai": t.get("ai"),
-                    "approaches": used,
-                    "sections": sections,
-                    "reference": read_reference(self.root, t["id"]),
-                }
-            )
-        return out
+        plan = plan_charters(catalog, load_profile(target, self.root, self.env), "full", [c.id for c in catalog])
+        return {"target": target, "sections": read_test_pack(self.root, target, plan), "reference": read_reference(self.root, target)}
 
     def regression_tests(self) -> list[dict[str, Any]]:
         bugs = {b["fingerprint"]: b for b in self.store.bugs()}
@@ -495,8 +478,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(500, str(err))
         if path == "/api/regression/archived":
             return self.json(200, self.app.archived_tests())
-        if path == "/api/test-packs":
-            return self.json(200, self.app.test_packs())
+        if path == "/api/test-pack":
+            try:
+                return self.json(200, self.app.test_pack((parse_qs(url.query).get("target") or [""])[0]))
+            except ConfigError as err:
+                return self.fail(400, str(err))
         if path == "/api/regression/packs":
             return self.json(200, self.app.packs())
         archive = re.fullmatch(r"/api/regression/archive/([a-z0-9-]+)/([^/]+)", path)

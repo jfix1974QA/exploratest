@@ -11,7 +11,7 @@
 | **Environment** | ParaBank demonstration environment |
 | **Primary objective** | Assess the functional integrity, usability, security and reliability of key retail banking journeys |
 
-**128 tests** in 12 sections. Expected results describe how a bank should behave. ParaBank is a practice site and may not meet them all: each difference is a finding to record.
+**150 tests** in 13 sections. Expected results describe how a bank should behave. ParaBank is a practice site and may not meet them all: each difference is a finding to record.
 
 ## Contents
 
@@ -21,14 +21,15 @@
 | [2. Login and Authentication](#2-login-and-authentication) | AUTH-01 to AUTH-12 | 12 |
 | [3. Account Overview and Account Management](#3-account-overview-and-account-management) | ACC-01 to ACC-08 | 8 |
 | [4. Open New Account](#4-open-new-account) | OPEN-01 to OPEN-08 | 8 |
-| [5. Funds Transfer](#5-funds-transfer) | TRF-01 to TRF-12 | 12 |
+| [5. Funds Transfer](#5-funds-transfer) | TRF-01 to TRF-18 | 18 |
 | [6. Bill Payment](#6-bill-payment) | PAY-01 to PAY-11 | 11 |
-| [7. Transaction History and Search](#7-transaction-history-and-search) | TXN-01 to TXN-10 | 10 |
+| [7. Transaction History and Search](#7-transaction-history-and-search) | TXN-01 to TXN-14 | 14 |
 | [8. Loan Applications](#8-loan-applications) | LOAN-01 to LOAN-10 | 10 |
 | [9. Customer Profile and Personal Information](#9-customer-profile-and-personal-information) | PRO-01 to PRO-12 | 12 |
 | [10. Security and Access Control](#10-security-and-access-control) | SEC-01 to SEC-11 | 11 |
 | [11. Usability, Accessibility and Compatibility](#11-usability-accessibility-and-compatibility) | UX-01 to UX-10 | 10 |
-| [12. Reliability, Data Integrity and Non-Functional Testing](#12-reliability-data-integrity-and-non-functional-testing) | REL-01 to REL-16 | 16 |
+| [12. Reliability, Data Integrity and Non-Functional Testing](#12-reliability-data-integrity-and-non-functional-testing) | REL-01 to REL-18 | 18 |
+| [13. Financial Invariants](#13-financial-invariants) | FI-01 to FI-10 | 10 |
 
 Also: [execution template](#exploratory-testing-execution-template), [defect classification](#defect-classification), [exit criteria](#exit-criteria) and [final QA deliverables](#final-qa-deliverables).
 
@@ -134,6 +135,12 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 
 **Risk areas:** Incorrect financial calculations; Duplicate transactions; Funds disappearing; Unauthorised overdrafts; Inconsistent account balances.
 
+**Charter:** Financial rounding and decimal precision: Explore transfers and payments using fractional amounts, multiple decimal places and very small values to discover rounding errors, unexpected precision or incorrect account balances.
+
+**Charter:** Available balance versus account balance: Explore transactions that approach or exceed the available balance to discover incorrect balance calculations, unexpected overdrafts or inconsistent validation.
+
+**Charter:** Financial transaction limits: Explore repeated transactions, unusually large values and different transaction combinations to discover missing limits, inconsistent validation or unexpected processing.
+
 | ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
 | TRF-01 | Transfer funds between checking and savings | 1. Note both balances. 2. Transfer $10.00 from checking to savings. 3. Transfer it back. | Each transfer moves exactly $10.00. Both accounts end where they began. | P1 | Functional | You |
@@ -148,6 +155,12 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 | TRF-10 | Refresh or navigate away during submission | 1. Submit a transfer and refresh at once. 2. Submit another and open a different page. 3. Check both balances. | Each transfer happened fully or not at all, and never twice. | P1 | Resilience | You |
 | TRF-11 | Verify source and destination balances | 1. Note both balances. 2. Transfer $25.50. 3. Compare both accounts and the total. | The fall equals the rise, to the cent. The total is unchanged. | P1 | Functional | Agent + you: *Account balance integrity* |
 | TRF-12 | Verify transaction history | 1. Make a transfer. 2. Open the history of both accounts. | It appears once in each: a debit in one and a credit in the other, with the same amount and date. | P1 | Functional | You |
+| TRF-13 | Transfer amounts with three or more decimal places | 1. Transfer 10.005. 2. Transfer 0.001. 3. Compare both balances and both histories. | The amount is refused, or rounded to the same whole cents in both accounts and both histories. | P1 | Boundary | Agent: *Financial rounding and decimal precision* |
+| TRF-14 | Make many one-cent transfers | 1. Note both balances. 2. Transfer 0.01 ten times. 3. Compare the balances. | The balances move by exactly $0.10. No cent is lost or created. | P1 | Boundary | Agent + you: *Financial rounding and decimal precision* |
+| TRF-15 | Transfer the balance and one cent either side of it | 1. Transfer the balance less 0.01. 2. Put it back. 3. Transfer exactly the balance. 4. Put it back. 5. Transfer the balance plus 0.01. | The first two are accepted. The last is refused, unless an overdraft was agreed. | P1 | Boundary | Agent + you: *Available balance versus account balance* |
+| TRF-16 | Spend the same money twice | 1. Transfer most of the balance. 2. At once, pay a bill for the same amount from the same account. | The second is refused: the available balance already allows for the first. | P1 | Boundary | Agent + you: *Available balance versus account balance* |
+| TRF-17 | Transfer and pay an unusually large amount | 1. Transfer 1000000. 2. Pay a bill of 999999999. 3. Compare the messages. | Both are refused with the same clear reason. No balance changes. | P1 | Boundary | Agent: *Financial transaction limits* |
+| TRF-18 | Go past a limit with several smaller transactions | 1. Find the largest amount accepted. 2. Send it several times in a row, by transfer and by bill payment. | Any limit covers the total, not only each transaction, and is explained. | P2 | Boundary | Agent + you: *Financial transaction limits* |
 
 ## 6. Bill Payment
 
@@ -175,6 +188,10 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 
 **Risk areas:** Missing transactions; Incorrect transaction amounts; Incorrect debit/credit classification; Inconsistent financial records.
 
+**Charter:** Transaction ordering and date integrity: Explore transactions created in quick succession, different dates and unusual date inputs to discover incorrect transaction ordering, missing records or inconsistent timestamps.
+
+**Charter:** Multiple transaction reconciliation: Explore combinations of deposits, transfers, bill payments and withdrawals to discover discrepancies between individual transactions, transaction history and account totals.
+
 | ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
 | TXN-01 | View account transaction history | 1. Open an account. 2. Read its activity list. | Every transaction you made is listed once, with its date, description and amount. | P1 | Functional | You |
@@ -187,6 +204,10 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 | TXN-08 | Explore empty transaction histories | 1. Filter by a month with no activity. 2. Search for an amount never used. | The page says that nothing was found. It is not blank or an error. | P3 | Boundary | Agent + you: *Transaction search* |
 | TXN-09 | Investigate sorting and ordering | 1. Make three transactions. 2. Look at their order. | The order is consistent and easy to follow, also within the same day. | P3 | Navigation | You |
 | TXN-10 | Compare transaction history against account balances | 1. Start from the opening balance. 2. Add the credits and take off the debits. | The result equals the balance shown. | P1 | Security | You |
+| TXN-11 | Make several transactions in quick succession | 1. Make five transfers of different amounts, one straight after another. 2. Open both histories. | All five are listed once, in the order they were made, with matching dates in both accounts. | P1 | Functional | Agent + you: *Transaction ordering and date integrity* |
+| TXN-12 | Search with unusual dates | 1. Search 02-30-2026. 2. Search a future date. 3. Search a range that ends before it starts. | Each impossible date is refused with a clear message. A future date finds nothing. No server error. | P2 | Functional | Agent + you: *Transaction ordering and date integrity* |
+| TXN-13 | Reconcile a mixture of transactions | 1. Note the opening balances. 2. Make a transfer, a bill payment and a new account. 3. Work out each balance from its history. | Each balance equals its opening balance, plus credits and minus debits. | P1 | Security | Agent: *Multiple transaction reconciliation* |
+| TXN-14 | Compare the total with the accounts after many transactions | 1. Make ten transactions across every account. 2. Compare the overview total with the sum of the accounts. | The total equals the sum of the accounts. Transfers between your own accounts never change it. | P1 | Security | Agent: *Multiple transaction reconciliation* |
 
 ## 8. Loan Applications
 
@@ -281,6 +302,8 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 
 **Charter:** Transaction failure and recovery (Medium priority): Explore interrupting transactions through page refreshes, browser navigation, timeouts and unexpected server responses to discover whether transactions are partially processed, duplicated or left in inconsistent states.
 
+**Charter:** Transaction atomicity: Explore interrupted transfers and payments to discover situations where one side of a transaction succeeds but the corresponding side fails.
+
 | ID | Test case | Steps | Expected result | Priority | Type | Run by |
 |---|---|---|---|---|---|---|
 | REL-01 | Refresh pages during transactions | 1. Submit a transfer, a payment and a loan request. 2. Refresh straight after each. | Each happened once or not at all, and the balances agree. | P1 | Resilience | You |
@@ -299,6 +322,29 @@ Also: [execution template](#exploratory-testing-execution-template), [defect cla
 | REL-14 | Go back during a payment | 1. Select Send Payment and press Back at once. 2. Select Forward. 3. Check the balance and history. | The payment happened fully or not at all, and never twice. | P2 | Resilience | You |
 | REL-15 | Retry a transfer after losing the connection | 1. Select Transfer and go offline at once in the browser's developer tools. 2. Go back online and check the history. 3. Send the transfer again only if it is missing. | The history shows clearly whether the first transfer happened, so money moves only once. | P2 | Resilience | You |
 | REL-16 | Refresh while opening an account | 1. Note the balances. 2. Select Open New Account and refresh at once. 3. Open Accounts Overview. | One account was opened with its full opening deposit, or none was and no money moved. | P2 | Resilience | You |
+| REL-17 | Close the tab during a transfer | 1. Note both balances. 2. Select Transfer and close the tab at once. 3. Sign in again and compare both accounts. | The transfer happened in both accounts or in neither, and both histories agree. | P1 | Resilience | You |
+| REL-18 | Lose the connection during a payment | 1. Note the balance. 2. Select Send Payment and go offline at once. 3. Reconnect and compare the balance with the history. | The money left and is in the history, or neither happened. The payment is never half done. | P1 | Resilience | You |
+
+## 13. Financial Invariants
+
+**Objective:** Prove the rules about money that must remain true regardless of the transactions performed.
+
+**Risk areas:** Money lost or created; Duplicate payments; Missing records; Wrong accounts; Rounding errors.
+
+The agent checks all ten after **every** step of every approach that moves money, by comparing the bank's own balances and histories before and after. The approach named is the best one for provoking each problem.
+
+| ID | Test case | Steps | Expected result | Priority | Type | Run by |
+|---|---|---|---|---|---|---|
+| FI-01 | Source debit equals destination credit | 1. Note both balances. 2. Transfer 25.50 between two accounts. 3. Compare them. | One falls and the other rises by exactly 25.50. **Look for:** Money discrepancies during transfers. | P1 | Security | Agent: *Money transfer boundaries* |
+| FI-02 | Failed transactions do not change balances | 1. Note the balances. 2. Send a transfer that is refused. 3. Compare the balances and histories. | No balance or history changes. **Look for:** Unintended financial deductions. | P1 | Security | Agent: *Money transfer boundaries* |
+| FI-03 | Successful transactions appear in history | 1. Make a transfer. 2. Open the history of both accounts. | A debit is in one and a credit in the other, for the right amount. **Look for:** Missing transaction records. | P1 | Security | Agent: *Money transfer boundaries* |
+| FI-04 | Account balance reconciles with transactions | 1. Note the opening balance. 2. Make several transactions. 3. Add the credits and take away the debits. | The result is the balance shown. **Look for:** Incorrect running balances. | P1 | Security | Agent: *Multiple transaction reconciliation* |
+| FI-05 | Repeated submissions do not duplicate payments | 1. Double-click Send Payment. 2. Go back and refresh. 3. Compare the balance and history. | The payment is made once. **Look for:** Duplicate financial processing. | P1 | Security | Agent: *Repeated payments* |
+| FI-06 | Zero-value transactions do not move money | 1. Transfer 0. 2. Transfer 0.00. 3. Compare the balances and histories. | No money moves and nothing is recorded. **Look for:** Invalid transaction processing. | P2 | Security | Agent: *Money transfer boundaries* |
+| FI-07 | Negative amounts are rejected where inappropriate | 1. Transfer -1. 2. Pay a bill of -1. 3. Compare the balances. | Both are refused, and no money moves the wrong way. **Look for:** Incorrect debit/credit handling. | P1 | Security | Agent: *Money transfer boundaries* |
+| FI-08 | Account balances remain consistent across pages | 1. Make a transfer. 2. Compare the balance on the overview, the account details and a refreshed page. | Every page shows the same balance. **Look for:** Stale or inconsistent information. | P1 | Security | Agent: *Account balance integrity* |
+| FI-09 | Transactions affect the correct accounts | 1. Note the balance of every account. 2. Transfer between two of them. 3. Compare them all. | Only the two named accounts change. **Look for:** Incorrect account allocation. | P1 | Security | Agent: *Money transfer boundaries* |
+| FI-10 | Currency amounts retain their precision | 1. Transfer 10.10, 33.33 and 0.01. 2. Transfer 10.005. 3. Compare the balances and histories. | Amounts stay exact to the cent, and any rounding is the same everywhere. **Look for:** Rounding and decimal errors. | P1 | Security | Agent: *Financial rounding and decimal precision* |
 
 ---
 
@@ -325,11 +371,11 @@ For each charter, capture:
 
 | Testing category | Charters | Approaches the agent runs | Tests |
 |---|---|---|---:|
-| Functional exploration | Customer profile and data persistence | Opening a new account; Transaction search | 36 |
-| Boundary and negative testing | Covered by the agent's approaches | Money transfer boundaries; Bill payment inputs; Loan request limits | 29 |
+| Functional exploration | Customer profile and data persistence; Transaction ordering and date integrity | Opening a new account; Transaction search; Transaction ordering and date integrity | 38 |
+| Boundary and negative testing | Financial rounding and decimal precision; Available balance versus account balance; Financial transaction limits | Money transfer boundaries; Bill payment inputs; Loan request limits; Financial rounding and decimal precision; Available balance versus account balance; Financial transaction limits | 35 |
 | Navigation and usability | Covered by the agent's approaches | Landmark tour of the bank; Bank accessibility sweep | 13 |
-| Resilience and integration | Concurrent financial transactions; Transaction failure and recovery | Repeated payments | 24 |
-| Security and data integrity | Authentication and session management; Account access and ownership | Account balance integrity | 26 |
+| Resilience and integration | Concurrent financial transactions; Transaction failure and recovery; Transaction atomicity | Repeated payments | 26 |
+| Security and data integrity | Authentication and session management; Account access and ownership; Multiple transaction reconciliation | Account balance integrity; Multiple transaction reconciliation | 38 |
 
 ## Defect Classification
 
@@ -364,7 +410,9 @@ For each charter, capture:
 ## Running the agent's part
 
 1. Put `PARABANK_USERNAME` and `PARABANK_PASSWORD` in the `.env` file and restart the web app.
-2. On the **Test packs** page choose **ParaBank demo bank**, tick the tests to run and select **Run selected tests**.
+2. On the **New run** page choose **ParaBank demo bank**, tick the tests to run and select **Start run**. They are listed by testing category, then by the sections above.
 3. Read the results in **Reports**, then do the tests marked *You* and *Agent + you* by hand.
 
-**What the agent cannot do yet:** register, sign out or change the profile (these pages are blocked, to protect its own sign-in), choose from drop-down lists (it uses the accounts each form preselects), act as a second customer, go offline, or use a phone-sized screen.
+**What the agent cannot do yet:** register, sign out or change the profile (these pages are blocked, to protect its own sign-in), close the browser or lose the connection part-way through a payment, act as a second customer, go offline, or use a phone-sized screen.
+
+**For the money checks to mean the most:** give the customer at least two accounts, or transfers can only go from an account to itself. Leave that customer alone while a run is in progress: money you move by hand looks like money that moved by itself.

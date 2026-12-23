@@ -65,7 +65,7 @@ manual, hard to repeat, and its findings rarely become automated tests. Explorat
 
 **What it does**
 
-- **Explores on its own**: 29 testing approaches (boundary values, money tours, saboteur tours, accessibility sweeps and more) in five categories, each run as a session with a mission and a step and time budget.
+- **Explores on its own**: 34 testing approaches (boundary values, money tours, saboteur tours, accessibility sweeps and more) in five categories, each run as a session with a mission and a step and time budget.
 - **Judges with evidence**: script errors, server errors, broken links, WCAG 2.2 AA problems, and cart and bank arithmetic are checked after every step. Each bug has steps, a screenshot, a trace and network logs.
 - **Turns every bug into a test**: a pytest + Playwright test replays the steps and fails while the bug is there, with more tests around it. The pack is versioned for each target, and a defect is retired after 3 passing runs in a row.
 - **Reports like a QA team**: exploratory and regression execution reports, test scripts and scenarios, and a defect and QA summary, for each target.
@@ -338,7 +338,7 @@ targets/                     one profile for each target: demo-shop, parabank, s
 docs/
   architecture.md            components, the testing loop, where AI is used
   test-strategy.md           scope, approaches, oracles, regression pack, defect management
-  parabank-exploratory-test-pack.md   128 banking tests in 12 sections
+  parabank-exploratory-test-pack.md   150 banking tests in 13 sections
   user-guide.md              web app, schedules, reports, settings
   roadmap.md                 what is built and what is planned
 qa/

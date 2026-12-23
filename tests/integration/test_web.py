@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
+from exploratest.config import CATEGORIES
 from exploratest.oracles import run_axe
 from exploratest.web.server import RunningApp, start_web_app
 
@@ -293,7 +294,11 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
         "Resilience and integration",
         "Security and data integrity",
     ]
-    expect(page.get_by_text(re.compile(r"Approach: ")).first).to_be_visible()
+    # laid out like New run: in each category, the tests of one approach together, with their details in a table to open
+    groups = page.locator("fieldset.category fieldset.pack-section")
+    expect(groups.first.locator("legend")).to_have_text(re.compile(r"^.+ \(\d+ tests?\)$"))
+    tints = page.locator("fieldset.category").evaluate_all("(all) => all.map((e) => getComputedStyle(e).backgroundColor)")
+    assert set(tints) == {"rgb(237, 245, 255)"}, "every section is light blue"
     # the bug's own test, not the tests around it ("… — around: …")
     broken = page.get_by_role("checkbox", name=re.compile(r"Broken link: \/shipping returns 404(?! — around)"))
     expect(broken).to_have_count(1)
@@ -302,13 +307,15 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
     _, _, packs = request(app, "/api/regression/packs")
     assert [p["target"] for p in packs] == ["demo-shop", "parabank", "shopify-store"]  # one for each target
     pack = packs[0]
-    expect(page.get_by_role("radio", name=re.compile(r"^Demo Shop"))).to_be_checked()
+    expect(page.get_by_role("radio").first).to_have_accessible_name(re.compile("^ParaBank demo bank"))  # listed first
+    expect(page.get_by_role("radio", name=re.compile(r"^Demo Shop"))).to_be_checked()  # the first with any tests
     assert pack["passesToRetire"] == 3 and pack["versions"][-1]["added"]
     expect(page.locator("#pack-version")).to_have_text(f"Current version: {pack['version']}.")
     versions = page.get_by_role("table", name=re.compile("Versions of the Demo Shop .* regression pack")).locator("tbody tr")
     expect(versions).to_have_count(len(pack["versions"]))
     expect(versions.first).to_contain_text("Current version")
-    expect(page.get_by_text(re.compile(r"Passed 0 of the 3 runs in a row needed to retire it")).first).to_be_visible()
+    groups.first.get_by_text("History and test files", exact=True).click()
+    expect(groups.first.get_by_role("cell", name="0 of 3").first).to_be_visible()
     for v in pack["versions"][:-1]:
         status, headers, _ = request(app, f"/api/regression/archive/demo-shop/{v['archive'].split('/')[-1]}")
         assert status == 200 and headers["content-type"] == "application/zip"
@@ -546,6 +553,12 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
     demo, store = page.locator(".for-demo-shop"), page.locator(".for-shopify-store")
     expect(page.get_by_role("radio", name=re.compile("^Demo Shop"))).to_be_checked()
     expect(demo).to_be_visible()
+    # the four reports are green buttons between the target's title and its figures
+    order = demo.evaluate("(card) => [...card.children].map((e) => e.className || e.tagName)")
+    assert order == ["H2", "links", "kpis"]
+    buttons = demo.locator(".links a")
+    expect(buttons).to_have_count(4)
+    expect(buttons.first).to_have_css("background-color", "rgb(21, 128, 61)")
     expect(store).to_be_hidden()
     page.get_by_role("radio", name=re.compile("^Shopify QA store")).check()
     expect(demo).to_be_hidden()
@@ -554,30 +567,39 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
     page.get_by_role("radio", name=re.compile("^Demo Shop")).check()
     page.get_by_role("link", name=re.compile("^Demo Shop")).click()
     expect(page).to_have_url(re.compile(r"/qa-reports/demo-shop/index\.html$"))
-    expect(page.get_by_text(re.compile(r"^Target: Demo Shop"))).to_be_visible()
+    expect(page.locator("p.target strong")).to_have_text(re.compile("^Demo Shop"))
     expect_accessible(page, "one target's reports index")
     for name in [
-        "1. Exploratory Automation Execution Report",
-        "2. Regression Automation Execution Report",
-        "3. Test Scripts and Scenarios",
-        "4. Defect and QA Summary",
+        "Exploratory Automation Execution Report",
+        "Regression Automation Execution Report",
+        "Test Scripts and Scenarios",
+        "Defect and QA Summary",
     ]:
-        page.get_by_role("navigation", name="QA reports").get_by_role("link", name=name.split(" ")[0], exact=False).first.click()
-        expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
+        # a report has two buttons under its title, All targets and Index; the reports are opened from the index
+        page.get_by_role("navigation", name="QA reports").get_by_role("link", name="Index").click()
+        page.get_by_role("main").get_by_role("link", name=re.compile(name.split()[0])).click()
+        expect(page.get_by_role("navigation", name="QA reports").get_by_role("link")).to_have_text(["All targets", "Index"])
+        order = page.evaluate("() => [...document.querySelector('main').children].slice(0, 3).map((e) => e.className || e.tagName)")
+        assert order == ["H1", "links", "target"], name
+        expect(page.locator("p.target")).to_have_text(re.compile("^Target: Demo Shop"))
+        expect(page.get_by_role("heading", level=1, name=name, exact=True)).to_be_visible()
         page.wait_for_function("() => [...document.querySelectorAll('.viz img')].every((i) => i.complete && i.naturalWidth > 0)")
         assert page.locator(".kpis .kpi").count() >= 5, name
         page.locator(".viz details summary").first.click()  # each chart's data as a table
         expect(page.locator(".viz details[open] table").first).to_be_visible()
         expect_accessible(page, name)
-        if scheme == "light" and name.startswith("4."):
+        if scheme == "light" and name.startswith("Defect"):
             page.screenshot(path=SCREENSHOTS / "web-reports.png", full_page=False)
         page.set_viewport_size({"width": 320, "height": 800})
         assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), name
         page.set_viewport_size({"width": 1280, "height": 900})
     primary = page.get_by_role("navigation", name="Primary")  # the app's header links are on the report pages too
+    bold = "(nav) => [...nav.querySelectorAll('a')].every((a) => getComputedStyle(a).fontWeight === '700')"
+    assert primary.evaluate(bold), "every menu link is bold on the report pages"
     expect(primary.get_by_role("link", name="Reports")).to_have_attribute("aria-current", "page")
     primary.get_by_role("link", name="Schedules").click()
     expect(page.get_by_role("heading", level=1, name="Schedules")).to_be_visible()
+    assert primary.evaluate(bold), "and on the app's pages"
     page.go_back()
     page.get_by_role("link", name="Exploratest: back to the app").click()
     expect(page.get_by_role("heading", level=1, name="Start an exploration run")).to_be_visible()
@@ -604,48 +626,18 @@ def test_a_page_left_while_loading_never_draws_over_the_next_page(app: RunningAp
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
-def test_each_target_has_an_exploratory_test_pack_section(app: RunningApp, browser: Browser, scheme: str) -> None:
-    status, _, packs = request(app, "/api/test-packs")
-    assert status == 200 and [p["target"] for p in packs] == ["demo-shop", "parabank", "shopify-store"]
-    bank = packs[1]
+def test_new_run_lists_the_banks_test_pack_in_the_testing_categories(app: RunningApp, browser: Browser, scheme: str) -> None:
+    assert request(app, "/api/test-pack?target=demo-shop")[2]["sections"] == []
+    assert request(app, "/api/test-pack?target=nowhere")[0] == 400
+    status, _, pack = request(app, "/api/test-pack?target=parabank")
+    tests = [t for s in pack["sections"] for t in s["tests"]]
+    assert status == 200 and len(pack["sections"]) == 13 and len(tests) == 150
+    targets = request(app, "/api/targets")[2]
+    ai = next(t["ai"] for t in targets if t["id"] == "parabank")
     context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
     page = context.new_page()
-    page.goto(f"{app.url}/#/new")
-    # the bank can be chosen for a run like the other targets, and shows its own approaches
-    page.get_by_role("radio", name=re.compile("^ParaBank demo bank")).check()
-    expect(page.get_by_role("checkbox", name=re.compile("Money transfer boundaries"))).to_be_visible()
-
-    page.get_by_role("navigation", name="Primary").get_by_role("link", name="Test packs").click()
-    expect(page.get_by_role("radio", name=re.compile("^ParaBank demo bank"))).to_be_checked()
-    expect(page.get_by_text("128 tests in 12 sections")).to_be_visible()
-    expect(page.locator(".pack-section")).to_have_count(12)
-    # laid out like the regression packs: tick boxes in groups, all ticked, for the tests that the agent can run
-    transfers = page.get_by_role("group", name="5. Funds Transfer (12 tests)", exact=True)
-    expect(transfers.get_by_role("checkbox")).to_have_count(6)
-    expect(transfers.get_by_text("Transfer funds between two checking accounts").first).to_be_visible()  # by hand: no tick box
-    expect(page.get_by_text("Charter: Concurrent financial transactions (High priority)")).to_be_visible()
-    everything = page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests the agent can run$"))
-    expect(everything).to_be_checked()
-    expect(page.locator("#pack-tests-count")).to_contain_text("They use 9 of the agent's approaches")
-    expect(page.get_by_role("heading", name="Exit Criteria")).to_be_visible()
-    if scheme == "light":
-        page.screenshot(path=SCREENSHOTS / "web-test-packs.png")
-    expect_accessible(page, "test packs")
-    page.get_by_text("Steps and expected results for section 5").click()
-    table = page.get_by_role("table", name="Tests in section 5")
-    expect(table.get_by_role("row", name=re.compile("^TRF-02"))).to_contain_text("One falls by $10.00")
-    expect_accessible(page, "test packs (section open)")
-
-    # ParaBank has its own AI: the page says whether it is on, and never shows the key
-    assert bank["ai"]["name"] == "Claude" and set(bank["ai"]) == {"name", "model", "key", "ready"}
-    assert all(p["ai"] is None for p in packs if p["target"] != "parabank")
-    expect(page.get_by_text(re.compile("^Claude is off" if not bank["ai"]["ready"] else r"^Claude \(claude-opus-5-6\)"))).to_be_visible()
-
-    # the button runs the ticked tests' approaches, each once; without the bank's sign-in it is off, and the page says what is needed
-    button = page.get_by_role("button", name="Run selected tests")
-    if bank["needsSecret"]:
-        expect(button).to_be_disabled()
-        expect(page.get_by_text(re.compile("PARABANK_USERNAME and PARABANK_PASSWORD environment variables"))).to_be_visible()
+    # as if the bank's sign-in were set, so that the form can be sent; no run is started
+    page.route("**/api/targets", lambda route: route.fulfill(json=[{**t, "needsSecret": None} for t in targets]))
     sent: list[Any] = []
 
     def start(route: Any) -> None:
@@ -653,23 +645,104 @@ def test_each_target_has_an_exploratory_test_pack_section(app: RunningApp, brows
         route.fulfill(status=409, json={"error": "Another run is in progress"})
 
     page.route("**/api/runs", start)
-    page.route("**/api/test-packs", lambda route: route.fulfill(json=[{**p, "needsSecret": None} for p in packs]))
-    page.reload()
-    everything.uncheck()
-    button.click()
-    expect(page.get_by_role("alert")).to_contain_text("Select at least one test to run")
-    assert sent == []
+    page.goto(f"{app.url}/#/new")
+    expect(page.get_by_role("link", name="Test packs")).to_have_count(0)  # its page is gone
+    # the bank is listed first, and is selected when it can run
+    expect(page.locator('input[name="target"]').first).to_have_accessible_name(re.compile("^ParaBank demo bank"))
+    expect(page.locator('input[name="target"]').first).to_be_checked()
+    page.get_by_role("radio", name=re.compile("^Demo Shop")).check()
+    expect(page.locator("#charter-cart-quantity-boundaries")).to_be_visible()  # the shop keeps its list of approaches
+    page.get_by_role("radio", name=re.compile("^ParaBank demo bank")).check()
+    expect(page.get_by_role("group", name="Exploratory tests (150)")).to_be_visible()
+    tints = page.locator("fieldset.category").evaluate_all("(all) => all.map((e) => getComputedStyle(e).backgroundColor)")
+    assert len(tints) == 5 and set(tints) == {"rgb(237, 245, 255)" if scheme == "light" else "rgb(23, 34, 51)"}
+
+    # every test is in its category once, with a tick box when the agent can run it
+    for name in CATEGORIES.values():
+        own = [t for t in tests if t["type"] == name.split()[0]]
+        group = page.get_by_role("group", name=f"{name} ({len(own)} tests)", exact=True)
+        expect(group.locator(".choice")).to_have_count(len(own))
+        expect(group.get_by_role("checkbox")).to_have_count(sum(bool(t["charters"]) for t in own))
+    boundary = page.get_by_role("group", name=re.compile("^Boundary and negative testing"))
+    transfers = boundary.get_by_role("group", name=re.compile(r"^5\. Funds Transfer"))
+    expect(transfers.get_by_text("TRF-07. Attempt negative-value transfer")).to_be_visible()
+    expect(page.get_by_text(re.compile("^Claude is off" if not ai["ready"] else r"^Claude \(claude-opus-5-6\)"))).to_be_visible()
+    if scheme == "light":
+        page.screenshot(path=SCREENSHOTS / "web-parabank-tests.png")
+    expect_accessible(page, "new run (ParaBank)")
+    transfers.get_by_text("Steps and expected results").click()
+    expect(transfers.get_by_role("row", name=re.compile("^TRF-07"))).to_contain_text("Enter -1 and submit.")
+    page.get_by_text("Objectives, risk areas and charters").click()
+    expect(page.get_by_text("Charter: Concurrent financial transactions (High priority)")).to_be_visible()
+    page.get_by_text("Execution template, defect classification and exit criteria").click()
+    expect(page.get_by_role("heading", name="Exit Criteria")).to_be_visible()
+    expect_accessible(page, "new run (ParaBank, opened)")
+
+    # the ticked tests' approaches run, each once; with none ticked the planner chooses
+    count = page.locator("#charters-count")
+    expect(count).to_contain_text("None ticked")
     for name in ["Attempt zero-value transfer", "Attempt negative-value transfer", "Submit repeated payments"]:
         page.get_by_role("checkbox", name=re.compile(name)).check()
-    expect(page.locator("#pack-tests-count")).to_contain_text("3 of")
+    expect(count).to_contain_text("They use 2 of the agent's approaches")
+    button = page.get_by_role("button", name="Start run")
     button.click()
     expect(page.get_by_role("alert")).to_contain_text("Another run is in progress")
-    assert sent[0]["target"] == "parabank" and sent[0]["charters"] == ["bank-transfer-boundaries", "bank-repeated-payments"]
+    assert sent[0]["target"] == "parabank" and sorted(sent[0]["charters"]) == ["bank-repeated-payments", "bank-transfer-boundaries"]
+    page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests the agent can run$")).check()
+    expect(count).to_contain_text("They use 14 of the agent's approaches")
 
     page.set_viewport_size({"width": 320, "height": 800})
     assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
+    # another target has its own approaches, and nothing of the bank's is sent with them
     page.get_by_role("radio", name=re.compile("^Shopify QA store")).check()
-    expect(page.get_by_text("No test pack has been written for this target yet.")).to_be_visible()
+    expect(page.locator("#pack-notes")).to_be_empty()
+    expect(count).to_contain_text("None ticked")
+    button.click()
+    page.wait_for_function("() => document.querySelector('.error-summary').textContent.includes('Another run')")
+    assert sent[-1]["target"] == "shopify-store" and "charters" not in sent[-1]
+    context.close()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_runs_are_shown_25_to_a_page(app: RunningApp, browser: Browser, scheme: str) -> None:
+    def runs(n: int) -> list[dict[str, Any]]:
+        run = {"options": {"target": "demo-shop", "mode": "short"}, "status": "completed", "startedAt": "2026-12-22T10:00:00+00:00"}
+        return [{**run, "id": f"20261222-10{i // 60:02}{i % 60:02}-abcd"} for i in reversed(range(n))]
+
+    listed = runs(130)
+    context = browser.new_context(color_scheme=scheme, viewport={"width": 1280, "height": 900})  # type: ignore[arg-type]
+    page = context.new_page()
+    page.route("**/api/runs", lambda route: route.fulfill(json=listed))
+    page.goto(f"{app.url}/#/runs")
+    rows, pages = page.locator("tbody tr"), page.get_by_role("navigation", name="Pages of runs")
+    expect(rows).to_have_count(25)
+    expect(rows.first).to_contain_text(listed[0]["id"])
+    expect(page.get_by_text("Runs 1 to 25 of 130, newest first")).to_be_visible()
+    expect(pages.get_by_role("link")).to_have_text(["Page 1", "Page 2", "Page 6", "Next page"])
+    expect(pages.get_by_role("link", name="Page 1")).to_have_attribute("aria-current", "page")
+    expect_accessible(page, "runs, page 1")
+
+    pages.get_by_role("link", name="Next page").press("Enter")
+    expect(page.get_by_text("Runs 26 to 50 of 130, newest first")).to_be_visible()
+    expect(rows.first).to_contain_text(listed[25]["id"])
+    expect(page.get_by_role("heading", name="Runs", exact=True)).to_be_focused()
+    page.reload()  # the page has its own address
+    expect(page).to_have_title(re.compile(r"Runs \(page 2 of 6\)"))
+    pages.get_by_role("link", name="Page 6").click()
+    expect(rows).to_have_count(5)
+    expect(pages.get_by_role("link", name="Next page")).to_have_count(0)
+    page.go_back()
+    expect(page.get_by_text("Runs 26 to 50 of 130, newest first")).to_be_visible()
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
+
+    # a page past the end shows the last one, and a list that fits on one page has no page links
+    page.goto(f"{app.url}/#/runs?page=99")
+    expect(page.get_by_text("Runs 126 to 130 of 130, newest first")).to_be_visible()
+    listed[:] = runs(25)
+    page.goto(f"{app.url}/#/runs")
+    expect(page.get_by_text("25 runs, newest first")).to_be_visible()
+    expect(pages).to_have_count(0)
     context.close()
 
 
@@ -685,7 +758,7 @@ def test_a_slow_list_never_replaces_the_chosen_targets_approaches(app: RunningAp
         page.get_by_role("radio", name=re.compile("^ParaBank demo bank")).check()
     else:
         page.get_by_label("Target", exact=True).select_option("parabank")
-    bank = page.get_by_role("checkbox", name=re.compile("Money transfer boundaries"))
+    bank = page.get_by_role("checkbox", name=re.compile("Money transfer boundaries")).first
     expect(bank).to_be_visible()
     with page.expect_response("**/api/charters?target=demo-shop"):
         held[0].continue_()

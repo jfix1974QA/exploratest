@@ -62,7 +62,7 @@ def regression_pack_dir(root: Path | str = ".", env: Mapping[str, str] | None = 
 # The only statement shapes Exploratest writes, once every quoted string is blanked to "".
 # Site text can only ever appear inside those quoted strings, never as code.
 STEP_GRAMMAR = re.compile(
-    r'^page\.(?:goto\(""\)|go_back\(\)|(?:(?:get_by_role\(""(?:, name="", exact=True)?\)|locator\(""\))\.)+(?:click\(\)|fill\(""\)))$'
+    r'^page\.(?:goto\(""\)|go_back\(\)|(?:(?:get_by_role\(""(?:, name="", exact=True)?\)|locator\(""\))\.)+(?:(?:dbl)?click\(\)|fill\(""\)|select_option\(label=""\)))$'
 )
 _STRING = re.compile(r'"(?:[^"\\\r\n]|\\.)*"')
 _LINE_BREAKS = re.compile(r"[\r\n\u2028\u2029\x0b\x0c\x1c\x1d\x1e\x85]+")

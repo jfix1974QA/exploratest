@@ -31,9 +31,12 @@ load_tests: false
 captcha_policy: stop_and_flag
 payments: test_mode_only
 personas: [everyday-saver, bill-payer, borrower]
-oracles: [http-5xx, page-errors, console-errors, broken-links, accessibility, bank-math]
+oracles: [http-5xx, page-errors, console-errors, broken-links, accessibility, bank-math, ledger]
 test_data:
-  amounts: ['10', '1', '0.01', '0', '-1', '-0.01', '10.999', '1e3', '1,000', '999999999', 'ten', '']
+  amounts: ['10', '0', '-1', '10.999', '0.01', '-0.01', '1', '1e3', '1,000', '999999999', 'ten', '']
+  cent_amounts: ['10.10', '10.005', '0.001', '0.01', '0.005', '33.33', '10.999', '19.99', '0.1']
+  limit_amounts: ['20', '1000000', '100.01', '100', '99.99', '1000', '9999.99', '999999999']
+  dates: ['12-01-2026', '02-30-2026', '13-01-2026', '2026-12-01', '01-01-1900', '12-31-2099', 'today', '']
   account_numbers: ['12345', '0', '-1', '12a45', '99999999999', '']
 budgets:
   short: { charters: 2, steps_per_charter: 15, minutes_per_charter: 5 }
@@ -42,12 +45,21 @@ budgets:
 business_rules:
   - { id: total-adds-up, rule: "The total on the accounts page equals the sum of the accounts.", checked_by: ["bank-math:total-equals-accounts"] }
   - { id: balances-are-amounts, rule: "Every balance is shown as an amount of money.", checked_by: ["bank-math:balance-is-an-amount"] }
-  - { id: positive-amounts, rule: "Only an amount above zero can be transferred or paid.", checked_by: ["bank-math:only-positive-amounts-move"] }
   - { id: no-server-errors, rule: "Customers never meet a server error: invalid input gets a clear message instead.", checked_by: [http-5xx] }
   - { id: links-work, rule: "Every link leads to a page that exists.", checked_by: [broken-links] }
   - { id: pages-work, rule: "Pages work without script errors.", checked_by: [page-errors, console-errors] }
   - { id: accessible, rule: "Every page and form meets WCAG 2.2 AA.", checked_by: [accessibility] }
-  - { id: enough-money, rule: "A transfer or payment larger than the available balance is refused." }
-  - { id: both-sides, rule: "A transfer takes the same amount from one account as it adds to the other." }
-  - { id: one-payment, rule: "Repeated clicks, refreshes or going back never move money twice." }
   - { id: clear-errors, rule: "Invalid input is rejected with a clear message, and what the customer typed is kept." }
+  - { id: enough-money, rule: "A transfer or payment larger than the available balance is refused.", checked_by: ["ledger:within-balance"] }
+  - { id: positive-amounts, rule: "Only an amount above zero can be transferred or paid.", checked_by: ["bank-math:only-positive-amounts-move"] }
+  # The financial invariants: they hold whatever a customer does. The ledger check compares the bank's records after every step.
+  - { id: both-sides, rule: "FI01: A transfer takes the same amount from one account as it adds to the other.", checked_by: ["ledger:debits-equal-credits"] }
+  - { id: failure-is-free, rule: "FI02: A failed transaction changes no balance and leaves nothing in the history.", checked_by: ["ledger:failed-moves-nothing"] }
+  - { id: on-the-record, rule: "FI03: A completed transaction appears in the history of every account it touched.", checked_by: ["ledger:completed-in-history"] }
+  - { id: reconciles, rule: "FI04: Each balance equals its opening balance plus credits minus debits.", checked_by: ["ledger:balances-reconcile"] }
+  - { id: one-payment, rule: "FI05: Repeated clicks, refreshes or going back never move money twice.", checked_by: ["ledger:no-duplicates"] }
+  - { id: zero-is-nothing, rule: "FI06: A zero-value transaction moves no money and is not recorded.", checked_by: ["ledger:zero-moves-nothing"] }
+  - { id: no-negatives, rule: "FI07: A negative amount is rejected.", checked_by: ["ledger:negative-is-rejected"] }
+  - { id: one-balance, rule: "FI08: An account shows the same balance on every page.", checked_by: ["ledger:same-on-every-page"] }
+  - { id: right-accounts, rule: "FI09: A transaction affects only the accounts it names.", checked_by: ["ledger:right-accounts"] }
+  - { id: whole-cents, rule: "FI10: Amounts keep their precision: whole cents, rounded the same way everywhere.", checked_by: ["ledger:precision-kept"] }

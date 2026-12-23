@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import target_label
-from .reports import FILES, STEP_COLUMNS, _date, write_markdown
+from .reports import FILES, STEP_COLUMNS, write_markdown
 
 REPO_URL = "https://github.com/jfix1974QA/exploratest"
 PAGES = {
@@ -27,16 +27,16 @@ PAGES = {
     "defects": "4-defect-and-qa-summary.html",
 }
 NAV = {
-    "exploratory": "1. Exploratory execution",
-    "regression": "2. Regression execution",
-    "scenarios": "3. Test scripts & scenarios",
-    "defects": "4. Defect & QA summary",
+    "exploratory": "Exploratory execution",
+    "regression": "Regression execution",
+    "scenarios": "Test scripts & scenarios",
+    "defects": "Defect & QA summary",
 }
 TITLES = {
-    "exploratory": "1. Exploratory Automation Execution Report",
-    "regression": "2. Regression Automation Execution Report",
-    "scenarios": "3. Test Scripts and Scenarios",
-    "defects": "4. Defect and QA Summary",
+    "exploratory": "Exploratory Automation Execution Report",
+    "regression": "Regression Automation Execution Report",
+    "scenarios": "Test Scripts and Scenarios",
+    "defects": "Defect and QA Summary",
 }
 SUMMARY = {
     "exploratory": "AI exploratory sessions: execution, pass/fail statistics by approach category, coverage of the approaches, and the regression tests each run added.",
@@ -57,17 +57,17 @@ LONG_FIELDS = {
 
 CSS = """:root{
   --ink:#0b0b0b; --ink-2:#52514e; --good:#0a7d0a; --critical:#c62f2f; --blocked:#b04a14; --flaky:#8a5300;
-  --s1:#1f6fcf; --bg:#f4f4f2; --header:#fbdce6; --card:#ffffff; --line:#e4e3df; --tab:#ffffff; --tab-line:#1d4ed8; --edge:#6b7280}
+  --s1:#1f6fcf; --bg:#f4f4f2; --header:#fbdce6; --card:#ffffff; --line:#e4e3df; --tab:#ffffff; --tab-line:#1d4ed8; --edge:#6b7280; --target:#edf5ff}
 @media (prefers-color-scheme:dark){:root{
   --ink:#f0efec; --ink-2:#c3c2b7; --good:#3fc93f; --critical:#f06b6b; --blocked:#f0915c; --flaky:#f2b84b;
-  --s1:#6aa8f0; --bg:#121211; --header:#4a2030; --card:#1a1a19; --line:#2e2e2b; --tab:#111318; --tab-line:#8ab4f8; --edge:#8b93a1}}
+  --s1:#6aa8f0; --bg:#121211; --header:#4a2030; --card:#1a1a19; --line:#2e2e2b; --tab:#111318; --tab-line:#8ab4f8; --edge:#8b93a1; --target:#172233}}
 *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 header.site{background:var(--header);border-bottom:1px solid var(--line)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:64px;max-width:1080px;margin:0 auto;padding:0 16px}
 .brand{padding:8px 0;font-size:2.5rem;font-weight:700;line-height:1.2;color:var(--ink);text-decoration:none}
 @media(min-width:640.1px){.brand{position:relative} .brand span{position:absolute;right:100%;margin-right:8px}}
 .site nav{margin:0;font-size:1rem;line-height:1.5} .nav-list{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0} .nav-list li{margin:0}
-.nav-list a{display:inline-block;padding:10px 16px;min-height:44px;text-decoration:none;border-radius:4px;color:var(--ink)}
+.nav-list a{display:inline-block;font-weight:700;padding:10px 16px;min-height:44px;text-decoration:none;border-radius:4px;color:var(--ink)}
 fieldset{border:1px solid var(--edge);border-radius:4px;padding:12px 16px 4px;margin:20px 0;font-size:1rem;line-height:1.5} legend{font-weight:600;padding:0 4px}
 .choice{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px} .choice input{width:24px;height:24px;margin:2px 0 0;flex:none;accent-color:var(--tab-line)}
 .choice .title{font-weight:600;display:block} .choice input:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
@@ -75,12 +75,14 @@ fieldset{border:1px solid var(--edge);border-radius:4px;padding:12px 16px 4px;ma
 main{max-width:1080px;margin:0 auto;padding:28px 16px 80px;overflow-wrap:break-word} h1{font-size:26px;margin:0 0 4px}
 h2{font-size:19px;margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:15px;margin:0}
 .sub{color:var(--ink-2);overflow-wrap:anywhere} nav{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:13px}
-nav a{color:var(--s1)} nav a[aria-current]{font-weight:700;color:var(--ink)}
+.target{margin:16px 0;padding:12px 16px;background:var(--target);border:1px solid var(--edge);border-left:6px solid var(--tab-line);border-radius:4px;font-size:1.125rem;overflow-wrap:anywhere}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0;padding:0;list-style:none}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
 .kpi b{display:block;font-size:26px;line-height:1.2} .kpi b.word{font-size:17px;padding-top:6px} .kpi span{color:var(--ink-2);font-size:12px;display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
-.links li{margin:8px 0}
+.links{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0;padding:0;list-style:none} nav.links{font-size:14px}
+.links a{display:inline-block;min-height:44px;padding:10px 20px;border:2px solid #15803d;border-radius:4px;background:#15803d;color:#fff;font-weight:700;text-decoration:none} /* as the app's Run now button */
+.links a:hover{filter:brightness(1.1)}
 .card > h2{border-top:0;margin-top:0;padding-top:0;font-size:16px}
 .head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .viz img{display:block;max-width:100%;height:auto;margin:0 0 6px}
@@ -339,7 +341,6 @@ class _Page:
 # The app's own header links (web/public/index.html), shown when the reports are opened in the app.
 APP_LINKS = [
     ("/#/new", "New run"),
-    ("/#/test-packs", "Test packs"),
     ("/#/regression", "Regression pack"),
     ("/#/schedules", "Schedules"),
     ("/#/runs", "Runs"),
@@ -347,10 +348,8 @@ APP_LINKS = [
 ]
 
 
-def _layout(title: str, current: str, sub: str, body: str, back_link: str | None, switch: str = "") -> str:
-    links = [("index", "index.html", "Index")] + [(k, PAGES[k], NAV[k]) for k in PAGES]
-    nav = "".join(f'<a href="{href}"{' aria-current="page"' if key == current else ""}>{escape(label)}</a>' for key, href, label in links)
-    navs = f'{switch}<nav aria-label="QA reports">{nav}</nav>' if current != "targets" else ""
+def _layout(title: str, top: str, body: str, back_link: str | None) -> str:
+    """A page. top is what comes between its title and its contents."""
     # the app's name and logo, as in the app: back to the app there, to the project on GitHub Pages
     home = back_link or REPO_URL
     label = "Exploratest: back to the app" if back_link else "Exploratest on GitHub"
@@ -373,8 +372,7 @@ def _layout(title: str, current: str, sub: str, body: str, back_link: str | None
 {brand}
 <main id="content">
 <h1>{escape(title)}</h1>
-<div class="sub">{sub}</div>
-{navs}
+{top}
 {body}
 </main>
 </body>
@@ -450,9 +448,9 @@ def write_target_reports(
     chosen = "".join(f"main:has(#target-{t}:checked) .for-{t}{{display:block}}\n" for t in every)
     cards = f"<fieldset><legend>Target</legend>{choices}</fieldset>" if every else ""
     cards += "".join(
-        f'<section class="card for-target for-{t}"><h2><a href="{t}/index.html">{escape(labels[t])}</a></h2>{_tiles(report)}<ul class="links">'
+        f'<section class="card for-target for-{t}"><h2><a href="{t}/index.html">{escape(labels[t])}</a></h2><ul class="links">'
         + "".join(f'<li><a href="{t}/{PAGES[k]}">{escape(NAV[k])}</a></li>' for k in PAGES)
-        + "</ul></section>"
+        + f"</ul>{_tiles(report)}</section>"
         for t, report in reports.items()
     )
     none_yet = [target_label(t, names) for t in names if t not in reports]
@@ -466,7 +464,7 @@ def write_target_reports(
     sub = "Each target has its own set of four reports. Choose a target to see its reports."
     # a browser too old for :has() shows every target's reports
     (out / "qa-reports.css").write_text(f"{CSS}@supports selector(:has(a)){{\n.for-target{{display:none}}\n{chosen}}}\n", encoding="utf-8")
-    (out / "index.html").write_text(_layout("QA Reports", "targets", sub, cards, back_link), encoding="utf-8")
+    (out / "index.html").write_text(_layout("QA Reports", f'<div class="sub">{sub}</div>', cards, back_link), encoding="utf-8")
     lines = [
         "# QA reports",
         "",
@@ -501,16 +499,12 @@ def write_site(
     scripts = {f.name: f"scripts/{f.name}" for f in (out / "scripts").glob("*.py")} if (out / "scripts").is_dir() else {}
     page = _Page(out, scripts)
     names = ", ".join(report.get("targets") or []) or "No runs yet"
-    sub = (
-        f"{'Target' if target else 'Targets'}: {escape(names)} · generated {escape(_date(report['generatedAt']))} UTC · "
-        f"{report['sources']['explorations']} exploration run(s), {report['sources']['regressions']} regression run(s)"
-    )
+    all_targets = '<a href="../index.html">All targets</a>' if target else ""
+    tested = f'<p class="target">{"Target" if target else "Targets"}: <strong>{escape(names)}</strong></p>'
 
-    def switch(file: str) -> str:
-        if not target:
-            return ""
-        here = f'<a href="{file}" aria-current="page">{escape(target)}</a>'
-        return f'<nav aria-label="Target"><a href="../index.html">All targets</a>{here}</nav>'
+    def top(current: str) -> str:
+        here = ' aria-current="page"' if current == "index" else ""
+        return f'<nav class="links" aria-label="QA reports">{all_targets}<a href="index.html"{here}>Index</a></nav>\n{tested}'
 
     written = []
     css = out / "qa-reports.css"
@@ -519,7 +513,7 @@ def write_site(
     for key, file in PAGES.items():
         body = "\n".join(page.block(b) for b in report["reports"][key])
         f = out / file
-        f.write_text(_layout(TITLES[key], key, sub, body, back_link, switch(file)), encoding="utf-8")
+        f.write_text(_layout(TITLES[key], top(key), body, back_link), encoding="utf-8")
         written.append(f)
 
     cards = "".join(
@@ -530,6 +524,6 @@ def write_site(
         cards += f'<div class="card"><h2><a href="{escape(url)}">{escape(label)}</a></h2></div>'
     body = _tiles(report) + cards
     index = out / "index.html"
-    index.write_text(_layout("QA Reports", "index", sub, body, back_link, switch("index.html")), encoding="utf-8")
+    index.write_text(_layout("QA Reports", top("index"), body, back_link), encoding="utf-8")
     written.append(index)
     return written

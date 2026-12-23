@@ -43,14 +43,15 @@ def test_the_bank_test_pack_is_read_in_sections_with_the_agents_approaches() -> 
     plan = plan_charters(load_catalog(ROOT)[0], load_profile("parabank", ROOT, {}), "full")
     pack = read_test_pack(ROOT, "parabank", plan)
     text = (ROOT / "docs" / "parabank-exploratory-test-pack.md").read_text(encoding="utf-8")
-    assert [s["number"] for s in pack] == list(range(1, 13)) and all(s["objective"] and len(s["risks"]) >= 4 for s in pack)
+    assert [s["number"] for s in pack] == list(range(1, 14)) and all(s["objective"] and len(s["risks"]) >= 4 for s in pack)
     tests = [t for s in pack for t in s["tests"]]
-    assert len(tests) == len({t["id"] for t in tests}) == 128 and f"**{len(tests)} tests**" in text
+    assert len(tests) == len({t["id"] for t in tests}) == 150 and f"**{len(tests)} tests**" in text
     # the contents table gives each section's number of tests
     assert [int(n) for n in re.findall(r"(?m)^\| \[\d+\..*\| (\d+) \|$", text)] == [len(s["tests"]) for s in pack]
     assert all(t["steps"] and t["expected"] and t["priority"] in ("P1", "P2", "P3") for t in tests)
     missions = {s["number"]: [m["title"] for m in s["missions"]] for s in pack if s["missions"]}
-    assert missions[12] == ["Concurrent financial transactions", "Transaction failure and recovery"] and set(missions) == {2, 9, 10, 12}
+    assert missions[12] == ["Concurrent financial transactions", "Transaction failure and recovery", "Transaction atomicity"]
+    assert set(missions) == {2, 5, 7, 9, 10, 12}
     login = next(t for t in tests if t["id"] == "AUTH-01")
     assert login["steps"] == ["Enter your username and password.", "Select Log In."] and login["charters"] == []
     negative = next(t for t in tests if t["test"] == "Attempt negative-value transfer")
