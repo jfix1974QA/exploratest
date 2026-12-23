@@ -98,6 +98,12 @@ const bugId = (title) => /^\[(fp-[0-9a-f]{8})\]/.exec(title)?.[1];
 /** The target(s) a run tested, such as "Shopify QA store · shopify-store" or "Demo Shop (local) · demo-shop". */
 const targetText = (meta) => (meta.targetLabels ?? [meta.options?.target ?? 'Unknown target']).join(', ');
 const bugTitle = (title) => title.replace(/^\[fp-[0-9a-f]{8}\]\s*/, '');
+/** A test case around a bug, rather than the bug's own test. */
+const isAround = (t) => !!t.aroundOf || t.id.includes('_around_');
+const kindText = (t) => (isAround(t) ? 'Test case around the bug' : 'Bug');
+const kindBadge = (t) => h('span', { class: `kind ${isAround(t) ? 'kind-around' : 'kind-bug'}` }, kindText(t));
+/** What a test case around a bug does differently, such as "Refresh, then go back, after the steps"; for a bug, its title. */
+const caseTitle = (t) => (isAround(t) ? bugTitle(t.title).replace(/^.* — around: /s, '') : bugTitle(t.title));
 const severityOf = (tags) => tags.map((t) => `${t}`.replace(/^@/, '')).find((t) => SEVERITY[t]);
 const regressionResultText = (s) => `${s.passed} of ${s.total} passed${s.failed ? `, ${s.failed} failed` : ''}${s.flaky ? `, ${s.flaky} flaky` : ''}`;
 const severityBadge = (s) => h('span', { class: `badge ${s}` }, h('span', { 'aria-hidden': 'true' }, `${SEVERITY[s]?.icon ?? ''} `), SEVERITY[s]?.label ?? s);
@@ -657,6 +663,14 @@ function showPack(body, pack, tests, archived) {
         { 'aria-describedby': 'tests-hint' },
         h('legend', {}, `Tests (${tests.length})`),
         h('p', { class: 'hint', id: 'tests-hint' }, quarantined ? `Tick the tests to run. ${quarantined} quarantined (unstable) test${quarantined === 1 ? ' is' : 's are'} not ticked by default.` : 'Tick the tests to run.'),
+        h(
+          'p',
+          { class: 'hint', id: 'kinds' },
+          kindBadge({ id: '' }),
+          ` The test that repeats the bug's own steps (${tests.filter((t) => !isAround(t)).length}). `,
+          kindBadge({ id: '', aroundOf: 'bug' }),
+          ` An extra test case raised from the bug above it, to check what the bug or its fix may affect (${tests.filter(isAround).length}).`,
+        ),
         all.element,
         // grouped by the approach that found each bug, in the five categories of the New run page
         // all five always show, as on the New run page; "Other tests" only when a test's approach is unknown
@@ -679,13 +693,15 @@ function showPack(body, pack, tests, archived) {
                   own.map(([t, i]) =>
                     h(
                       'div',
-                      { class: 'choice' },
+                      { class: `choice${isAround(t) ? ' around' : ''}` },
                       boxes[i],
                       h(
                         'label',
                         { for: boxes[i].id },
-                        h('span', { class: 'title' }, `${numberOf.get(t)}. ${bugTitle(t.title)}`, t.quarantined ? ' (quarantined)' : ''),
-                        h('span', { class: 'meta' }, severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null, bugId(t.title) ? `Bug ${bugId(t.title)}` : t.suite),
+                        kindBadge(t),
+                        ' ',
+                        h('span', { class: 'title' }, `${numberOf.get(t)}. ${caseTitle(t)}`, t.quarantined ? ' (quarantined)' : ''),
+                        h('span', { class: 'meta' }, severityOf(t.tags) ? [severityBadge(severityOf(t.tags)), ' '] : null, bugId(t.title) ? `${isAround(t) ? 'Raised around bug' : 'Bug'} ${bugId(t.title)}` : t.suite),
                       ),
                     ),
                   ),
@@ -696,9 +712,10 @@ function showPack(body, pack, tests, archived) {
                     grid(
                       `${approach}, ${CATEGORY_NAMES[cat]}: history and test files`,
                       `${approach}: history and test files`,
-                      ['No.', 'Test', 'History', `Passing for (${pack.daysToRetire} days and at least ${pack.passesToRetire} runs retire it, with its related tests)`, 'File', 'Tags'],
+                      ['No.', 'Type', 'Test', 'History', `Passing for (${pack.daysToRetire} days and at least ${pack.passesToRetire} runs retire it, with its related tests)`, 'File', 'Tags'],
                       own.map(([t]) => [
                         String(numberOf.get(t)),
+                        kindText(t),
                         bugTitle(t.title),
                         h('td', { class: 'history' }, t.history ? historyText(t.history) : '—'),
                         t.passingStreak === undefined ? '—' : `${Math.min(t.passingStreak.days, pack.daysToRetire)} of ${pack.daysToRetire} days, ${t.passingStreak.passes} run${t.passingStreak.passes === 1 ? '' : 's'}`,
@@ -944,7 +961,7 @@ async function scheduleFormView(id) {
   const testList = h(
     'div',
     { id: 's-test-list' },
-    pack.map((t, i) => h('div', { class: 'choice' }, testBoxes[i], h('label', { for: testBoxes[i].id }, h('span', { class: 'title' }, bugTitle(t.title)), h('span', { class: 'meta' }, t.file)))),
+    pack.map((t, i) => h('div', { class: `choice${isAround(t) ? ' around' : ''}` }, testBoxes[i], h('label', { for: testBoxes[i].id }, kindBadge(t), ' ', h('span', { class: 'title' }, bugTitle(t.title)), h('span', { class: 'meta' }, t.file)))),
   );
   const regressionSection = h(
     'fieldset',
@@ -1296,13 +1313,13 @@ async function runView(id) {
                   'tbody',
                   {},
                   regression.tests.map((r) =>
-                    h('tr', {}, h('th', { scope: 'row' }, r.title, h('span', { class: 'meta' }, r.id)), h('td', {}, outcomeBadge(r.outcome)), h('td', {}, `${(r.durationMs / 1000).toFixed(1)} s`)),
+                    h('tr', {}, h('th', { scope: 'row' }, kindBadge(r), ' ', r.title, h('span', { class: 'meta' }, r.id)), h('td', {}, outcomeBadge(r.outcome)), h('td', {}, `${(r.durationMs / 1000).toFixed(1)} s`)),
                   ),
                 ),
               ),
             ),
             failures.length
-              ? [h('h2', {}, 'Failures'), failures.map((r) => h('details', { class: 'finding' }, h('summary', {}, outcomeBadge(r.outcome), h('span', {}, r.title)), h('pre', {}, r.error)))]
+              ? [h('h2', {}, 'Failures'), failures.map((r) => h('details', { class: 'finding' }, h('summary', {}, outcomeBadge(r.outcome), ' ', kindBadge(r), ' ', h('span', {}, r.title)), h('pre', {}, r.error)))]
               : null,
           ]
         : null,

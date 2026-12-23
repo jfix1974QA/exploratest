@@ -333,9 +333,19 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
     expect(groups.first.locator("legend")).to_have_text(re.compile(r"^.+ \(\d+ tests?\)$"))
     tints = page.locator("fieldset.category").evaluate_all("(all) => all.map((e) => getComputedStyle(e).backgroundColor)")
     assert set(tints) == {"rgb(237, 245, 255)"}, "every section is light blue"
-    # the bug's own test, not the tests around it ("… — around: …")
-    broken = page.get_by_role("checkbox", name=re.compile(r"Broken link: \/shipping returns 404(?! — around)"))
+    # labelled as the bug, or as a test case around it, which is listed after its bug and says only what it does differently
+    broken = page.get_by_role("checkbox", name=re.compile(r"^Bug \d+\. Broken link: \/shipping returns 404"))
     expect(broken).to_have_count(1)
+    labels = page.locator("fieldset.pack-section .choice label").evaluate_all(
+        "(all) => all.map((e) => [e.querySelector('.kind').textContent, e.querySelector('.meta').textContent.match(/fp-[0-9a-f]{8}/)[0], e.htmlFor])"
+    )
+    assert {kind for kind, _, _ in labels} == {"Bug", "Test case around the bug"}
+    bug = ""
+    for kind, fingerprint, box in labels:
+        assert (kind == "Test case around the bug") == ("_around_" in box)
+        bug = fingerprint if kind == "Bug" else bug
+        assert fingerprint == bug, "a test case follows its own bug"
+    assert " — around: " not in "".join(page.locator("fieldset.pack-section .choice .title").all_text_contents())
     expect(page.locator(".history").first).to_contain_text("Found by")  # history from SQLite
     # the pack is versioned: adding defects made this version, and each earlier version can be downloaded
     _, _, packs = request(app, "/api/regression/packs")
