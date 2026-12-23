@@ -1,4 +1,4 @@
-<h1 align="center">Exploratest: AI Exploratory Testing Framework</h1>
+<h1 align="center">Exploratest: Agentic AI Exploratory Testing Framework</h1>
 
 <p align="center">
 An AI agent that explores a web application like a tester, records evidence for every bug it finds,

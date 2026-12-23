@@ -101,7 +101,7 @@ It also reports a transfer or payment larger than the balance. That is a busines
 
 ### The five testing categories
 
-The AI exploratory testing framework organises the approaches into five main testing categories. Each charter's `category` says which one it belongs to, and the web app's New run page groups the approaches under these headings.
+The agentic AI exploratory testing framework organises the approaches into five main testing categories. Each charter's `category` says which one it belongs to, and the web app's New run page groups the approaches under these headings.
 
 | Category | Covers | Approaches |
 |---|---|---|
