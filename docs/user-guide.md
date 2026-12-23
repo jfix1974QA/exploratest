@@ -172,6 +172,7 @@ Results are written to `exploratest-out/` (CLI) or `exploratest-runs/<run id>/` 
 | `SHOPIFY_STOREFRONT_PASSWORD` | Storefront password for the Shopify QA store. **Never commit it.** |
 | `PARABANK_USERNAME`, `PARABANK_PASSWORD` | Your ParaBank sign-in. **Never commit them.** Use a password you use nowhere else |
 | `PARABANK_BASE_URL` | Test your own copy of ParaBank instead of the public site, such as `http://localhost:8080` |
+| `EXPLORATEST_LOCAL_RESET` | Set to `off` to keep the data in your own copy of ParaBank. Otherwise its sample data is put back before each session and each regression test, which removes customers you registered in it. A site that is not on this computer is never reset |
 | `EXPLORATEST_BASE_URL` | Point the demo-shop target or the regression pack at another URL |
 | `DEMO_SHOP_BUGS` | `off` starts the Demo Shop without its planted bugs |
 | `EXPLORATEST_DB` | Where the SQLite history is kept (default `exploratest.db` in the project folder) |

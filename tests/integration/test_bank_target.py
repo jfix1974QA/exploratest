@@ -79,7 +79,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply("", 302, {"Location": "overview.htm", "Set-Cookie": "JSESSIONID=signed-in; HttpOnly"})
                 return
             self.reply("<h1>Error!</h1><p>The username and password could not be verified.</p>" + LOGIN.format(sid=sid))
-        elif path == "/favicon.ico":
+        elif path in ("/favicon.ico", "/parabank/services/bank/initializeDB"):
             self.reply("", 204)
         elif "signed-in" not in cookie or self.server.expired or page not in {*PAGES, "services_proxy/accounts"}:
             self.reply(f'<!doctype html><html lang="en"><title>Bank</title><main>{LOGIN.format(sid=sid)}</main></html>')

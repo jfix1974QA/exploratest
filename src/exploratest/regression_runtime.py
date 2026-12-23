@@ -1,7 +1,8 @@
 """
 Runtime for the regression tests Exploratest generates from bugs. A test replays the steps that revealed a bug
 with the oracle that found it watching, and fails if the same bug (same fingerprint) shows up again: it fails while
-the bug is present, passes once it is fixed, and keeps it fixed.
+the bug is present, passes once it is fixed, and keeps it fixed. The oracle checks after every step, as it does while
+exploring: a later step can hide a problem, or leave the page that showed it.
 """
 
 from __future__ import annotations
@@ -9,9 +10,10 @@ from __future__ import annotations
 import atexit
 import os
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, cast
 
 import allure
 from playwright.sync_api import Error as PlaywrightError
@@ -21,6 +23,7 @@ from pydantic import BaseModel
 from .browser import launch_browser
 from .browser_agent import RequestTracker, authenticate, host_checker, install_host_guard, path_blocker
 from .config import load_profile
+from .local_reset import reset_local_data
 from .models import Detection, Severity, fingerprint_of
 from .oracles import OracleContext, create_oracles
 
@@ -90,6 +93,41 @@ def settle(page: Page, requests: RequestTracker) -> None:
     requests.wait()
 
 
+_FINDERS = {"locator", "get_by_role"}
+_STEPS = {"goto", "go_back", "reload", "click", "dblclick", "fill", "select_option"}
+
+
+class _Watched:
+    """A page, or an element on it, that runs the checks after each step a generated test takes (see STEP_GRAMMAR in harvest.py)."""
+
+    def __init__(self, target: Any, after_step: Callable[[], None]) -> None:
+        self._target, self._after_step = target, after_step
+
+    def __getattr__(self, name: str) -> Any:
+        value = getattr(self._target, name)
+        if name in _FINDERS:
+            return lambda *args, **kwargs: _Watched(value(*args, **kwargs), self._after_step)
+        if name not in _STEPS:
+            return value
+
+        def step(*args: Any, **kwargs: Any) -> Any:
+            result = value(*args, **kwargs)
+            self._after_step()
+            return result
+
+        return step
+
+
+def _watched(page: Page, check: Callable[[], None]) -> Page:
+    def after_step() -> None:
+        try:
+            check()
+        except PlaywrightError as err:  # not a step the page does not offer, which would skip a test around a bug
+            raise RuntimeError(f"The checks could not run after a step: {str(err).splitlines()[0]}") from err
+
+    return cast(Page, _Watched(page, after_step))
+
+
 @contextmanager
 def bug_replay(bug: Bug) -> Iterator[Page]:
     """
@@ -118,21 +156,25 @@ def bug_replay(bug: Bug) -> Iterator[Page]:
         install_host_guard(context, host_checker(profile.allowed_hosts), [], path_blocker(profile.blocked_paths))
         page = context.new_page()
         try:
+            reset_local_data(profile, env)
             authenticate(page, profile, env)
             ctx = OracleContext(page=page, is_allowed_host=host_checker(profile.allowed_hosts))
             [oracle] = create_oracles([bug.oracle])
             oracle.attach(ctx)
             requests = RequestTracker(page, ctx.is_allowed_host)
             seen: list[Detection] = []
+
+            def check() -> None:
+                settle(page, requests)
+                seen.extend(oracle.check(ctx))
+
             with allure.step(f"Open {bug.start}"):
                 page.goto(bug.start)
-                settle(page, requests)
-                seen += oracle.check(ctx)
+                check()
             with allure.step("Replay the steps that revealed the bug"):
-                yield page
+                yield _watched(page, check)
             with allure.step(f"Check with the {bug.oracle} oracle that the bug is gone"):
-                settle(page, requests)
-                seen += oracle.check(ctx)
+                check()
                 allure.attach(page.screenshot(full_page=True), name="Page after the replay", attachment_type=allure.attachment_type.PNG)
             again = [d for d in seen if fingerprint_of(d) == bug.fingerprint]
             details = "\n\n".join(f"{d.title}\n{d.detail}" for d in again)
@@ -151,7 +193,8 @@ def around_replay(bug: Bug, description: str, watch: str = "bug") -> Iterator[Pa
     """
     Opens the page the bug was found from and yields it for a variant of the steps that revealed the bug. Fails if the
     watched checks report any problem: the bug's own check (watch="bug"), or every check of the target (watch="all").
-    A step the page does not offer skips the test: the variant does not apply, which is not a pass.
+    A step the page does not offer skips the test: the variant does not apply, which is not a pass. A problem seen
+    before that step still fails it.
     """
     import pytest
 
@@ -177,6 +220,7 @@ def around_replay(bug: Bug, description: str, watch: str = "bug") -> Iterator[Pa
         page = context.new_page()
         skip: str | None = None
         try:
+            reset_local_data(profile, env)
             authenticate(page, profile, env)
             page.set_default_timeout(AROUND_TIMEOUT_MS)
             ctx = OracleContext(page=page, is_allowed_host=host_checker(profile.allowed_hosts))
@@ -196,10 +240,10 @@ def around_replay(bug: Bug, description: str, watch: str = "bug") -> Iterator[Pa
                 check()
             with allure.step(description):
                 try:
-                    yield page
+                    yield _watched(page, check)
                 except PlaywrightError as err:
                     skip = f"Not applicable: the page did not offer a step of this variant ({str(err).splitlines()[0][:160]})"
-            if skip is None:
+            if skip is None or seen:
                 with allure.step(f"Check with {'every check' if watch == 'all' else f'the {bug.oracle} check'} that no problem shows up"):
                     check()
                     allure.attach(page.screenshot(full_page=True), name="Page after the steps", attachment_type=allure.attachment_type.PNG)
