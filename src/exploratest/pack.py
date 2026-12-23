@@ -4,8 +4,8 @@ change to one target's pack never touches another's.
 
 Business rules:
 1. When a new defect and its tests are added, the previous pack is archived and a new version is created.
-2. When a defect and its tests have passed in PASSES_TO_RETIRE regression runs in a row, they are removed from the pack,
-   the previous pack is archived, and a new version is created.
+2. When a defect and its tests have passed every regression run for a week (DAYS_TO_RETIRE days, in at least
+   PASSES_TO_RETIRE runs), they are removed from the pack, the previous pack is archived, and a new version is created.
 
 Versions are MAJOR.MINOR.PATCH, starting at 1.0.0:
 - MAJOR: defects were retired, so the pack now covers less than the version before;
@@ -14,7 +14,7 @@ Versions are MAJOR.MINOR.PATCH, starting at 1.0.0:
 
 found/<target>/pack.json holds the pack's current version and what changed in each one.
 archive/<target>/regression-pack-<target>-v<version>.zip is the whole pack as it was in that version. Tests that are no longer in the pack can be added back by hand from there
-(restore_defects): that is a new version too, and the defect's count of passing runs starts again.
+(restore_defects): that is a new version too, and the defect's week of passing runs starts again.
 """
 
 from __future__ import annotations
@@ -28,12 +28,16 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from .models import Model
 from .store import now
 
+DAYS_TO_RETIRE = 7
+"""How many days the passing runs must cover, from the first of them to the latest."""
 PASSES_TO_RETIRE = 3
+"""The fewest runs that count as a week of passes, so that two runs a week apart are not enough."""
+RETIRE_RULE = f"passed every regression run for a week (at least {PASSES_TO_RETIRE} runs over {DAYS_TO_RETIRE} days)"
 FIRST_VERSION = "1.0.0"
 ARCHIVE_NAME = re.compile(r"^regression-pack-[a-z0-9-]+-v\d+\.\d+\.\d+\.zip$")
 
@@ -208,15 +212,27 @@ RunOutcomes = tuple[str, Mapping[str, str]]
 """A regression run: when it started, and each test's outcome by test id."""
 
 
-def passing_streak(tests: DefectTests, runs: Iterable[RunOutcomes], since: str = "") -> int:
+class Streak(NamedTuple):
+    """The latest regression runs that a defect and its tests passed, with no failure between them."""
+
+    passes: int = 0
+    days: int = 0
+    """From the first of those runs to the latest, in calendar days, so a nightly run that starts a few seconds early still counts."""
+
+    @property
+    def done(self) -> bool:
+        return self.days >= DAYS_TO_RETIRE and self.passes >= PASSES_TO_RETIRE
+
+
+def passing_streak(tests: DefectTests, runs: Iterable[RunOutcomes], since: str = "") -> Streak:
     """
-    How many regression runs in a row, up to the newest, the defect and its tests have passed. runs: newest first.
+    The regression runs in a row, up to the newest, that the defect and its tests have passed. runs: newest first.
 
     A run passes when the bug's own test passed and no test around it failed (one is skipped when the page no longer
     offers its variant). A run with only some of the defect's tests counts neither way, unless one of them failed.
     Runs up to `since` (when the defect was last added to the pack) are ignored, so a bug that comes back starts again.
     """
-    streak = 0
+    passed: list[str] = []
     for started_at, outcomes in runs:
         if started_at <= since:
             break
@@ -224,11 +240,14 @@ def passing_streak(tests: DefectTests, runs: Iterable[RunOutcomes], since: str =
         if "failed" in found.values() or found.get(tests.bug_test, "passed") != "passed":
             break
         if len(found) == len(tests.tests):
-            streak += 1
-    return streak
+            passed.append(started_at)
+    if not passed:
+        return Streak()
+    day = lambda at: datetime.fromisoformat(at).astimezone(UTC).date()  # noqa: E731
+    return Streak(len(passed), (day(passed[0]) - day(passed[-1])).days)
 
 
-def passing_streaks(pack: Path, target: str, runs: Sequence[RunOutcomes]) -> dict[str, int]:
+def passing_streaks(pack: Path, target: str, runs: Sequence[RunOutcomes]) -> dict[str, Streak]:
     """The passing streak of each defect in a target's pack, by the id of its own test."""
     manifest = read_manifest(pack, target)
     added_at: dict[str, str] = {}
@@ -242,16 +261,13 @@ def retire_passed(
     pack: Path, target: str, runs: Sequence[RunOutcomes], run: str | None = None, only: Iterable[str] | None = None
 ) -> PackVersion | None:
     """
-    Removes the defects whose tests have passed PASSES_TO_RETIRE runs in a row, as a new version of the
-    target's pack.
+    Removes the defects whose tests have passed every run for a week, as a new version of the target's pack.
     only: consider just the defects that have a test among these ids (the tests of the run that just finished).
     """
     ran = None if only is None else set(only)
     streaks = passing_streaks(pack, target, runs)
     done = [
-        t
-        for t in pack_defects(pack, target)
-        if streaks.get(t.bug_test, 0) >= PASSES_TO_RETIRE and (ran is None or not ran.isdisjoint(t.tests))
+        t for t in pack_defects(pack, target) if streaks.get(t.bug_test, Streak()).done and (ran is None or not ran.isdisjoint(t.tests))
     ]
     if not done:
         return None
@@ -264,7 +280,7 @@ def retire_passed(
         pack,
         target,
         change="major",
-        summary=f"Retired {len(done)} defect(s) and their {sum(len(t.tests) for t in done)} test(s): passed {PASSES_TO_RETIRE} runs in a row",
+        summary=f"Retired {len(done)} defect(s) and their {sum(len(t.tests) for t in done)} test(s): {RETIRE_RULE}",
         apply=remove,
         retired=[t.defect for t in done],
         run=run,

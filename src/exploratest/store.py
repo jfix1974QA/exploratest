@@ -217,8 +217,8 @@ class Store:
             )
             return [dict(r) for r in rows]
 
-    def regression_outcomes(self, limit: int = 200) -> list[tuple[str, dict[str, str]]]:
-        """The latest regression runs, newest first: when each started, and each test's outcome by test id."""
+    def regression_outcomes(self, limit: int = 2000) -> list[tuple[str, dict[str, str]]]:
+        """The latest regression runs (more than a busy week of them), newest first: when each started, and each test's outcome by test id."""
         with self._db() as db:
             runs = db.execute(
                 "SELECT id, started_at FROM runs WHERE kind = 'regression' ORDER BY started_at DESC, rowid DESC LIMIT ?", (limit,)

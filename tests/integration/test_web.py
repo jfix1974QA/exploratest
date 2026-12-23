@@ -309,13 +309,13 @@ def test_runs_the_selected_bug_tests_which_fail_while_their_bugs_are_present(app
     pack = packs[0]
     expect(page.get_by_role("radio").first).to_have_accessible_name(re.compile("^ParaBank demo bank"))  # listed first
     expect(page.get_by_role("radio", name=re.compile(r"^Demo Shop"))).to_be_checked()  # the first with any tests
-    assert pack["passesToRetire"] == 3 and pack["versions"][-1]["added"]
+    assert (pack["daysToRetire"], pack["passesToRetire"]) == (7, 3) and pack["versions"][-1]["added"]
     expect(page.locator("#pack-version")).to_have_text(f"Current version: {pack['version']}.")
     versions = page.get_by_role("table", name=re.compile("Versions of the Demo Shop .* regression pack")).locator("tbody tr")
     expect(versions).to_have_count(len(pack["versions"]))
     expect(versions.first).to_contain_text("Current version")
     groups.first.get_by_text("History and test files", exact=True).click()
-    expect(groups.first.get_by_role("cell", name="0 of 3").first).to_be_visible()
+    expect(groups.first.get_by_role("cell", name="0 of 7 days, 0 runs").first).to_be_visible()
     for v in pack["versions"][:-1]:
         status, headers, _ = request(app, f"/api/regression/archive/demo-shop/{v['archive'].split('/')[-1]}")
         assert status == 200 and headers["content-type"] == "application/zip"
@@ -359,7 +359,7 @@ def test_tests_from_earlier_versions_can_be_added_back_by_hand(app: RunningApp, 
     pack = Path(app.server.app.env["EXPLORATEST_REGRESSION_DIR"])
     broken = next(d for d in pack_defects(pack, "demo-shop") if d.defect.title.startswith("Broken link"))
     passed = dict.fromkeys(broken.tests, "passed")
-    assert retire_passed(pack, "demo-shop", [(f"2999-01-01T00:00:0{n}+00:00", passed) for n in (3, 2, 1)])
+    assert retire_passed(pack, "demo-shop", [(f"2999-01-0{n}T00:00:00+00:00", passed) for n in (8, 4, 1)])
 
     page = browser.new_page()
     page.goto(f"{app.url}/#/regression")

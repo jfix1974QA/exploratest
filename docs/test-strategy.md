@@ -167,7 +167,7 @@ exploration run ─▶ bug found (fingerprint fp-1a2b3c4d) ─▶ tests/regressi
                                                                  │
               replays the agent's steps, then re-runs the oracle that found the bug
                                                                  │
-                         bug still there ─▶ ✗ fails      bug fixed ─▶ ✓ passes; retired after 3 passing runs in a row
+                         bug still there ─▶ ✗ fails      bug fixed ─▶ ✓ passes; retired after a week of passing runs
 ```
 - **Only found bugs go in the pack**, with [tests around each one](#tests-around-each-defect). Every deterministic finding from a run is turned into a test automatically at the end of the run (`uv run exploratest harvest --in <run folder>` does the same for an earlier run). There are no hand-written tests in it.
 - **One test per bug.** Tests are named by the bug's fingerprint, so finding the same bug again adds nothing, and a test you have reviewed or edited is never overwritten.
@@ -224,7 +224,7 @@ A bug rarely lives alone, and a fix can break what is next to it. So beside each
 Each target has its own regression pack (the Demo Shop's is `demo-shop`, the Shopify store's is `shopify-store`), with its own version number, archive and passing counts: a change to one never touches the other. Two business rules version them:
 
 1. **A new defect is added:** the previous pack is archived, and a new version is created with the defect and its tests.
-2. **A defect and its tests have passed 3 regression runs in a row:** they are removed, the previous pack is archived, and a new version is created without them.
+2. **A defect and its tests have passed every regression run for a week:** at least 3 runs, with 7 days or more from the first to the latest. They are removed, the previous pack is archived, and a new version is created without them.
 
 | Change | Version | Example |
 |---|---|---|
@@ -233,13 +233,13 @@ Each target has its own regression pack (the Demo Shop's is `demo-shop`, the Sho
 | Only tests around a defect already in the pack added | Third number goes up | `1.4.0` → `1.4.1` |
 
 - **Where it is kept.** `tests/regression/found/<target>/pack.json` lists every version of that target's pack: what was added or retired, when, and by which run. `tests/regression/archive/<target>/regression-pack-<target>-v<version>.zip` is the whole pack as it was.
-- **Adding tests back by hand.** *Add tests from earlier runs* on the Regression pack page lists every defect that earlier versions had and the pack no longer does. Tick the ones you want and they go back in with all their tests, as a new version (`1.4.0` → `1.5.0`). On the command line: `uv run exploratest pack --archived`, then `uv run exploratest pack --add demo-shop/fp-b69492be`. The count of passing runs starts again, so a defect added back is retired after 3 more passes in a row.
-- **What counts as a pass.** The bug's own test passed and no test around it failed. A test around it that was *skipped*, because the page no longer offers that variant, does not stop the defect being retired. A failure starts the count again.
-- **Part runs.** A run with only some of a defect's tests does not count towards the three, but a failure in it starts the count again.
-- **A bug that comes back.** If an exploration finds a retired defect again, it is added again as a new version, and its count starts from zero.
+- **Adding tests back by hand.** *Add tests from earlier runs* on the Regression pack page lists every defect that earlier versions had and the pack no longer does. Tick the ones you want and they go back in with all their tests, as a new version (`1.4.0` → `1.5.0`). On the command line: `uv run exploratest pack --archived`, then `uv run exploratest pack --add demo-shop/fp-b69492be`. The week starts again, so a defect added back is retired after another week of passing runs.
+- **What counts as a pass.** The bug's own test passed and no test around it failed. A test around it that was *skipped*, because the page no longer offers that variant, does not stop the defect being retired. A failure starts the week again.
+- **Part runs.** A run with only some of a defect's tests does not count as a pass, but a failure in it starts the week again.
+- **A bug that comes back.** If an exploration finds a retired defect again, it is added again as a new version, and its week starts again.
 - **Schedules** that run chosen tests leave out any that have been retired.
 - **Running one pack.** Choose the target on the Regression pack page, choose its pack in a schedule, or use `uv run exploratest regression --target demo-shop`. A schedule or command with no target runs every pack; each pack's results and versions are still kept apart.
-- **Where to see it.** The Regression pack page (choose a target: current version, each defect's count, and every version with its archive to download), the regression execution report, and `uv run exploratest pack`.
+- **Where to see it.** The Regression pack page (choose a target: current version, how long each defect has been passing, and every version with its archive to download), the regression execution report, and `uv run exploratest pack`.
 - **In CI** the run history is not kept between builds, so CI adds defects as new versions but does not retire them. Retiring happens where the history database is: the web app and command line.
 
 ### Metrics

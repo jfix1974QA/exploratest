@@ -67,7 +67,7 @@ manual, hard to repeat, and its findings rarely become automated tests. Explorat
 
 - **Explores on its own**: 34 testing approaches (boundary values, money tours, saboteur tours, accessibility sweeps and more) in five categories, each run as a session with a mission and a step and time budget.
 - **Judges with evidence**: script errors, server errors, broken links, WCAG 2.2 AA problems, and cart and bank arithmetic are checked after every step. Each bug has steps, a screenshot, a trace and network logs.
-- **Turns every bug into a test**: a pytest + Playwright test replays the steps and fails while the bug is there, with more tests around it. The pack is versioned for each target, and a defect is retired after 3 passing runs in a row.
+- **Turns every bug into a test**: a pytest + Playwright test replays the steps and fails while the bug is there, with more tests around it. The pack is versioned for each target, and a defect is retired after a week of passing runs.
 - **Reports like a QA team**: exploratory and regression execution reports, test scripts and scenarios, and a defect and QA summary, for each target.
 - **Runs from an accessible web app**: start or schedule runs, follow them live and review the evidence.
 

@@ -31,7 +31,7 @@ from . import charts
 from .charts import Series
 from .config import target_label, target_names, target_of_test
 from .oracles import is_platform_noise
-from .pack import PASSES_TO_RETIRE, PackManifest, read_manifests, retired_in
+from .pack import RETIRE_RULE, PackManifest, read_manifests, retired_in
 
 _TARGET_NAMES: dict[str, str] = {}
 """Target display names for the report being built (set by build_reports)."""
@@ -1310,7 +1310,7 @@ def _regression(
         _h("Regression pack versions"),
         _p(
             "Each target has its own regression pack. A new version of a pack is created when defects are added to it, and when defects are retired because they and their "
-            f"tests have passed {PASSES_TO_RETIRE} regression runs in a row. The version before each change is archived. "
+            f"tests have {RETIRE_RULE}. The version before each change is archived. "
             "Retiring defects raises the first number, adding defects the second, and adding only tests around existing defects the third."
         ),
         _table(
@@ -1947,7 +1947,7 @@ def _defect_summary(
                     ["Regression test", {"text": d["regressionTest"], "file": d["regressionTest"]} if d["regressionTest"] else "None yet"],
                     ["Tests around it", f"{near} in the latest regression run" if near else "None run yet"],
                     *(
-                        [["Regression pack", f"Retired in version {d['retired']}, after passing {PASSES_TO_RETIRE} runs in a row"]]
+                        [["Regression pack", f"Retired in version {d['retired']}, after its regression tests kept passing"]]
                         if d["retired"]
                         else []
                     ),

@@ -21,7 +21,7 @@ from typing import Literal
 from .config import ConfigError
 from .harvest import regression_pack_dir
 from .models import Model
-from .pack import PASSES_TO_RETIRE, PackDefect, read_manifests, retire_passed
+from .pack import RETIRE_RULE, PackDefect, read_manifests, retire_passed
 from .store import Store, db_path, now
 
 TEST_ID = re.compile(r"^(?!.*\.\.)[\w\-./]+\.py::\w+$")
@@ -69,7 +69,7 @@ class RegressionResult(Model):
     pack_versions: dict[str, str] = {}
     """The version of each target's pack that was run, by target."""
     retired: list[PackDefect] = []
-    """Defects removed from the pack after this run, because they and their tests had passed enough runs in a row."""
+    """Defects removed from the pack after this run, because they and their tests had passed every run for a week."""
     new_pack_versions: dict[str, str] = {}
     """The versions of the packs without them, by target."""
 
@@ -134,7 +134,7 @@ def run_regression(
 ) -> RegressionResult:
     """
     Runs the chosen tests and writes regression.json (and Allure results) to out_dir. Defects that have now passed
-    PASSES_TO_RETIRE runs in a row are then retired from the pack.
+    every run for a week are then retired from the pack.
     """
     root = Path(root).resolve()
     env = dict(os.environ if env is None else env)
@@ -193,10 +193,7 @@ def run_regression(
             result.retired += new.retired
             result.new_pack_versions[target] = new.version
             save()
-            log(
-                f"\n📦 {target} regression pack version {new.version}: {len(new.retired)} defect(s) retired after passing "
-                f"{PASSES_TO_RETIRE} runs in a row:"
-            )
+            log(f"\n📦 {target} regression pack version {new.version}: {len(new.retired)} defect(s) retired: {RETIRE_RULE}:")
             for d in new.retired:
                 log(f"  {d.fingerprint} {d.title}")
             log("Their tests are in the pack's archive folder.")

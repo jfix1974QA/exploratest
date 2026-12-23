@@ -447,7 +447,7 @@ const packVersions = (pack) =>
         h(
           'p',
           {},
-          `A new version is created when defects are added, and when defects are retired because they and their tests have passed ${pack.passesToRetire} runs in a row. The version before each change is archived, so its tests can be brought back.`,
+          `A new version is created when defects are added, and when defects are retired because they and their tests have passed every run for a week (at least ${pack.passesToRetire} runs over ${pack.daysToRetire} days). The version before each change is archived, so its tests can be brought back.`,
         ),
         tableWrap(
           'Pack versions table',
@@ -482,7 +482,7 @@ const packVersions = (pack) =>
     : null;
 
 /** Tests that earlier runs used and the pack no longer has: tick defects to add them back by hand. */
-function archivedTests(archived, { target, passesToRetire }) {
+function archivedTests(archived, { target }) {
   const heading = h('h2', {}, 'Add tests from earlier runs');
   if (!archived.length) return [heading, h('p', { id: 'archived-none' }, 'Nothing to add: every test from earlier versions of the pack is in it now. Tests that are retired from the pack will be listed here.')];
   const boxes = archived.map((a) => h('input', { type: 'checkbox', name: 'archived', id: `archived-${a.id.replace(/[^\w-]/g, '-')}`, value: a.id }));
@@ -517,7 +517,7 @@ function archivedTests(archived, { target, passesToRetire }) {
         'fieldset',
         { 'aria-describedby': 'archived-hint' },
         h('legend', {}, `Tests no longer in the pack (${archived.length} defect${archived.length === 1 ? '' : 's'})`),
-        h('p', { class: 'hint', id: 'archived-hint' }, `Tick the defects to add back. Each comes with its own test and the tests around it, and the pack gets a new version. Its count of passing runs starts again, so it is retired again after ${passesToRetire} more passes in a row.`),
+        h('p', { class: 'hint', id: 'archived-hint' }, `Tick the defects to add back. Each comes with its own test and the tests around it, and the pack gets a new version. Its week of passing runs starts again.`),
         all.element,
         archived.map((a, i) =>
           h(
@@ -693,12 +693,12 @@ function showPack(body, pack, tests, archived) {
                     grid(
                       `${approach}, ${CATEGORY_NAMES[cat]}: history and test files`,
                       `${approach}: history and test files`,
-                      ['No.', 'Test', 'History', `Passes in a row (${pack.passesToRetire} retire it, with its related tests)`, 'File', 'Tags'],
+                      ['No.', 'Test', 'History', `Passing for (${pack.daysToRetire} days and at least ${pack.passesToRetire} runs retire it, with its related tests)`, 'File', 'Tags'],
                       own.map(([t]) => [
                         String(numberOf.get(t)),
                         bugTitle(t.title),
                         h('td', { class: 'history' }, t.history ? historyText(t.history) : '—'),
-                        t.passingStreak === undefined ? '—' : `${Math.min(t.passingStreak, pack.passesToRetire)} of ${pack.passesToRetire}`,
+                        t.passingStreak === undefined ? '—' : `${Math.min(t.passingStreak.days, pack.daysToRetire)} of ${pack.daysToRetire} days, ${t.passingStreak.passes} run${t.passingStreak.passes === 1 ? '' : 's'}`,
                         h('td', {}, h('code', {}, t.file)),
                         t.tags.filter((tag) => !tag.startsWith('sev-')).map((tag) => `@${tag}`).join(', ') || '—',
                       ]),
@@ -1271,7 +1271,7 @@ async function runView(id) {
         ? h(
             'div',
             { class: 'notice' },
-            h('p', {}, `${regression.retired.length} defect${regression.retired.length === 1 ? ' and its' : 's and their'} tests passed enough runs in a row, so this run retired them. New pack version: ${Object.entries(regression.newPackVersions).map(([t, v]) => `${t} ${v}`).join(', ')}. `, h('a', { href: '#/regression' }, 'Open the regression pack')),
+            h('p', {}, `${regression.retired.length} defect${regression.retired.length === 1 ? ' and its' : 's and their'} tests have passed every run for a week, so this run retired them. New pack version: ${Object.entries(regression.newPackVersions).map(([t, v]) => `${t} ${v}`).join(', ')}. `, h('a', { href: '#/regression' }, 'Open the regression pack')),
             h('ul', {}, regression.retired.map((d) => h('li', {}, `${d.title} (${d.target}, ${d.fingerprint})`))),
           )
         : null,

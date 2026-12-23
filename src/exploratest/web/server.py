@@ -37,6 +37,7 @@ from ..harvest import regression_pack_dir
 from ..models import Model
 from ..pack import (
     ARCHIVE_NAME,
+    DAYS_TO_RETIRE,
     PASSES_TO_RETIRE,
     archived_defects,
     pack_targets,
@@ -302,7 +303,7 @@ class WebApp:
         for t in tests:
             item = t.to_json()
             if t.id in streaks:
-                item["passingStreak"] = streaks[t.id]
+                item["passingStreak"] = streaks[t.id]._asdict()
             item["target"] = target_of_test(t.id)
             item["targetLabel"] = target_label(item["target"], names)
             charter = catalog.get(charter_of.get(t.around_of or t.fingerprint or "", ""))
@@ -345,6 +346,7 @@ class WebApp:
             {
                 "target": t,
                 "targetLabel": target_label(t, names),
+                "daysToRetire": DAYS_TO_RETIRE,
                 "passesToRetire": PASSES_TO_RETIRE,
                 **(manifests[t].to_json() if t in manifests else {"version": None, "versions": []}),
             }
