@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
-from exploratest.config import CATEGORIES
+from exploratest.config import CATEGORIES, ConfigError, load_profile
 from exploratest.oracles import run_axe
 from exploratest.web.server import RunningApp, start_web_app
 
@@ -89,6 +89,40 @@ def test_lists_targets_and_flags_missing_secrets_without_revealing_any(app: Runn
     _, _, targets = request(app, "/api/targets")
     assert {"demo-shop", "shopify-store"} <= {t["id"] for t in targets}
     assert next(t for t in targets if t["id"] == "shopify-store")["needsSecret"] == "SHOPIFY_STOREFRONT_PASSWORD"
+
+
+def test_a_target_whose_settings_do_not_load_stays_in_every_list(
+    app: RunningApp, browser: Browser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from exploratest.web import server
+
+    def load(target: str, *args: Any, **kwargs: Any) -> Any:
+        if target == "parabank":
+            raise ConfigError("local_reset: Extra inputs are not permitted")
+        return load_profile(target, *args, **kwargs)
+
+    spec = {"name": "Daily bank", "days": [0], "times": ["03:00"], "enabled": False}
+    spec["run"] = {"kind": "explore", "target": "parabank", "mode": "short"}
+    status, _, saved = request(app, "/api/schedules", spec)
+    assert status == 201
+    monkeypatch.setattr(server, "load_profile", load)
+    page = browser.new_page()
+    try:
+        page.goto(f"{app.url}/#/new")
+        bank = page.get_by_role("radio", name="ParaBank demo bank")
+        expect(bank).to_be_visible()
+        expect(bank).to_be_disabled()
+        expect(page.get_by_text("close its window and start it again")).to_be_visible()
+        expect(page.locator("input[name=target]:checked")).to_be_enabled()  # the others can still run
+        expect_accessible(page, "new run with a target that does not load")
+        # editing its schedule must not quietly switch it to another target
+        page.goto(f"{app.url}/#/schedules/{saved['id']}")
+        expect(page.locator("#s-target")).to_have_value("parabank")
+        expect(page.get_by_text("close its window and start it again")).to_be_visible()
+        expect_accessible(page, "edit a schedule whose target does not load")
+    finally:
+        page.close()
+        request(app, f"/api/schedules/{saved['id']}/delete", {})
 
 
 def test_rejects_cross_site_and_non_json_requests_to_start_runs(app: RunningApp) -> None:
