@@ -423,6 +423,13 @@ def _chart(name: str, kind: str, title: str, desc: str, columns: list[str], data
     }
 
 
+def _explorers(runs: list[dict[str, Any]]) -> str:
+    """Who chose the steps of these runs: only an AI that was really used is named."""
+    used = {r.get("decider") for r in runs}
+    names = [name for key, name in (("claude", "Claude API"), ("llm", "OpenAI API"), ("heuristic", "offline rules (no AI)")) if key in used]
+    return " and ".join(names) or "no explorations yet"
+
+
 def _table(caption: str, columns: list[str], rows: list[list[Any]], collapsed: bool = False) -> dict[str, Any]:
     """A table; collapsed tables are shown folded (a <details>) in the HTML reports."""
     return {"type": "table", "caption": caption, "columns": columns, "rows": rows, "collapsed": collapsed}
@@ -988,8 +995,7 @@ def _exploratory(
                     ", ".join(map(_target, targets)) or "—",
                     f"{len(runs)} run(s): depth {', '.join(sorted({r['mode'] for r in runs if r.get('mode')})) or '—'}; "
                     f"decision maker {', '.join(sorted({r['decider'] for r in runs if r.get('decider')})) or '—'}",
-                    f"Python, Playwright, LangGraph, {'Claude' if any(r.get('decider') == 'claude' for r in runs) else 'OpenAI'} API "
-                    "(offline: seeded heuristics), pytest, SQLite, Allure",
+                    f"Python, Playwright, LangGraph, {_explorers(runs)}, pytest, SQLite, Allure",
                     "Chromium (Playwright), desktop viewport",
                 ]
             ],

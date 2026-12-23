@@ -23,8 +23,8 @@ with QA reports for every target.
 <!-- EXPLORATEST:BADGES:START -->
 [![CI](https://github.com/jfix1974QA/exploratest/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jfix1974QA/exploratest/actions/workflows/ci.yml)
 [![Regression](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjfix1974QA%2Fexploratest%2Fmain%2Fqa-reports%2Fbadges%2Ftests.json)](qa-reports/README.md)
-[![AI findings](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjfix1974QA%2Fexploratest%2Fmain%2Fqa-reports%2Fbadges%2Ffindings.json)](https://github.com/jfix1974QA/exploratest/actions)
-[![AI-generated tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjfix1974QA%2Fexploratest%2Fmain%2Fqa-reports%2Fbadges%2Fgenerated.json)](tests/regression)
+[![Exploration findings](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjfix1974QA%2Fexploratest%2Fmain%2Fqa-reports%2Fbadges%2Ffindings.json)](https://github.com/jfix1974QA/exploratest/actions)
+[![Generated tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjfix1974QA%2Fexploratest%2Fmain%2Fqa-reports%2Fbadges%2Fgenerated.json)](tests/regression)
 <!-- EXPLORATEST:BADGES:END -->
 
 </div>
@@ -38,9 +38,14 @@ with QA reports for every target.
   <a href="docs/user-guide.md">User guide</a>
 </p>
 
-> **About the results:** the agent is measured against a Demo Shop with **5 planted bugs**. An automated benchmark checks that a
-> full run finds all of them, and that the fixed version of the same shop gives **no findings**, so there are no false alarms.
-> The reports in this repository come from that Demo Shop. It is a practice target, so it gets no release verdict.
+> **About the results.** Exploratest explores in one of two modes, and every run says which one it used:
+>
+> - **AI mode:** a model (Claude for ParaBank, OpenAI for the other targets) decides what to test, acts, and judges the outcome. It needs an API key.
+> - **Offline rules:** no key and no AI. A seeded, repeatable explorer goes through the same loop. The builds, the benchmark and the reports in this
+>   repository use this mode, so they are free and give the same result every time.
+>
+> The benchmark checks that a full offline run finds all **5 bugs planted** in the Demo Shop, and reports **nothing** on the fixed version of the same shop.
+
 
 ---
 
@@ -65,8 +70,8 @@ manual, hard to repeat, and its findings rarely become automated tests. Explorat
 
 **What it does**
 
-- **Explores on its own**: 34 testing approaches (boundary values, money tours, saboteur tours, accessibility sweeps and more) in five categories, each run as a session with a mission and a step and time budget.
-- **Judges with evidence**: script errors, server errors, broken links, WCAG 2.2 AA problems, and cart and bank arithmetic are checked after every step. Each bug has steps, a screenshot, a trace and network logs.
+- **Explores on its own**: it reads each page, decides what to try next and follows up anything unusual. It has 34 testing approaches (boundary values, money tours, saboteur tours, accessibility sweeps and more) in five categories, each run as a session with a mission and a step and time budget.
+- **Judges with evidence**: automatic checks come first. Script errors, server errors, broken links, WCAG 2.2 AA problems, and cart and bank arithmetic are checked after every step. For ParaBank that includes 10 money rules, such as "a transfer is recorded once". Each bug has steps, a screenshot, a trace and network logs.
 - **Turns every bug into a test**: a pytest + Playwright test replays the steps and fails while the bug is there, with more tests around it. The pack is versioned for each target, and a defect is retired after a week of passing runs.
 - **Reports like a QA team**: exploratory and regression execution reports, test scripts and scenarios, and a defect and QA summary, for each target.
 - **Runs from an accessible web app**: start or schedule runs, follow them live and review the evidence.
@@ -85,6 +90,8 @@ manual, hard to repeat, and its findings rarely become automated tests. Explorat
 
 **Known limitations**
 
+- **The AI has a short track record.** It has been proven on one real session so far, on ParaBank ([example](#a-real-ai-session)). The Demo Shop and Shopify results come from the offline rules, and the OpenAI mode has been tested only with a stand-in for the API.
+- **The AI does not plan the whole run.** Approaches are picked by priority or by you, and the AI decides everything inside each session. It does not remember earlier runs.
 - **One desktop browser.** Sessions run in Chromium with one customer. Approaches that need a second customer, a phone-sized screen or a forced session expiry explore as far as one browser allows ([details](docs/test-strategy.md#exploratory-testing-approaches)).
 - **Unfinished sessions prove nothing.** A session that gets stuck or meets a CAPTCHA is reported as *Incomplete*, never as passed. CAPTCHAs are never bypassed.
 - **Bugs are not filed as issues automatically yet.** That and other plans are on the [roadmap](docs/roadmap.md).
@@ -94,8 +101,8 @@ manual, hard to repeat, and its findings rarely become automated tests. Explorat
 | Area | Tools |
 |---|---|
 | Language | Python 3.12+, uv, pydantic, mypy (types), ruff (lint) |
-| Browser automation | Playwright: how the AI reads and interacts with the website |
-| AI | Reasoning and decisions by the OpenAI API, or by the Claude API for ParaBank, with seeded offline rules when there is no key |
+| Browser automation | Playwright: how the agent reads and uses the website |
+| AI | Claude API for ParaBank, OpenAI API for the other targets, and seeded offline rules when there is no key |
 | Agent workflow | LangGraph |
 | Test execution | pytest |
 | Test history | SQLite |
@@ -125,7 +132,7 @@ flowchart LR
     QA[QA reports<br/>Allure]
   end
 
-  AI[[OpenAI API, Claude for ParaBank,<br/>or offline rules]]
+  AI[[Claude for ParaBank,<br/>OpenAI for other targets,<br/>or offline rules]]
   CAT & PROF --> A
   A & G & V -.-> AI
   E <--> PW[Playwright<br/>Chromium] <--> SITE[(Shopify · ParaBank · Demo Shop)]
@@ -147,66 +154,57 @@ More detail: [docs/architecture.md](docs/architecture.md).
 
 ## AI in this framework
 
+### What makes it agentic
+
+An agent is given a goal and works out the steps itself, using tools and reacting to what happens. This is how Exploratest measures up:
+
+| Ability | In AI mode | With the offline rules |
+|---|---|---|
+| Works towards a goal, not a script | ✅ A charter: what to explore, how, and what to discover | ✅ The same charters |
+| Observes its surroundings | ✅ The page, the application state, network and console activity | ✅ |
+| Chooses its own next action | ✅ The model decides | ⚠️ Rules decide, from boundary values and input sets |
+| Forms and tests hypotheses | ✅ Claude (ParaBank) | ❌ |
+| Uses tools | ✅ A real browser, through a small set of allowed actions | ✅ |
+| Judges the outcome and adapts | ✅ The model compares actual with expected, and unusual behaviour becomes a lead | ⚠️ Automatic checks and leads only |
+| Recovers and decides when to stop | ✅ | ✅ |
+| Plans which approaches to run | ❌ By priority, or your choice | ❌ |
+| Learns from earlier runs | ❌ Planned | ❌ |
+
+### Where the AI is used
+
 | Where | What the AI does | Without an API key |
 |---|---|---|
 | **Analyse** | Reads the page and names the most valuable thing to test next | Rules: untested inputs, then unvisited pages, then state changes |
 | **Generate** | Chooses the action and states what a correct application would do | A seeded, repeatable decider using boundary values and input sets |
-| **Evaluate** | Compares actual with expected behaviour and the target's business rules | The automatic checks alone |
+| **Evaluate** | Compares actual with expected behaviour and the target's business rules | The automatic checks, and simple facts such as whether a link led where it said |
 
-**Claude for ParaBank.** The ParaBank target reasons with Claude instead. Before each action Claude states a *hypothesis* (a problem that
+**Claude for ParaBank.** Before each action Claude states a *hypothesis* (a problem that
 may exist, such as "a negative transfer may be accepted") and the test of the [ParaBank test pack](docs/parabank-exploratory-test-pack.md)
 it serves. Afterwards it says whether the problem was seen, and whether the pack's expected result was met. The report lists every
 hypothesis. Its findings are AI judgements: a person confirms them, and they never become regression tests by themselves.
 
-### Example
+### A real AI session
 
-<!-- The block between the markers is replaced by CI with a real example when a run provides one. -->
+<!-- The block between the markers can be replaced by CI with an example from a build. -->
 
 <!-- EXPLORATEST:AI-EXAMPLE:START -->
-**🧭 Charter** *(illustrative example)*
-> Explore **cart discounts** with **boundary quantities and stacked codes** to discover **incorrect totals**.
-> Persona: `bargain-hunter` · Budget: 40 steps / 10 min · Oracles: `cart-math`, `console`, `network`
+Claude exploring ParaBank on 22 December 2026: the *Money transfer boundaries* approach, 15 steps, 30 requests to the model. It was given
+the goal, the business rules and the test pack, and chose every step itself.
 
-**🔍 Agent reasoning (abridged)**
-```text
-[analyse]  Cart: 1 × "Canvas Tote" £20.00, discount field untested. SAVE10 is a fixed £10 discount:
-           does it survive the cart dropping below the minimum spend?
-[generate] fill "Discount code" = "SAVE10", click "Apply"      expected: subtotal £10.00
-[evaluate] as expected
-[generate] fill "Quantity" = "0"                                expected: cart empties, discount removed
-[evaluate] unexpected: cart empty, but the banner still says "SAVE10 applied −£10.00"
-[generate] go to /products/canvas-tote, click "Add to cart"     expected: subtotal £20.00 (below min spend)
-[evaluate] cart-math check: expected £20.00, actual £10.00 → ❌ INVARIANT VIOLATION
-[record]   finding fp-3c91a2, screenshot, trace, 6 reproduction steps
-```
+| Hypothesis Claude stated | What it did | What happened | Its verdict |
+|---|---|---|---|
+| A negative amount may be accepted as a transfer | Entered `-1` and sent it | "Transfer Complete! -$1.00 has been transferred" | Confirmed |
+| A zero amount may be accepted as a transfer | Entered `0` and sent it | "Transfer Complete! $0.00 has been transferred" | Confirmed |
+| An amount far above the balance may be accepted | Entered `999999999` and sent it | "Transfer Complete!", with no message about funds | Confirmed |
+| Letters may cause a server error, not a clear message | Entered `ten` and sent it | "An internal error has occurred" | Confirmed |
+| A thousands separator may be misread | Entered `1,000` and sent it | Nothing on the page; a 400 error behind it | Confirmed |
+| The balance may be wrong after the accepted transfers | Opened Accounts Overview to check | The balance was still $100.00 | Ruled out |
 
-**🐞 Finding**: `sev-high` · oracle `cart-math` (deterministic) · fingerprint `fp-3c91a2`
-> Discount below its minimum spend stays applied after the cart is emptied and refilled.
+The last row is the agent at work: it used its own earlier results to decide what to check next.
 
-**🧪 Generated regression test**
-```python
-BUG = Bug(
-    fingerprint="fp-3c91a2",
-    title="Discount below its minimum spend stays applied after the cart is emptied and refilled",
-    target="shopify-store",
-    oracle="cart-math",
-    rule="discount-min-spend",
-    severity="sev-high",
-    start="/products/canvas-tote",
-)
-
-
-@pytest.mark.bug(fingerprint="fp-3c91a2", severity="sev-high", oracle="cart-math", target="shopify-store")
-def test_fp_3c91a2() -> None:
-    with bug_replay(BUG) as page:
-        page.get_by_role("main").get_by_role("button", name="Add to cart", exact=True).click()
-        page.goto("/cart")
-        page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("SAVE10")
-        page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
-        page.get_by_role("main").get_by_role("spinbutton", name="Quantity", exact=True).fill("0")
-        page.goto("/products/canvas-tote")
-        page.get_by_role("main").get_by_role("button", name="Add to cart", exact=True).click()
-```
+**What a tester would add.** The customer had one account, so each transfer went from that account to itself. The missing validation is
+real, but the *critical* severity Claude gave the $999,999,999 transfer needs a second account to justify it. That is why AI findings are
+marked *needs review*. The agent has since been told to move money between two different accounts, and the money rules check every balance.
 <!-- EXPLORATEST:AI-EXAMPLE:END -->
 
 ### Guardrails
@@ -227,7 +225,7 @@ def test_fp_3c91a2() -> None:
 flowchart LR
   T{{push · 02:00 and 14:00 UTC<br/>pull request · manual}} --> B[Lint, types<br/>and tests]
   B --> R[Regression pack<br/>blocks the build]
-  R --> E[Explore<br/>does not block]
+  R --> E[Explore: AI or offline rules<br/>does not block]
   E --> H[New regression tests<br/>to review]
   R & E --> P[Allure and QA reports]
   P --> U[Update README<br/>and build history]
@@ -236,29 +234,29 @@ flowchart LR
 | Stage | What happens |
 |---|---|
 | Triggers | Push to `main`, pull requests, 02:00 UTC (regression and a full exploration), 14:00 UTC (regression only), and manual runs with a choice of target and depth |
-| Test | ruff, mypy, unit and integration tests, including the Demo Shop benchmark |
-| Regression | Every test in the pack. A failure fails the build |
-| Explore | The agent explores the target. New bugs do not fail the build |
+| Test | ruff, mypy, and over 200 unit and integration tests, including the Demo Shop benchmark and planted-bug tests of the money rules |
+| Regression | Every test in the pack. A failure fails the build. No tests are committed to the pack yet, because a person reviews generated tests first |
+| Explore | Explores the target: with AI when an API key is saved as a repository secret, and with the offline rules when not (as now). New bugs do not fail the build |
 | Harvest | New bugs become regression tests, kept with the build as the `new-regression-tests` download for a person to review |
 | Publish | QA reports are committed to `main`, and the Allure report is kept with the build; the badges and [Build results](#build-results) update themselves |
 
-**Secrets:** `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` (ParaBank only), `SHOPIFY_STOREFRONT_PASSWORD`, `PARABANK_USERNAME` and `PARABANK_PASSWORD` (repository secrets).
+**Optional secrets:** `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` (ParaBank only), `SHOPIFY_STOREFRONT_PASSWORD`, `PARABANK_USERNAME` and `PARABANK_PASSWORD` (repository secrets).
 Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ---
 
 ## Build results
 
-Updated automatically by CI after every build of `main`.
+Updated automatically by CI after every build of `main`. *Explored by* says whether an AI or the offline rules chose the steps.
 
 <!-- EXPLORATEST:BUILDS:START -->
-| Build | Date (UTC) | Commit | Result | Tests passed | Pass rate | AI findings | Tests generated | Allure report |
-|---|---|---|---|---|---|---|---|---|
-| [#46](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924) | 2026-12-23 04:16 | `6fcfffc` | ✅ Passed | 0/0 | n/a | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924#artifacts) |
-| [#45](https://github.com/jfix1974QA/exploratest/actions/runs/51158881152) | 2026-12-22 20:25 | `43790bf` | ✅ Passed | 0/0 | n/a | n/a | n/a | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51158881152#artifacts) |
-| [#44](https://github.com/jfix1974QA/exploratest/actions/runs/51082486472) | 2026-12-22 14:38 | `09e03a1` | ✅ Passed | 0/0 | n/a | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51082486472#artifacts) |
-| [#43](https://github.com/jfix1974QA/exploratest/actions/runs/51065315646) | 2026-12-22 13:16 | `a142da5` | ✅ Passed | 0/0 | n/a | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51065315646#artifacts) |
-| [#42](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557) | 2026-12-22 12:29 | `f942e48` | ✅ Passed | 0/0 | n/a | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557#artifacts) |
+| Build | Date (UTC) | Commit | Result | Own tests | Regression pack | Explored by | Findings | Tests generated | Allure report |
+|---|---|---|---|---|---|---|---|---|---|
+| [#46](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924) | 2026-12-23 04:16 | `6fcfffc` | ✅ Passed | 204/204 | Pack empty | Offline rules | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924#artifacts) |
+| [#45](https://github.com/jfix1974QA/exploratest/actions/runs/51158881152) | 2026-12-22 20:25 | `43790bf` | ✅ Passed | n/a | Pack empty | n/a | n/a | n/a | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51158881152#artifacts) |
+| [#44](https://github.com/jfix1974QA/exploratest/actions/runs/51082486472) | 2026-12-22 14:38 | `09e03a1` | ✅ Passed | n/a | Pack empty | Offline rules | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51082486472#artifacts) |
+| [#43](https://github.com/jfix1974QA/exploratest/actions/runs/51065315646) | 2026-12-22 13:16 | `a142da5` | ✅ Passed | n/a | Pack empty | Offline rules | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51065315646#artifacts) |
+| [#42](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557) | 2026-12-22 12:29 | `f942e48` | ✅ Passed | n/a | Pack empty | Offline rules | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557#artifacts) |
 
 <sub>Showing the last 5 of 5 recorded builds. Full history: [`qa/build-history.json`](qa/build-history.json).</sub>
 <!-- EXPLORATEST:BUILDS:END -->
@@ -288,12 +286,14 @@ Full document: **[docs/test-strategy.md](docs/test-strategy.md)**.
 ## Metrics
 
 <!-- EXPLORATEST:STATS:START -->
-| Build | Result | Regression tests | Pass rate | Flaky | AI charters | AI findings | Tests generated | Duration | Allure report |
-|---|---|---|---|---|---|---|---|---|---|
-| [#46](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924) | ✅ Passed | 0/0 | n/a | 0 | 4 | 3 | 3 | 0s | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924#artifacts) |
+| Latest build | Result | Exploratest's own tests | Regression pack | Explored by | Sessions | Findings | Regression tests generated |
+|---|---|---|---|---|---|---|---|
+| [#46](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924) | ✅ Passed | 204/204 | Pack empty | Offline rules | 4 | 3 | 3 |
 <!-- EXPLORATEST:STATS:END -->
 
 **Reports** (for each target; start at the [index](qa-reports/README.md))
+
+These come from offline-rule runs of the Demo Shop, a practice target, so they give no release verdict.
 
 | Report | Demo Shop |
 |---|---|
@@ -311,7 +311,7 @@ git clone https://github.com/jfix1974QA/exploratest.git
 cd exploratest
 uv sync
 uv run playwright install chromium
-cp .env.example .env     # optional: add your keys and sign-ins
+cp .env.example .env     # optional: add an API key for AI mode, and sign-ins
 ```
 
 | Command | What it does |
@@ -348,10 +348,13 @@ qa/
 qa-reports/                  generated QA reports, charts, test scripts and evidence for each target
 scripts/                     README updater, sample reports, desktop shortcut
 src/exploratest/
+  run.py                     plans a run and chooses AI or offline rules
   session.py                 the testing loop (LangGraph)
   browser_agent.py           reading pages, actions, sign-in, allowed sites
-  analysis.py · deciders.py  the AI stages and their offline rules
-  oracles.py                 the automatic checks
+  analysis.py · deciders.py  the OpenAI stages and the offline rules
+  claude_engine.py           the Claude stages: hypotheses, actions, verdicts
+  investigation.py           risks, unusual behaviour and leads to follow
+  oracles.py · ledger.py     the automatic checks, and the bank's money rules
   harvest.py · pack.py       bugs to regression tests, and the versioned pack
   reports.py · report_site.py · charts.py   QA reports
   web/                       web app server and desktop launcher

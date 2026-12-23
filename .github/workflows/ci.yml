@@ -1,6 +1,7 @@
 name: CI
 
-# Regression pack gates every change. AI exploration runs after it and never blocks.
+# Regression pack gates every change. Exploration runs after it and never blocks: an AI model explores when its key is a
+# repository secret, and the offline rules when it is not.
 # On main / nightly / manual runs, the QA reports, README live sections and qa/build-history.json are
 # updated on main. Nothing here creates a branch: the Allure report and new regression tests are kept with the build.
 
@@ -89,7 +90,7 @@ jobs:
           retention-days: 14
 
   explore:
-    name: AI exploration (non-blocking)
+    name: Exploration (non-blocking)
     needs: regression
     if: ${{ !cancelled() && github.event.schedule != '0 14 * * *' }}
     runs-on: ubuntu-latest
@@ -98,7 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # planner uses the git diff for risk ranking
+          fetch-depth: 0 # for risk ranking from the git diff, which is planned
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -188,6 +189,11 @@ jobs:
         with:
           name: regression-results
           path: results
+      - uses: actions/download-artifact@v4
+        continue-on-error: true # the checks may have stopped before the tests
+        with:
+          name: test-results
+          path: test-results
       - uses: actions/download-artifact@v4
         continue-on-error: true # exploration may have produced nothing
         with:

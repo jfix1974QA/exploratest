@@ -26,7 +26,7 @@ Scope, approaches, entry and exit criteria, oracles, defect management, the regr
 
 ### Exploratory testing approaches
 
-Exploratest has 20 exploratory testing approaches. Each is a charter in [`catalog/charters.yaml`](../catalog/charters.yaml), numbered by its place in that file. An approach runs on a target only if the target's profile includes its area, and every session also gets the AI evaluator's expected-versus-actual judgement.
+Exploratest has 34 exploratory testing approaches. Each is a charter in [`catalog/charters.yaml`](../catalog/charters.yaml), numbered by its place in that file. An approach runs on a target only if the target's profile includes its area, and with an API key every step also gets the AI evaluator's expected-versus-actual judgement.
 
 | # | Approach | What it explores | Runs on | Checked today |
 |---|---|---|---|---|
@@ -258,7 +258,7 @@ Defects found (by severity and oracle) · false-positive rate · regression test
 |---|---|---|
 | Lint and types | `uv run ruff check` and `uv run mypy` | Style, common bugs and security lint; static types across the package |
 | Unit | `uv run pytest tests/unit` | Config validation, planner, every oracle against real browser scenarios, deciders, the analyse and evaluate stages (including OpenAI fallbacks with a fake client), Allure results per loop stage, schedule validation, next-run times and the scheduler queue, report figures (pass rates, coverage, defect status), the Markdown reports and well-formed SVG charts, host guard, CAPTCHA detection, demo shop behaviour |
-| Integration: agent benchmark | `uv run pytest tests/integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, its 6 generated tests fail with the bugs on and pass with them fixed, and the fixed shop gives **no** findings (no false positives) |
+| Integration: agent benchmark (offline rules) | `uv run pytest tests/integration` | A full seeded run finds **all 5 planted bugs** in the Demo Shop, its 6 generated tests fail with the bugs on and pass with them fixed, and the fixed shop gives **no** findings (no false positives) |
 | Integration: testing loop | `uv run pytest tests/integration` | With a scripted OpenAI client, the AI runs every stage of the loop: it names opportunities and states expected behaviour, and its evaluation records an AI-judged finding for review that does **not** become a regression test. A session stops when its time budget is used |
 | Integration: schedules | `uv run pytest tests/integration` | The API checks schedules (times, days, targets, tests) and blocks cross-site requests; two schedules due at the same minute both run, one after the other, and record their runs; Run now starts a schedule by hand; the Schedules pages pass axe in light and dark mode, show an error summary, and reflow at 320 px |
 | Integration: reports | `uv run pytest tests/integration` | The Reports page shows all four reports with their charts in light and dark mode; each chart's data opens as a table; the pages pass axe and reflow at 320 px |
@@ -270,4 +270,4 @@ Defects found (by severity and oracle) · false-positive rate · regression test
 - Runs **only** against environments you own or are authorised to test, enforced by `allowed_hosts`.
 - **Never** bypasses CAPTCHAs or bot protection, never uses real credentials, card numbers or personal data.
 - Active security scanning and load testing are **disabled** for third-party platforms such as Shopify.
-- Every LLM call is traced. Every AI-judged finding needs human confirmation.
+- What the AI decided at each step (hypothesis, action, expected and actual) is kept in the session log; the raw model replies are not. Every AI-judged finding needs human confirmation.

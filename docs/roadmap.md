@@ -18,7 +18,9 @@ What works today and what is planned.
 - [ ] **v0.6:** Shopify target: full charter set
 - [ ] **v0.7:** API, accessibility, performance and chaos agents, personas
 - [ ] **Approach capabilities:** a second browser tab and a second customer, network chaos, forced session expiry, mobile viewports, and checks for variant consistency, page-versus-basket consistency, tax and shipping, consent and duplicate orders
-- [ ] **v0.8:** LLM judge, coverage dashboard
+- [x] **v0.8 (part):** AI judge of expected against actual behaviour, and hypotheses (Claude, ParaBank)
+- [ ] **v0.8:** coverage dashboard
+- [ ] **More agentic:** the AI plans which approaches to run, learns from earlier runs, and is measured against the planted bugs like the offline rules are
 - [ ] **Later:** mobile (Appium or Maestro), visual AI diffing
 
 ## ✨ The full vision, including planned features

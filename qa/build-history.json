@@ -14,11 +14,16 @@
       "passRate": null,
       "durationSec": 0
     },
+    "suite": {
+      "passed": 204,
+      "total": 204
+    },
     "exploration": {
       "charters": 4,
       "findings": 3,
       "confirmed": 3,
-      "testsGenerated": 3
+      "testsGenerated": 3,
+      "decider": "heuristic"
     },
     "reportUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51243269924#artifacts",
     "runUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51243269924"
@@ -66,7 +71,8 @@
       "charters": 4,
       "findings": 3,
       "confirmed": 3,
-      "testsGenerated": 3
+      "testsGenerated": 3,
+      "decider": "heuristic"
     },
     "reportUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51082486472#artifacts",
     "runUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51082486472"
@@ -90,7 +96,8 @@
       "charters": 4,
       "findings": 3,
       "confirmed": 3,
-      "testsGenerated": 3
+      "testsGenerated": 3,
+      "decider": "heuristic"
     },
     "reportUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51065315646#artifacts",
     "runUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51065315646"
@@ -114,7 +121,8 @@
       "charters": 4,
       "findings": 3,
       "confirmed": 3,
-      "testsGenerated": 3
+      "testsGenerated": 3,
+      "decider": "heuristic"
     },
     "reportUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51055968557#artifacts",
     "runUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51055968557"

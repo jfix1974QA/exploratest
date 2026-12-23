@@ -2,7 +2,7 @@
 Exploratest README updater.
 
 Runs in CI after every build on main. It:
-  1. reads the regression results (regression.json) and the exploration summary/showcase,
+  1. reads the results of Exploratest's own tests, the regression results (regression.json) and the exploration run,
   2. appends a record to qa/build-history.json (the portfolio feed),
   3. writes shields.io endpoint badges to qa-reports/badges/*.json,
   4. rewrites the marker sections of README.md.
@@ -26,6 +26,8 @@ PATHS = {
     "readme": env.get("README_PATH", "README.md"),
     "regression": env.get("REGRESSION_RESULTS", "results/regression.json"),
     "summary": env.get("EXPLORE_SUMMARY", "exploratest-out/summary.json"),
+    "explore": env.get("EXPLORE_RUN", "exploratest-out/run.json"),
+    "suite": env.get("SUITE_RESULTS", "test-results"),
     "showcase": env.get("EXPLORE_SHOWCASE", "exploratest-out/showcase.json"),
     "history": env.get("BUILD_HISTORY", "qa/build-history.json"),
     "badges": env.get("BADGE_DIR", "qa-reports/badges"),
@@ -58,12 +60,21 @@ def replace_section(doc: str, name: str, body: str) -> str:
     return doc[: i + len(start)] + "\n" + body.strip() + "\n" + doc[j:]
 
 
+def suite_results(folder: str) -> dict[str, int] | None:
+    """Exploratest's own tests in this build, counted from their Allure results (one file for each test)."""
+    statuses = [r.get("status") for r in (read_json(str(f)) for f in sorted(Path(folder).glob("*-result.json"))) if r]
+    if not statuses:
+        return None
+    ran = [s for s in statuses if s != "skipped"]
+    return {"passed": ran.count("passed"), "total": len(ran)}
+
+
+# who chose the steps of an exploration, so that rule-based runs are never presented as AI ones
+EXPLORERS = {"claude": "Claude", "llm": "OpenAI", "heuristic": "Offline rules"}
+
+
 def n(v: Any) -> str:
     return "n/a" if v is None else str(v)
-
-
-def pct(v: Any) -> str:
-    return "n/a" if v is None else f"{v}%"
 
 
 def main() -> None:
@@ -84,6 +95,7 @@ def main() -> None:
     duration = round(sum(t.get("durationMs", 0) for t in reg.get("tests", [])) / 1000)
     summary = read_json(PATHS["summary"]) or {}
     showcase = read_json(PATHS["showcase"])
+    decider = (read_json(PATHS["explore"]) or {}).get("decider")
 
     record = {
         "run": run,
@@ -100,7 +112,8 @@ def main() -> None:
             "passRate": pass_rate,
             "durationSec": duration,
         },
-        "exploration": {k: summary.get(k) for k in ("charters", "findings", "confirmed", "testsGenerated")},
+        "suite": suite_results(PATHS["suite"]),
+        "exploration": {**{k: summary.get(k) for k in ("charters", "findings", "confirmed", "testsGenerated")}, "decider": decider},
         "reportUrl": f"{run_url}#artifacts" if run_url else None,
         "runUrl": run_url,
     }
@@ -116,18 +129,27 @@ def main() -> None:
 
     write_json(
         f"{PATHS['badges']}/tests.json",
-        {"schemaVersion": 1, "label": "regression", "message": f"{passed + flaky}/{executed} passed" if total else "no tests yet",
+        {"schemaVersion": 1, "label": "regression", "message": f"{passed + flaky}/{executed} passed" if total else "pack empty",
          "color": color(failed == 0, flaky > 0) if total else "lightgrey"},
     )  # fmt: skip
     findings = record["exploration"]["findings"]
     write_json(
         f"{PATHS['badges']}/findings.json",
-        {"schemaVersion": 1, "label": "AI findings (last build)", "message": n(findings), "color": "orange" if findings else "blue"},
+        {
+            "schemaVersion": 1,
+            "label": "exploration findings (last build)",
+            "message": n(findings),
+            "color": "orange" if findings else "blue",
+        },
     )
-    generated = sum(b["exploration"].get("testsGenerated") or 0 for b in history)
     write_json(
         f"{PATHS['badges']}/generated.json",
-        {"schemaVersion": 1, "label": "AI-generated tests (total)", "message": str(generated), "color": "8A2BE2"},
+        {
+            "schemaVersion": 1,
+            "label": "generated tests (last build)",
+            "message": n(record["exploration"]["testsGenerated"]),
+            "color": "8A2BE2",
+        },
     )
 
     # README sections
@@ -143,26 +165,38 @@ def main() -> None:
         [
             f"[![CI]({server}/{repo}/actions/workflows/ci.yml/badge.svg?branch=main)]({server}/{repo}/actions/workflows/ci.yml)",
             f"[![Regression]({endpoint('tests.json')})](qa-reports/README.md)",
-            f"[![AI findings]({endpoint('findings.json')})]({server}/{repo}/actions)",
-            f"[![AI-generated tests]({endpoint('generated.json')})](tests/regression)",
+            f"[![Exploration findings]({endpoint('findings.json')})]({server}/{repo}/actions)",
+            f"[![Generated tests]({endpoint('generated.json')})](tests/regression)",
         ]
     )
-    e, t = record["exploration"], record["tests"]
+
+    def own(b: dict) -> str:
+        s = b.get("suite")
+        return f"{s['passed']}/{s['total']}" if s else "n/a"
+
+    def pack(b: dict) -> str:
+        t = b["tests"]
+        return f"{t['passed'] + t['flaky']}/{t['total'] - t['skipped']}" if t["total"] else "Pack empty"
+
+    def explorer(b: dict) -> str:
+        d = b["exploration"].get("decider")
+        return EXPLORERS.get(d, d) if d else "n/a"
+
+    e = record["exploration"]
     stats = f"""
-| Build | Result | Regression tests | Pass rate | Flaky | AI charters | AI findings | Tests generated | Duration | Allure report |
-|---|---|---|---|---|---|---|---|---|---|
-| [#{run}]({run_url or "#"}) | {icon(record)} | {t["passed"] + t["flaky"]}/{executed} | {pct(t["passRate"])} | {t["flaky"]} | {n(e["charters"])} | {n(e["findings"])} | {n(e["testsGenerated"])} | {t["durationSec"]}s | [View]({record["reportUrl"] or "#"}) |
+| Latest build | Result | Exploratest's own tests | Regression pack | Explored by | Sessions | Findings | Regression tests generated |
+|---|---|---|---|---|---|---|---|
+| [#{run}]({run_url or "#"}) | {icon(record)} | {own(record)} | {pack(record)} | {explorer(record)} | {n(e["charters"])} | {n(e["findings"])} | {n(e["testsGenerated"])} |
 """
     rows = [
-        f"| [#{b['run']}]({b.get('runUrl') or '#'}) | {b['date'][:16].replace('T', ' ')} | `{b['commit']}` | {icon(b)} | "
-        f"{b['tests']['passed'] + b['tests']['flaky']}/{b['tests']['total'] - b['tests']['skipped']} | {pct(b['tests']['passRate'])} | "
-        f"{n(b['exploration'].get('findings'))} | {n(b['exploration'].get('testsGenerated'))} | [View]({b.get('reportUrl') or '#'}) |"
+        f"| [#{b['run']}]({b.get('runUrl') or '#'}) | {b['date'][:16].replace('T', ' ')} | `{b['commit']}` | {icon(b)} | {own(b)} | {pack(b)} | "
+        f"{explorer(b)} | {n(b['exploration'].get('findings'))} | {n(b['exploration'].get('testsGenerated'))} | [View]({b.get('reportUrl') or '#'}) |"
         for b in history[:TABLE_ROWS]
     ]
     builds = "\n".join(
         [
-            "| Build | Date (UTC) | Commit | Result | Tests passed | Pass rate | AI findings | Tests generated | Allure report |",
-            "|---|---|---|---|---|---|---|---|---|",
+            "| Build | Date (UTC) | Commit | Result | Own tests | Regression pack | Explored by | Findings | Tests generated | Allure report |",
+            "|---|---|---|---|---|---|---|---|---|---|",
             *rows,
             "",
             f"<sub>Showing the last {min(TABLE_ROWS, len(history))} of {len(history)} recorded builds. "
