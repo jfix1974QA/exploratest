@@ -553,12 +553,18 @@ def test_reports_show_the_runs_with_charts_and_their_data(app: RunningApp, brows
     demo, store = page.locator(".for-demo-shop"), page.locator(".for-shopify-store")
     expect(page.get_by_role("radio", name=re.compile("^Demo Shop"))).to_be_checked()
     expect(demo).to_be_visible()
-    # the four reports are green buttons between the target's title and its figures
+    look = "(e) => { const s = getComputedStyle(e); return [s.fontSize, s.color, s.fontWeight] }"
+    assert page.locator(".sub").evaluate(look) == page.locator("fieldset .choice label").first.evaluate(look), (
+        "the intro matches the Target text"
+    )
+    blue, white = ("rgb(29, 78, 216)", "rgb(255, 255, 255)") if scheme == "light" else ("rgb(138, 180, 248)", "rgb(26, 26, 25)")
+    expect(page.get_by_role("group", name="Target")).to_have_css("background-color", white)
+    # the four reports are blue buttons between the target's title and its figures
     order = demo.evaluate("(card) => [...card.children].map((e) => e.className || e.tagName)")
     assert order == ["H2", "links", "kpis"]
     buttons = demo.locator(".links a")
     expect(buttons).to_have_count(4)
-    expect(buttons.first).to_have_css("background-color", "rgb(21, 128, 61)")
+    expect(buttons.first).to_have_css("background-color", blue)
     expect(store).to_be_hidden()
     page.get_by_role("radio", name=re.compile("^Shopify QA store")).check()
     expect(demo).to_be_hidden()
@@ -653,25 +659,30 @@ def test_new_run_lists_the_banks_test_pack_in_the_testing_categories(app: Runnin
     page.get_by_role("radio", name=re.compile("^Demo Shop")).check()
     expect(page.locator("#charter-cart-quantity-boundaries")).to_be_visible()  # the shop keeps its list of approaches
     page.get_by_role("radio", name=re.compile("^ParaBank demo bank")).check()
-    expect(page.get_by_role("group", name="Exploratory tests (150)")).to_be_visible()
+    expect(page.get_by_role("group", name="Exploratory tests")).to_be_visible()
     tints = page.locator("fieldset.category").evaluate_all("(all) => all.map((e) => getComputedStyle(e).backgroundColor)")
     assert len(tints) == 5 and set(tints) == {"rgb(237, 245, 255)" if scheme == "light" else "rgb(23, 34, 51)"}
 
-    # every test is in its category once, with a tick box when the agent can run it
+    white = "rgb(255, 255, 255)" if scheme == "light" else "rgb(28, 31, 38)"
+    outer = page.locator("form > fieldset").evaluate_all("(all) => all.map((e) => getComputedStyle(e).backgroundColor)")
+    assert outer == [white] * 3, "target, depth and the tests are white boxes"
+    # laid out like the shops' approaches: numbered tick boxes in each category, for the tests the agent can run
     for name in CATEGORIES.values():
         own = [t for t in tests if t["type"] == name.split()[0]]
-        group = page.get_by_role("group", name=f"{name} ({len(own)} tests)", exact=True)
-        expect(group.locator(".choice")).to_have_count(len(own))
+        group = page.get_by_role("group", name=name, exact=True)
         expect(group.get_by_role("checkbox")).to_have_count(sum(bool(t["charters"]) for t in own))
-    boundary = page.get_by_role("group", name=re.compile("^Boundary and negative testing"))
-    transfers = boundary.get_by_role("group", name=re.compile(r"^5\. Funds Transfer"))
-    expect(transfers.get_by_text("TRF-07. Attempt negative-value transfer")).to_be_visible()
+        expect(group.locator("fieldset")).to_have_count(0)
+        expect(group.locator("tbody tr")).to_have_count(len(own))  # every test, those done by hand too
+    titles = page.locator("fieldset.category .choice .title").all_text_contents()
+    assert [int(x.split(".")[0]) for x in titles] == list(range(1, len(titles) + 1))
+    boundary = page.get_by_role("group", name="Boundary and negative testing")
+    expect(boundary.get_by_role("checkbox", name=re.compile(r"^\d+\. Attempt negative-value transfer"))).to_be_visible()
     expect(page.get_by_text(re.compile("^Claude is off" if not ai["ready"] else r"^Claude \(claude-opus-5-6\)"))).to_be_visible()
     if scheme == "light":
         page.screenshot(path=SCREENSHOTS / "web-parabank-tests.png")
     expect_accessible(page, "new run (ParaBank)")
-    transfers.get_by_text("Steps and expected results").click()
-    expect(transfers.get_by_role("row", name=re.compile("^TRF-07"))).to_contain_text("Enter -1 and submit.")
+    boundary.get_by_text(re.compile(r"^Steps, and \d+ tests to do by hand$")).click()
+    expect(boundary.get_by_role("row", name=re.compile("^TRF-07"))).to_contain_text("Enter -1 and submit.")
     page.get_by_text("Objectives, risk areas and charters").click()
     expect(page.get_by_text("Charter: Concurrent financial transactions (High priority)")).to_be_visible()
     page.get_by_text("Execution template, defect classification and exit criteria").click()
@@ -688,7 +699,7 @@ def test_new_run_lists_the_banks_test_pack_in_the_testing_categories(app: Runnin
     button.click()
     expect(page.get_by_role("alert")).to_contain_text("Another run is in progress")
     assert sent[0]["target"] == "parabank" and sorted(sent[0]["charters"]) == ["bank-repeated-payments", "bank-transfer-boundaries"]
-    page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests the agent can run$")).check()
+    page.get_by_role("checkbox", name=re.compile(r"^Select all \d+ tests$")).check()
     expect(count).to_contain_text("They use 14 of the agent's approaches")
 
     page.set_viewport_size({"width": 320, "height": 800})
@@ -758,7 +769,7 @@ def test_a_slow_list_never_replaces_the_chosen_targets_approaches(app: RunningAp
         page.get_by_role("radio", name=re.compile("^ParaBank demo bank")).check()
     else:
         page.get_by_label("Target", exact=True).select_option("parabank")
-    bank = page.get_by_role("checkbox", name=re.compile("Money transfer boundaries")).first
+    bank = page.get_by_role("checkbox", name=re.compile("Money transfer boundaries|Attempt negative-value transfer")).first
     expect(bank).to_be_visible()
     with page.expect_response("**/api/charters?target=demo-shop"):
         held[0].continue_()

@@ -246,13 +246,13 @@ async function newRunView() {
           ? `${n} of ${boxes.length} ticked. ${n === 1 ? 'It runs' : `All ${n} run`}, up to ${budget().steps_per_charter} steps each.`
           : `None ticked: the planner picks up to ${budget().charters} by priority.`;
       };
-      const all = selectAll('charters-all', written ? `Select all ${boxes.length} tests the agent can run` : `Select all ${boxes.length} approaches`, boxes, showCount);
+      const all = selectAll('charters-all', written ? `Select all ${boxes.length} tests` : `Select all ${boxes.length} approaches`, boxes, showCount);
       modeFieldset.onchange = () => all.sync();
       if (written) {
         setChildren(
           chartersFieldset,
-          legend(`Exploratory tests (${written.total})`),
-          h('p', { class: 'hint', id: 'charters-hint' }, `Tick the tests for the agent to run: every approach they use runs, whatever the depth. The ${written.total - boxes.length} tests with no tick box are done by hand. Leave them all unticked to let the planner choose by priority.`),
+          legend('Exploratory tests'),
+          h('p', { class: 'hint', id: 'charters-hint' }, 'Tick the tests to run. Every approach they use runs, whatever the depth. Leave them all unticked to let the planner choose by priority.'),
           all.element,
           written.groups,
           count,
@@ -381,49 +381,37 @@ const grid = (label, caption, columns, rows) =>
   );
 
 /**
- * A target's exploratory test pack as New run's test list: each test in its testing category, under its pack section.
- * Tests the agent can run have a tick box; the others are done by hand. Several tests can share one of the agent's approaches.
+ * A target's exploratory test pack as New run's list, laid out like the approaches: in each testing category, the tests the
+ * agent can run, numbered, with a line on what should happen. The steps, and the tests done by hand, open below them.
  */
 function packTests(pack) {
-  const tests = pack.sections.flatMap((s) => s.tests.map((t) => ({ ...t, section: s })));
-  const runnable = tests.filter((t) => t.charters.length);
+  const tests = pack.sections.flatMap((s) => s.tests);
+  const inCategory = (cat) => tests.filter((t) => t.type === CATEGORY_NAMES[cat].split(' ')[0]);
+  const runnable = CATEGORY_ORDER.flatMap((cat) => inCategory(cat).filter((t) => t.charters.length));
   const boxOf = new Map(runnable.map((t) => [t.id, h('input', { type: 'checkbox', name: 'pack-test', id: `pack-test-${t.id}`, value: t.id })]));
-  const item = (t) => {
-    const title = h('span', { class: 'title' }, `${t.id}. ${t.test}`);
-    const meta = h('span', { class: 'meta' }, [t.priority, `Run by: ${t.runBy}`].join(' · '));
-    const box = boxOf.get(t.id);
-    return box
-      ? h('div', { class: 'choice' }, box, h('label', { for: box.id }, title, meta))
-      : h('div', { class: 'choice by-hand' }, h('div', {}, title, meta));
-  };
   const groups = CATEGORY_ORDER.map((cat) => {
     const name = CATEGORY_NAMES[cat];
-    const members = tests.filter((t) => t.type === name.split(' ')[0]);
+    const members = inCategory(cat);
+    const byHand = members.filter((t) => !t.charters.length).length;
     return h(
       'fieldset',
       { class: 'category' },
-      h('legend', {}, `${name} (${members.length} tests)`),
-      pack.sections.map((s) => {
-        const own = members.filter((t) => t.section === s);
-        if (!own.length) return null;
-        return h(
-          'fieldset',
-          { class: 'pack-section' },
-          h('legend', {}, `${s.number}. ${s.title} (${own.length} test${own.length === 1 ? '' : 's'})`),
-          own.map(item),
-          h(
-            'details',
-            {},
-            h('summary', {}, 'Steps and expected results'),
-            grid(
-              `${s.title}, ${name}: steps and expected results`,
-              `${s.title}: ${name.toLowerCase()}`,
-              ['ID', 'Test case', 'Steps', 'Expected result', 'Priority', 'Run by'],
-              own.map((t) => [t.id, t.test, h('td', { class: 'steps-cell' }, h('ol', {}, t.steps.map((step) => h('li', {}, step)))), h('td', { class: 'steps-cell' }, t.expected), t.priority, t.runBy]),
-            ),
-          ),
-        );
-      }),
+      h('legend', {}, name),
+      runnable
+        .map((t, i) => [t, i + 1])
+        .filter(([t]) => members.includes(t))
+        .map(([t, number]) => h('div', { class: 'choice' }, boxOf.get(t.id), h('label', { for: `pack-test-${t.id}` }, h('span', { class: 'title' }, `${number}. ${t.test}`), t.expected))),
+      h(
+        'details',
+        {},
+        h('summary', {}, `Steps, and ${byHand} test${byHand === 1 ? '' : 's'} to do by hand`),
+        grid(
+          `${name}: steps and expected results`,
+          `${name}: all ${members.length} tests`,
+          ['ID', 'Test case', 'Steps', 'Expected result', 'Priority', 'Run by'],
+          members.map((t) => [t.id, t.test, h('td', { class: 'steps-cell' }, h('ol', {}, t.steps.map((step) => h('li', {}, step)))), h('td', { class: 'steps-cell' }, t.expected), t.priority, t.runBy]),
+        ),
+      ),
     );
   });
   const notes = [
@@ -446,7 +434,7 @@ function packTests(pack) {
     ),
   ];
   const ticked = () => [...new Set(runnable.filter((t) => boxOf.get(t.id).checked).flatMap((t) => t.charters))];
-  return { groups, notes, boxes: [...boxOf.values()], ticked, total: tests.length };
+  return { groups, notes, boxes: [...boxOf.values()], ticked };
 }
 
 // ---------- Regression pack ----------
