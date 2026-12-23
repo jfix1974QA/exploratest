@@ -12,15 +12,17 @@ What works today and what is planned.
 - [x] **QA reports:** exploratory and regression execution, test scripts and scenarios, defect and QA summary, with charts, in the app and on GitHub
 - [x] **v0.2 (part):** every bug found becomes a generated regression test; trace capture
 - [ ] **v0.2:** repro minimiser (shortest steps that still show the bug)
-- [ ] **v0.3:** app mapper and risk-based planner
+- [x] **v0.3 (part):** AI planner
+- [ ] **v0.3:** app mapper, and risk from code changes
 - [ ] **v0.4:** defect filing with dedupe and evidence
 - [x] **v0.5:** CI/CD pipeline, auto-updating README and portfolio feed
 - [ ] **v0.6:** Shopify target: full charter set
 - [ ] **v0.7:** API, accessibility, performance and chaos agents, personas
 - [ ] **Approach capabilities:** a second browser tab and a second customer, network chaos, forced session expiry, mobile viewports, and checks for variant consistency, page-versus-basket consistency, tax and shipping, consent and duplicate orders
-- [x] **v0.8 (part):** AI judge of expected against actual behaviour, and hypotheses (Claude, ParaBank)
+- [x] **v0.8 (part):** AI judge of expected against actual behaviour, and hypotheses (Claude)
 - [ ] **v0.8:** coverage dashboard
-- [ ] **More agentic:** the AI plans which approaches to run, learns from earlier runs, and is measured against the planted bugs like the offline rules are
+- [x] **More agentic:** the AI plans which approaches to run, learns from earlier runs, and has been [measured against the planted bugs](../README.md#claude-against-the-offline-rules) once
+- [ ] **AI measurement:** repeat the comparison, measure what learning from earlier runs adds, run Claude on the fixed shop to count false alarms, and group AI findings that share a cause
 - [ ] **Later:** mobile (Appium or Maestro), visual AI diffing
 
 ## ✨ The full vision, including planned features

@@ -60,7 +60,7 @@ Both kinds of run can be started **by hand at any time**, or **scheduled** to ru
 
 **A schedule** has a name, what to run, the days of the week, and one or more times of day:
 
-- **Exploration:** target, depth, the approaches to run (or let the planner choose), and the decision maker. Leave the seed blank to explore differently on every run, or fix it to repeat the same heuristic run.
+- **Exploration:** target, depth, the approaches to run (or leave them unticked: an AI then plans the run, and the offline rules go by priority), and the decision maker. Leave the seed blank to explore differently on every run, or fix it to repeat the same heuristic run.
 - **Regression:** the **whole pack**, read when the run starts, so tests for newly found bugs are included automatically (quarantined tests are left out), or only the tests you tick.
 - **When:** any days (every day, weekdays, or chosen days) at any number of 24-hour times, for example *weekdays at 06:00, 12:30 and 18:00*.
 

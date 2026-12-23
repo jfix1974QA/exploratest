@@ -309,10 +309,13 @@ class PlannedCharter(Charter):
     max_minutes: float = 10
 
 
-def plan_charters(charters: list[Charter], profile: Profile, mode: Mode, only: list[str] | None = None) -> list[PlannedCharter]:
+def plan_charters(
+    charters: list[Charter], profile: Profile, mode: Mode, only: list[str] | None = None, every: bool = False
+) -> list[PlannedCharter]:
     """
-    v0.1 planner: charters whose area the target supports and whose oracles it enables, highest priority first,
+    The charters that apply: those whose area the target supports and whose oracles it enables, highest priority first,
     up to the mode's budget. Charters picked by name all run; the budget then limits only the steps per charter.
+    every: leave out no charter for the budget, for the AI planner to choose from.
     """
     budget = profile.budgets.for_mode(mode)
     enabled = set(profile.oracles)
@@ -324,7 +327,7 @@ def plan_charters(charters: list[Charter], profile: Profile, mode: Mode, only: l
         if oracles:
             picked.append(c.model_copy(update={"oracles": oracles}))
     picked.sort(key=lambda c: (-c.priority, c.id))
-    if not only:
+    if not only and not every:
         picked = picked[: budget.charters]
     return [
         PlannedCharter(**c.model_dump(by_alias=True), max_steps=budget.steps_per_charter, max_minutes=budget.minutes_per_charter)

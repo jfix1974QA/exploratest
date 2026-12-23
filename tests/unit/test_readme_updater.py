@@ -40,3 +40,17 @@ def test_the_readme_says_who_explored(tmp_path: Path, decider: str | None, shown
     assert f"| 2/3 | Pack empty | {shown} |" in latest and latest.endswith(f"| {found} | {found} |")
     assert build["exploration"]["decider"] == decider and build["suite"] == {"passed": 2, "total": 3}
     assert badge["message"] == found and "AI" not in badge["label"]
+
+
+def test_the_readme_gives_the_measured_comparison() -> None:
+    root = Path(__file__).resolve().parents[2]
+    result = json.loads((root / "qa" / "ai-benchmark.json").read_text(encoding="utf-8"))
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    claude, rules = result["claude"], result["rules"]
+    counts = [len(r["found"]) for r in rules]
+    assert f"| **{len(claude['found'])}** | **{sum(counts) / len(counts):g} on average**, from {min(counts)} to {max(counts)} |" in readme
+    assert f"| ${claude['usd']:.2f} ({claude['requests']} requests) | Free |" in readme
+    for bug, label in (("B1", "total −£10.00)"), ("B2", "above 10"), ("B3", "About page")):
+        row = next(line for line in readme.splitlines() if line.startswith("|") and label in line)
+        assert f"In {sum(1 for r in rules if bug in r['found'])} of {len(rules)} runs" in row
+        assert ("✅" in row) == (bug in claude["found"])

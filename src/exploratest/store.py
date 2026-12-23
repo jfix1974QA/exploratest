@@ -16,6 +16,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .learning import Idea as SettledIdea
+from .learning import Memory, Past, Problem, problem_state, settled_ideas
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
   id TEXT PRIMARY KEY,
@@ -71,6 +74,22 @@ CREATE TABLE IF NOT EXISTS regression_results (
   duration_ms INTEGER NOT NULL,
   error TEXT,
   PRIMARY KEY (run_id, test_id)
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+  charter_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  steps INTEGER NOT NULL,
+  PRIMARY KEY (run_id, charter_id)
+);
+CREATE TABLE IF NOT EXISTS hypotheses (
+  run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+  charter_id TEXT NOT NULL,
+  statement TEXT NOT NULL,
+  result TEXT NOT NULL,
+  actual TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (run_id, charter_id, statement)
 );
 CREATE TABLE IF NOT EXISTS schedules (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -135,6 +154,7 @@ class Store:
                     str(out_dir),
                 ),
             )
+            self._record_sessions(db, run_id, result.sessions)
             tests = {t.fingerprint: t.file for t in result.regression_tests}
             for f in result.findings:
                 db.execute(
@@ -171,6 +191,64 @@ class Store:
                         tests.get(f.fingerprint),
                     ),
                 )
+
+    @staticmethod
+    def _record_sessions(db: sqlite3.Connection, run_id: str, sessions: list[Any]) -> None:
+        for s in sessions:
+            db.execute("INSERT OR REPLACE INTO sessions VALUES (?, ?, ?, ?)", (run_id, s.charter_id, s.status, len(s.steps)))
+            for n, idea in enumerate(settled_ideas(s.steps)):
+                db.execute(
+                    "INSERT OR REPLACE INTO hypotheses VALUES (?, ?, ?, ?, ?, ?)",
+                    (run_id, s.charter_id, idea.statement, idea.result, idea.actual, n),
+                )
+
+    def _remember_older_runs(self, db: sqlite3.Connection, target: str) -> None:
+        """Runs from before sessions were kept in the database are read once from their own folder, when it is still there."""
+        from .run import RunResult
+
+        older = db.execute(
+            "SELECT id, out_dir FROM runs r WHERE kind = 'explore' AND target = ? AND out_dir IS NOT NULL AND charters > 0"
+            " AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.run_id = r.id)",
+            (target,),
+        ).fetchall()
+        for r in older:
+            try:
+                result = RunResult.model_validate_json(Path(r["out_dir"], "run.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if result.id == r["id"]:  # the folder may hold a newer run
+                self._record_sessions(db, r["id"], result.sessions)
+
+    def memory(self, target: str) -> Memory:
+        """What every earlier exploration of a target learnt."""
+        with self._db() as db:
+            self._remember_older_runs(db, target)
+            approaches: dict[str, Past] = {}
+            for s in db.execute(
+                "SELECT s.*, r.started_at FROM sessions s JOIN runs r ON r.id = s.run_id WHERE r.target = ? AND s.steps > 0 ORDER BY r.started_at DESC",
+                (target,),
+            ):
+                past = approaches.setdefault(s["charter_id"], Past(last_run_at=s["started_at"]))
+                past.runs += 1
+                past.unfinished += s["status"] not in ("completed", "stopped-by-agent", "out-of-time")
+            for h in db.execute(
+                "SELECT h.* FROM hypotheses h JOIN runs r ON r.id = h.run_id WHERE r.target = ? ORDER BY r.started_at DESC, h.position",
+                (target,),
+            ):
+                past = approaches.setdefault(h["charter_id"], Past())
+                if h["statement"] not in {i.statement for i in past.ideas}:  # the newest answer counts
+                    past.ideas.append(SettledIdea(h["statement"], h["result"], h["actual"]))
+            problems = {
+                b["fingerprint"]: Problem(
+                    b["title"], b["severity"], problem_state(bool(b["deterministic"]), b["last_regression_outcome"]), b["charter_id"]
+                )
+                for b in db.execute(
+                    "SELECT b.*, f.charter_id, f.deterministic FROM bugs b JOIN findings f ON f.fingerprint = b.fingerprint"
+                    " AND f.run_id = b.last_seen_run WHERE b.target = ? ORDER BY b.last_seen_at DESC, b.fingerprint",
+                    (target,),
+                )
+            }
+        return Memory(approaches, problems)
 
     def record_regression(self, run_id: str, result: Any, started_at: str) -> None:
         """Stores a regression run (a RegressionResult) and each bug's latest regression outcome."""

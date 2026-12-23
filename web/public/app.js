@@ -252,7 +252,7 @@ async function newRunView() {
         setChildren(
           chartersFieldset,
           legend('Exploratory tests'),
-          h('p', { class: 'hint', id: 'charters-hint' }, 'Tick the tests to run. Every approach they use runs, whatever the depth. Leave them all unticked to let the planner choose by priority.'),
+          h('p', { class: 'hint', id: 'charters-hint' }, 'Tick the tests to run. Every approach they use runs, whatever the depth. Leave them all unticked to let the AI plan the run, or to go by priority when no AI is used.'),
           all.element,
           written.groups,
           count,
@@ -263,7 +263,7 @@ async function newRunView() {
       setChildren(
         chartersFieldset,
         legend(),
-        h('p', { class: 'hint', id: 'charters-hint' }, 'Tick the approaches to run. Every ticked approach runs, whatever the depth. Leave them all unticked to let the planner choose by priority.'),
+        h('p', { class: 'hint', id: 'charters-hint' }, 'Tick the approaches to run. Every ticked approach runs, whatever the depth. Leave them all unticked to let the AI plan the run, or to go by priority when no AI is used.'),
         all.element,
         categoryGroups(charters, (c, i) =>
           h(
@@ -896,7 +896,7 @@ async function scheduleFormView(id) {
       setChildren(
         chartersFieldset,
         legend(),
-        h('p', { class: 'hint', id: 's-charters-hint' }, 'Tick the approaches to run, or leave them all unticked to let the planner choose by priority.'),
+        h('p', { class: 'hint', id: 's-charters-hint' }, 'Tick the approaches to run, or leave them all unticked to let the AI plan the run, or to go by priority when no AI is used.'),
         all.element,
         categoryGroups(charters, (c, i) => h('div', { class: 'choice' }, boxes[i], h('label', { for: boxes[i].id }, h('span', { class: 'title' }, `${i + 1}. ${c.title}`)))),
       );
@@ -1369,6 +1369,25 @@ async function runView(id) {
             findings.map((f) => findingDetails(id, f, result?.regressionTests?.find((r) => r.fingerprint === f.fingerprint))),
           ]
         : h('p', {}, 'No problems were found in this run.'),
+    result?.plan?.some((p) => p.by === 'ai')
+      ? [
+          h('h2', {}, 'Plan'),
+          tableWrap(
+            'Plan table',
+            h(
+              'table',
+              { id: 'run-plan' },
+              h('caption', {}, 'The approaches in the order they ran, and why the AI chose each'),
+              h('thead', {}, h('tr', {}, ['Order', 'Approach', 'Chosen by', 'Why'].map((c) => h('th', { scope: 'col' }, c)))),
+              h(
+                'tbody',
+                {},
+                result.plan.map((p, i) => h('tr', {}, h('th', { scope: 'row' }, String(i + 1)), h('td', {}, p.title), h('td', {}, { ai: 'AI', priority: 'Priority', person: 'You' }[p.by]), h('td', {}, p.reason))),
+              ),
+            ),
+          ),
+        ]
+      : null,
     result
       ? [
           h('h2', {}, 'Sessions'),

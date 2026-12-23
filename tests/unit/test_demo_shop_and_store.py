@@ -75,7 +75,7 @@ def test_store_keeps_each_bugs_history(tmp_path: Path) -> None:
         return SimpleNamespace(
             target="demo-shop", mode="short", decider="heuristic", seed=1, started_at=f"2026-01-0{i}", finished_at=f"2026-01-0{i}",
             summary=SimpleNamespace(charters=1, findings=1, tests_generated=1),
-            findings=[finding], regression_tests=[SimpleNamespace(fingerprint="fp-1a2b3c4d", file="found/demo-shop/test_fp_1a2b3c4d.py")],
+            findings=[finding], sessions=[], regression_tests=[SimpleNamespace(fingerprint="fp-1a2b3c4d", file="found/demo-shop/test_fp_1a2b3c4d.py")],
         )  # fmt: skip
 
     store.record_exploration("r1", run(1), tmp_path)

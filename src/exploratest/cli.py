@@ -46,9 +46,9 @@ def parser() -> argparse.ArgumentParser:
     e.add_argument("--charter", action="append", help="Only run this charter (repeatable)")
     e.add_argument(
         "--decider",
-        choices=["auto", "heuristic", "llm"],
+        choices=["auto", "heuristic", "llm", "claude"],
         default="auto",
-        help="auto uses OpenAI when OPENAI_API_KEY is set (default: auto)",
+        help="auto uses OpenAI when OPENAI_API_KEY is set; claude uses Claude on any target and is charged to your account (default: auto)",
     )
     e.add_argument("--seed", type=int, default=1, help="Seed for reproducible heuristic runs (default: 1)")
     e.add_argument("--out", default="exploratest-out", help="Output folder (default: exploratest-out)")

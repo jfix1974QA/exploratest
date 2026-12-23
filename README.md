@@ -11,7 +11,7 @@ with QA reports for every target.
   <a href="https://playwright.dev/python/"><img alt="Playwright" src="https://img.shields.io/badge/Playwright-Python-2EAD33?logo=playwright&logoColor=white"></a>
   <a href="#ai-in-this-framework"><img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-Agent_workflow-1C3C3C?logo=langchain&logoColor=white"></a>
   <a href="#ai-in-this-framework"><img alt="OpenAI API" src="https://img.shields.io/badge/OpenAI-API-412991?logo=openai&logoColor=white"></a>
-  <a href="#ai-in-this-framework"><img alt="Claude API" src="https://img.shields.io/badge/Claude-ParaBank_target-D97757?logo=claude&logoColor=white"></a>
+  <a href="#ai-in-this-framework"><img alt="Claude API" src="https://img.shields.io/badge/Claude-API-D97757?logo=claude&logoColor=white"></a>
   <a href="#test-strategy"><img alt="pytest" src="https://img.shields.io/badge/pytest-Regression_pack-0A9EDC?logo=pytest&logoColor=white"></a>
   <a href="#getting-started"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-Test_history-003B57?logo=sqlite&logoColor=white"></a>
   <a href="#metrics"><img alt="Allure" src="https://img.shields.io/badge/Allure-Reports-FF6F00"></a>
@@ -43,6 +43,8 @@ with QA reports for every target.
 > - **AI mode:** a model (Claude for ParaBank, OpenAI for the other targets) decides what to test, acts, and judges the outcome. It needs an API key.
 > - **Offline rules:** no key and no AI. A seeded, repeatable explorer goes through the same loop. The builds, the benchmark and the reports in this
 >   repository use this mode, so they are free and give the same result every time.
+>
+> The two have been [compared on the same planted bugs](#claude-against-the-offline-rules).
 >
 > The benchmark checks that a full offline run finds all **5 bugs planted** in the Demo Shop, and reports **nothing** on the fixed version of the same shop.
 
@@ -90,8 +92,9 @@ manual, hard to repeat, and its findings rarely become automated tests. Explorat
 
 **Known limitations**
 
-- **The AI has a short track record.** It has been proven on one real session so far, on ParaBank ([example](#a-real-ai-session)). The Demo Shop and Shopify results come from the offline rules, and the OpenAI mode has been tested only with a stand-in for the API.
-- **The AI does not plan the whole run.** Approaches are picked by priority or by you, and the AI decides everything inside each session. It does not remember earlier runs.
+- **The AI has a short track record.** It has completed three real sessions, all with Claude: one on ParaBank ([example](#a-real-ai-session)) and two on the Demo Shop ([comparison](#claude-against-the-offline-rules)). The reports in this repository come from the offline rules, and the OpenAI mode has been tested only with a stand-in for the API.
+- **Planning and memory are new.** Claude has planned one real run, and in it the second session was told what the first had found. Learning from *earlier runs* is covered by automated tests, but has not been measured in a paid run yet.
+- **The AI can report one cause several times.** In the comparison, four of its findings came from one discount bug. A person has to group them.
 - **One desktop browser.** Sessions run in Chromium with one customer. Approaches that need a second customer, a phone-sized screen or a forced session expiry explore as far as one browser allows ([details](docs/test-strategy.md#exploratory-testing-approaches)).
 - **Unfinished sessions prove nothing.** A session that gets stuck or meets a CAPTCHA is reported as *Incomplete*, never as passed. CAPTCHAs are never bypassed.
 - **Bugs are not filed as issues automatically yet.** That and other plans are on the [roadmap](docs/roadmap.md).
@@ -141,7 +144,7 @@ flowchart LR
 
 **How a run flows**
 
-1. **The planner** picks the approaches that apply to the target, by priority or as you ticked them.
+1. **The plan:** the approaches you ticked, or, when an AI is used, the AI chooses each next approach from what earlier runs learnt and what this run has found. With the offline rules it goes by priority.
 2. **Sign-in** happens in a separate browser session, so passwords are never in the recorded evidence.
 3. **The loop** reads the page, chooses an action and the behaviour it expects, carries it out, and compares what happened.
 4. **Checks run first.** An AI judgement never overrides them, and is always marked *needs review*.
@@ -163,23 +166,24 @@ An agent is given a goal and works out the steps itself, using tools and reactin
 | Works towards a goal, not a script | ✅ A charter: what to explore, how, and what to discover | ✅ The same charters |
 | Observes its surroundings | ✅ The page, the application state, network and console activity | ✅ |
 | Chooses its own next action | ✅ The model decides | ⚠️ Rules decide, from boundary values and input sets |
-| Forms and tests hypotheses | ✅ Claude (ParaBank) | ❌ |
+| Forms and tests hypotheses | ✅ Claude | ❌ |
 | Uses tools | ✅ A real browser, through a small set of allowed actions | ✅ |
 | Judges the outcome and adapts | ✅ The model compares actual with expected, and unusual behaviour becomes a lead | ⚠️ Automatic checks and leads only |
 | Recovers and decides when to stop | ✅ | ✅ |
-| Plans which approaches to run | ❌ By priority, or your choice | ❌ |
-| Learns from earlier runs | ❌ Planned | ❌ |
+| Plans which approaches to run | ✅ Before each session, with its reason, unless you ticked them yourself | ❌ By priority |
+| Learns from earlier runs | ✅ Problems already known and whether they are fixed, hypotheses already settled, approaches never tried | ❌ On purpose, so that runs can be repeated |
 
 ### Where the AI is used
 
 | Where | What the AI does | Without an API key |
 |---|---|---|
+| **Plan** | Chooses the next approach and says why, from the approaches that apply to the target | By priority |
 | **Analyse** | Reads the page and names the most valuable thing to test next | Rules: untested inputs, then unvisited pages, then state changes |
 | **Generate** | Chooses the action and states what a correct application would do | A seeded, repeatable decider using boundary values and input sets |
 | **Evaluate** | Compares actual with expected behaviour and the target's business rules | The automatic checks, and simple facts such as whether a link led where it said |
 
-**Claude for ParaBank.** Before each action Claude states a *hypothesis* (a problem that
-may exist, such as "a negative transfer may be accepted") and the test of the [ParaBank test pack](docs/parabank-exploratory-test-pack.md)
+**Claude** is used for ParaBank, and for any other target when you ask for it by name (`--decider claude`), as each run is charged. Before each action Claude states a *hypothesis* (a problem that
+may exist, such as "a negative transfer may be accepted") and, for ParaBank, the test of the [test pack](docs/parabank-exploratory-test-pack.md)
 it serves. Afterwards it says whether the problem was seen, and whether the pack's expected result was met. The report lists every
 hypothesis. Its findings are AI judgements: a person confirms them, and they never become regression tests by themselves.
 
@@ -207,6 +211,32 @@ real, but the *critical* severity Claude gave the $999,999,999 transfer needs a 
 marked *needs review*. The agent has since been told to move money between two different accounts, and the money rules check every balance.
 <!-- EXPLORATEST:AI-EXAMPLE:END -->
 
+### Claude against the offline rules
+
+Both explored the Demo Shop, which has 5 planted bugs, on 23 December 2026 with the same limits: 2 sessions of 20 steps, the same checks, and no
+hint that bugs were planted. The rules ran 10 times with different seeds. Claude ran **once**, so this is a first measurement, not a proof.
+
+| | Claude (1 run) | Offline rules (10 runs) |
+|---|---|---|
+| **Planted bugs found, of 5** | **2** | **1.2 on average**, from 0 to 2 |
+| Discount kept on an emptied basket (total −£10.00) | ✅ Found | In 1 of 10 runs |
+| Server error for a quantity above 10 | ✅ Found | In 2 of 10 runs |
+| Script error on the About page | ❌ Missed | In 9 of 10 runs |
+| Form field without a label | ❌ Missed | Never |
+| Broken link in the footer | ❌ Missed | Never |
+| Other findings to review | 5: four more reports of the discount bug, and one false alarm | None |
+| Cost | $1.49 (82 requests) | Free |
+
+- **Claude was better at the bugs that need reasoning.** It found both basket bugs in one run, which none of the 10 rule runs did. It then followed the
+  discount into the checkout, where the shop asked £2.00 for a £12.00 order: the effect on the business, which the checks do not report.
+- **The rules were better at covering ground.** They wander onto other pages and so met the About page error. Claude stayed on its mission.
+- **Neither can find everything in 40 steps.** The last two bugs are only checked by approaches that neither ran: Claude planned the same two that priority
+  gives. A *full* run of the rules finds all five.
+- **The false alarm:** Claude reported that a quantity of 999999 is refused without a message. The browser shows its own message there, which Claude cannot
+  see. It said that this needed checking.
+
+Raw results: [`qa/ai-benchmark.json`](qa/ai-benchmark.json). To repeat it: `uv run python scripts/compare_ai.py` (add `--claude` for the paid part; it stops before $2).
+
 ### Guardrails
 
 | Guardrail | How |
@@ -215,7 +245,7 @@ marked *needs review*. The agent has since been told to move money between two d
 | Allowed sites only | The browser can only open or send data to the hosts in the target's profile, and pages the profile rules out are never requested |
 | Limited actions | Click, fill, go to a page, go back or stop, and only on elements that are on the page |
 | Secrets | Read from the environment, never written to code, logs, traces or reports |
-| Budgets | Every session stops at its step or time limit |
+| Budgets | Every session stops at its step or time limit. The AI planner can only pick from the target's approaches, within the run's budget |
 
 ---
 

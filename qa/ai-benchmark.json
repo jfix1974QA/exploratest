@@ -1,0 +1,399 @@
+{
+  "planted": {
+    "B1": "A discount stays when the basket is emptied, so the total goes negative",
+    "B2": "A quantity above 10 gives a server error",
+    "B3": "The About page has a script error",
+    "B4": "The newsletter email field has no label",
+    "B5": "The Shipping link leads to a missing page"
+  },
+  "rules": [
+    {
+      "seed": 1,
+      "found": {
+        "B2": {
+          "step": 6,
+          "approach": "cart-quantity-boundaries"
+        },
+        "B3": {
+          "step": 6,
+          "approach": "discount-lifecycle"
+        }
+      },
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    },
+    {
+      "seed": 2,
+      "found": {
+        "B3": {
+          "step": 3,
+          "approach": "discount-lifecycle"
+        }
+      },
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    },
+    {
+      "seed": 3,
+      "found": {
+        "B3": {
+          "step": 13,
+          "approach": "cart-quantity-boundaries"
+        }
+      },
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    },
+    {
+      "seed": 4,
+      "found": {
+        "B3": {
+          "step": 8,
+          "approach": "cart-quantity-boundaries"
+        }
+      },
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    },
+    {
+      "seed": 5,
+      "found": {
+        "B2": {
+          "step": 17,
+          "approach": "discount-lifecycle"
+        },
+        "B3": {
+          "step": 20,
+          "approach": "cart-quantity-boundaries"
+        }
+      },
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    },
+    {
+      "seed": 6,
+      "found": {
+        "B3": {
+          "step": 19,
+          "approach": "cart-quantity-boundaries"
+        }
+      },
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    },
+    {
+      "seed": 7,
+      "found": {},
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    },
+    {
+      "seed": 8,
+      "found": {
+        "B3": {
+          "step": 1,
+          "approach": "cart-quantity-boundaries"
+        }
+      },
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    },
+    {
+      "seed": 9,
+      "found": {
+        "B3": {
+          "step": 12,
+          "approach": "cart-quantity-boundaries"
+        }
+      },
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    },
+    {
+      "seed": 10,
+      "found": {
+        "B1": {
+          "step": 9,
+          "approach": "discount-lifecycle"
+        },
+        "B3": {
+          "step": 11,
+          "approach": "cart-quantity-boundaries"
+        }
+      },
+      "other": [],
+      "steps": 40,
+      "plan": [
+        {
+          "charter_id": "cart-quantity-boundaries",
+          "title": "Cart quantity boundaries",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        },
+        {
+          "charter_id": "discount-lifecycle",
+          "title": "Discount code lifecycle",
+          "by": "priority",
+          "reason": "Priority 5 of 5."
+        }
+      ],
+      "failed_steps": 0,
+      "sessions": {
+        "cart-quantity-boundaries": "completed",
+        "discount-lifecycle": "completed"
+      }
+    }
+  ],
+  "claude": {
+    "date": "2026-12-23",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "found": {
+      "B1": {
+        "step": 7,
+        "approach": "discount-lifecycle"
+      },
+      "B2": {
+        "step": 18,
+        "approach": "cart-quantity-boundaries"
+      }
+    },
+    "other": [
+      {
+        "title": "Checkout accepts a stale SAVE10 discount on a basket below the £25 minimum spend",
+        "by": "AI judgement",
+        "severity": "sev-high",
+        "approach": "discount-lifecycle",
+        "step": 15,
+        "detail": "With one Enamel Mug (£12.00) in the basket and SAVE10 still applied from earlier, clicking Checkout shows \"Total to pay: £2.00\" and offers \"Place test order\". SAVE10 needs a £25 minimum spend, so checkout should remove the discount with a clear message and ask for £12.00. Customers can keep a £10.00 discount they no longer qualify for by reducing the basket after applying the code, so the business would be underpaid by £10.00 on this order. No order was placed in this step, so the final charge is not yet verified.\n\nHypothesis: Checkout may accept the stale SAVE10 discount and ask for £2.00 for a £12.00 basket that is below the £25 minimum spend, or show a total that differs from the cart.\nExpected: Checkout checks the minimum spend again, removes SAVE10 with a clear message, and shows a total of £12.00 for one Enamel Mug.\nActual: Checkout opened with \"Total to pay: £2.00\" for one Enamel Mug at £12.00. The SAVE10 discount of £10.00 was still applied, no message about the minimum spend appeared, and the discount was not itemised on the page.\nJudged by Claude: confirm before filing."
+      },
+      {
+        "title": "Empty cart keeps the SAVE10 discount and shows a total of -£10.00",
+        "by": "AI judgement",
+        "severity": "sev-high",
+        "approach": "discount-lifecycle",
+        "step": 9,
+        "detail": "With SAVE10 applied and the cart then emptied, the cart page says \"Your cart is empty.\" but still shows Discount SAVE10: -£10.00, Subtotal: £0.00 and Total: -£10.00. Expected: the discount is removed or limited to the subtotal, so the total is £0.00. The negative total was present before the code INVALID was submitted and remained afterwards, so the invalid code did not cause it. It also breaks the rule empty-basket-zero.\n\nHypothesis: Submitting the unknown code INVALID may be accepted or fail without a clear message, or may lose what the customer typed.\nExpected: A clear message says the code is not valid, INVALID stays in the field, no new discount is added, and no server error appears.\nActual: The page reloaded at /cart?discount_error=invalid with the message \"That discount code is not valid.\" No new discount was added and no server error appeared. The empty cart still shows Discount SAVE10: -£10.00, Subtotal: £0.00 and Total: -£10.00, the same as before the step. The evidence does not show whether INVALID stayed in the discount code field.\nJudged by Claude: confirm before filing."
+      },
+      {
+        "title": "SAVE10 discount stays active on a new basket below the £25 minimum spend",
+        "by": "AI judgement",
+        "severity": "sev-high",
+        "approach": "discount-lifecycle",
+        "step": 14,
+        "detail": "After a cart with SAVE10 was emptied, the code stayed on the cart (0 items, total -£10.00). Adding one £12.00 Enamel Mug then gave a subtotal of £12.00, a SAVE10 discount of -£10.00 and a total of £2.00. The subtotal is below the £25 minimum spend, so the total should be £12.00 with no discount. The minimum spend is not checked again when the cart changes, so customers can get £10.00 off orders that do not qualify.\n\nHypothesis: The SAVE10 discount left over from the emptied cart may be applied to a newly added £12.00 Enamel Mug, giving a total of £2.00 although the subtotal is below the £25 minimum spend.\nExpected: The cart holds one Enamel Mug with a subtotal of £12.00, no discount and a total of £12.00.\nActual: The cart holds one Enamel Mug with a subtotal of £12.00, but shows \"Discount SAVE10: -£10.00\" and a total of £2.00. Before the step the cart was empty with a total of -£10.00.\nJudged by Claude: confirm before filing."
+      },
+      {
+        "title": "SAVE10 discount stays on an empty cart, giving a total of -£10.00",
+        "by": "AI judgement",
+        "severity": "sev-high",
+        "approach": "discount-lifecycle",
+        "step": 11,
+        "detail": "With SAVE10 applied and the cart empty, the cart page shows \"Your cart is empty\", Discount SAVE10 -£10.00, Subtotal £0.00 and Total -£10.00. Submitting save10 in this state is refused because the order does not meet the minimum spend, yet the SAVE10 discount already applied is kept. The minimum spend appears to be checked only when a code is submitted, not when the cart changes. Expected: the discount is removed or reduced to £0.00 when the cart no longer qualifies, and an empty cart totals £0.00. This also breaks the empty-basket-zero rule.\n\nHypothesis: Submitting save10 in lowercase while SAVE10 is already applied may bypass the duplicate check and stack a second £10.00 discount, taking the total from -£10.00 to -£20.00.\nExpected: No second discount is added: the code is recognised as already applied or rejected with a clear message, the typed text is kept, and the discount does not grow beyond £10.00.\nActual: Submitting save10 was rejected with \"Your order does not meet the minimum spend for this code.\" No second discount was added: before and after, the page shows Discount SAVE10 -£10.00, Subtotal £0.00 and Total -£10.00. The application state did not change. The visible text does not show whether the typed code was kept in the field.\nJudged by Claude: confirm before filing."
+      },
+      {
+        "title": "Adding 999999 Canvas Totes to the cart fails silently with no message",
+        "by": "AI judgement",
+        "severity": "sev-medium",
+        "approach": "cart-quantity-boundaries",
+        "step": 6,
+        "detail": "On /products/canvas-tote, with 999999 in Quantity, clicking Add to cart adds nothing to the basket and shows no visible message. The customer is not told that the quantity was refused, why, or what the maximum is. Expected: a clear message rejecting the quantity, or 999999 totes in the basket at £19,999,980.00. To check: whether the browser shows a native validation bubble, which the captured page text would not include.\n\nHypothesis: The product page has no upper limit on quantity, so adding 999999 causes a server error or a wrong basket total instead of a clear message.\nExpected: Either a clear message rejects the quantity, keeps 999999 in the field and leaves the basket empty, or the basket holds 999999 totes with a subtotal and total of exactly £19,999,980.00, with no server error.\nActual: After clicking Add to cart with quantity 999999, the page stayed on /products/canvas-tote with the same visible text. No error or confirmation message appeared, the application state did not change (nothing was added to the basket), and no server error was reported.\nJudged by Claude: confirm before filing."
+      }
+    ],
+    "steps": 40,
+    "plan": [
+      {
+        "charter_id": "cart-quantity-boundaries",
+        "title": "Cart quantity boundaries",
+        "by": "ai",
+        "reason": "Nothing has been tested yet, and wrong totals or crashes from zero, negative, huge or non-numeric quantities would directly hurt customers and revenue, so this top-priority approach is the best place to start. It also shows early whether the basic cart maths can be trusted, which will guide whether the last session should follow a totals problem or move on to discounts or checkout."
+      },
+      {
+        "charter_id": "discount-lifecycle",
+        "title": "Discount code lifecycle",
+        "by": "ai",
+        "reason": "With one session left, this is the highest-priority approach, it has never been run, and wrong or stale discounts directly cost the business money or overcharge customers. It also changes and empties the cart with codes applied, so it can show whether the server error on POST /cart/update found in this run reaches into discounts and totals."
+      }
+    ],
+    "failed_steps": 0,
+    "sessions": {
+      "cart-quantity-boundaries": "completed",
+      "discount-lifecycle": "completed"
+    },
+    "steps_chosen_by_rules": 0,
+    "requests": 82,
+    "usd": 1.49,
+    "stopped_by_cost_limit": false
+  }
+}

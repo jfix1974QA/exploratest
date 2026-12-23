@@ -377,7 +377,10 @@ class LlmDecider:
 
     name = "llm"
 
-    def __init__(self, client: Any, model: str, fallback: Decider, on_fallback: Callable[[str], None] = lambda _: None) -> None:
+    def __init__(
+        self, client: Any, model: str, fallback: Decider, on_fallback: Callable[[str], None] = lambda _: None, memory: str = ""
+    ) -> None:
+        self.system = SYSTEM_PROMPT + (f"\n\n{memory}" if memory else "")
         self.client = client
         self.model = model
         self.fallback = fallback
@@ -391,7 +394,7 @@ class LlmDecider:
         try:
             res = self.client.chat.completions.create(
                 model=self.model,
-                messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": build_user_prompt(input)}],
+                messages=[{"role": "system", "content": self.system}, {"role": "user", "content": build_user_prompt(input)}],
                 response_format={"type": "json_object"},
             )
             action = _ACTION.validate_python(json.loads(res.choices[0].message.content or ""))

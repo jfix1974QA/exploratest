@@ -14,19 +14,22 @@ from typing import Any, Literal
 from playwright.sync_api import sync_playwright
 
 from .allure_results import write_session_result
-from .analysis import Analyser, Evaluator, LlmAnalyser, LlmEvaluator, RuleAnalyser, RuleEvaluator
+from .analysis import Analyser, Evaluator, LlmAnalyser, LlmEvaluator, RuleAnalyser, RuleEvaluator, ask_openai
 from .browser import launch_browser
 from .claude_engine import KEY as CLAUDE_KEY
-from .claude_engine import ClaudeEngine, connect, pack_tests_for
-from .config import ConfigError, Mode, load_catalog, load_profile, plan_charters, resolve_inputs
+from .claude_engine import ClaudeEngine, ask_claude, connect, pack_tests_for, read_reply
+from .config import AiSettings, ConfigError, Mode, load_catalog, load_profile, plan_charters, resolve_inputs
 from .deciders import Decider, HeuristicDecider, LlmDecider, hash_seed
 from .harvest import HarvestedTest, harvest_findings
+from .learning import Memory
 from .models import SEVERITY_ORDER, Finding, Model, Step
+from .planner import Ask, PlannedApproach, by_person, by_priority, choose_next
 from .session import SessionResult, run_session
 from .store import Store, db_path, now
 from .testpack import read_test_pack
 
-DeciderChoice = Literal["auto", "heuristic", "llm"]
+DeciderChoice = Literal["auto", "heuristic", "llm", "claude"]
+"""claude: use Claude on a target that does not normally use it. It is never chosen automatically, as each run is charged."""
 Log = Callable[[str], None]
 
 
@@ -66,6 +69,8 @@ class RunResult(Model):
     regression_tests: list[HarvestedTest]
     """The regression test for each bug: newly generated, or already in the pack."""
     sessions: list[SessionSummary]
+    plan: list[PlannedApproach] = []
+    """The approaches in the order they ran, who chose each, and why."""
 
 
 def new_run_id(at: datetime | None = None) -> str:
@@ -111,7 +116,7 @@ def make_decider(choice: DeciderChoice, seed: int, env: Mapping[str, str], log: 
     return make_loop_ai(choice, seed, env, log, client).decider
 
 
-def make_loop_ai(choice: DeciderChoice, seed: int, env: Mapping[str, str], log: Log, client: Any = None) -> LoopAi:
+def make_loop_ai(choice: DeciderChoice, seed: int, env: Mapping[str, str], log: Log, client: Any = None, memory: str = "") -> LoopAi:
     heuristic, rules_analyser, rules_evaluator = HeuristicDecider(seed), RuleAnalyser(), RuleEvaluator()
     ai = _openai(choice, env, client)
     if ai is None:
@@ -122,8 +127,8 @@ def make_loop_ai(choice: DeciderChoice, seed: int, env: Mapping[str, str], log: 
         return lambda reason: log(f"  ↪ LLM reply unusable ({reason}); {stage} by rules for this step")
 
     return LoopAi(
-        LlmAnalyser(client, model, rules_analyser, fallback("analysis")),
-        LlmDecider(client, model, heuristic, lambda r: log(f"  ↪ LLM reply unusable ({r}); heuristic step used")),
+        LlmAnalyser(client, model, rules_analyser, fallback("analysis"), memory),
+        LlmDecider(client, model, heuristic, lambda r: log(f"  ↪ LLM reply unusable ({r}); heuristic step used"), memory),
         LlmEvaluator(client, model, rules_evaluator, fallback("evaluation")),
     )
 
@@ -182,6 +187,7 @@ def _explore(
     profile = load_profile(target, root, env)
     catalog, inputs = load_catalog(root)
     plan = plan_charters(catalog, profile, mode, only)
+    limit = len(plan)  # sessions in this run
     if only:
         unknown = [c for c in only if not any(p.id == c for p in plan)]
         if unknown:
@@ -191,30 +197,58 @@ def _explore(
     log(f"Exploratest: {len(plan)} charter(s) against {profile.name} ({profile.base_url}), mode {mode}")
 
     claude, pack = None, []
-    if profile.ai:  # this target reasons with Claude or the offline rules, never the default AI
-        if decider_choice == "llm" or (decider_choice == "auto" and env.get(CLAUDE_KEY)):
-            claude = client or connect(profile.ai, env)
+    ai_settings = profile.ai or (AiSettings(provider="claude") if decider_choice == "claude" else None)
+    if ai_settings:  # this target reasons with Claude or the offline rules, never the default AI
+        if decider_choice in ("llm", "claude") or (decider_choice == "auto" and env.get(CLAUDE_KEY)):
+            claude = client or connect(ai_settings, env)
             pack = read_test_pack(root, target, catalog)
-            log(f"Claude ({profile.ai.model}) plans and judges each step")
+            log(f"Claude ({ai_settings.model}) plans and judges each step")
         else:
             why = f"no {CLAUDE_KEY}" if decider_choice == "auto" else "chosen for this run"
             log(f"The offline rules choose the steps ({why})")
         decider_choice = "heuristic"
+
+    # An AI plans the run, and learns from earlier ones. The offline rules do neither, so their runs can be repeated exactly.
+    store = Store(db_path(root, env))
+    openai = None if ai_settings else _openai(decider_choice, env, client)
+    memory = store.memory(target) if claude is not None or openai else Memory()
+    ask: Ask | None = None
+    if claude is not None and ai_settings:
+        engine_settings = ai_settings
+        ask = lambda system, prompt, schema: read_reply(ask_claude(claude, engine_settings, system, prompt, schema))  # noqa: E731
+    elif openai:
+        ask = lambda system, prompt, _: ask_openai(*openai, system, prompt)  # noqa: E731
+    left = plan_charters(catalog, profile, mode, every=True) if ask and not only else list(plan)
+    chosen: list[PlannedApproach] = []
+    if memory:
+        log(f"Learnt from earlier runs: {len(memory.approaches)} approach(es) run before, {len(memory.problems)} known problem(s)")
 
     sessions: list[SessionResult] = []
     decider_name = "heuristic"
     with sync_playwright() as pw:
         browser = launch_browser(pw, headless=not headed)
         try:
-            for charter in plan:
-                ai = make_loop_ai(decider_choice, hash_seed(seed, charter.id), env, log, client)
+            while left and len(chosen) < limit:
+                if only:
+                    charter, choice = left[0], by_person(left[0])
+                elif ask and len(left) > 1:
+                    charter, choice = choose_next(ask, profile.name, left, chosen, limit - len(chosen), memory, log)
+                else:
+                    charter, choice = left[0], by_priority(left[0])
+                left = [c for c in left if c.id != charter.id]
+                chosen.append(choice)
+                if choice.by == "ai":
+                    log(f"\n🗺️ Session {len(chosen)} of {limit}: the AI chose {charter.title}. {choice.reason}")
+                learnt = memory.for_session(charter.id) if ask else ""
+                ai = make_loop_ai(decider_choice, hash_seed(seed, charter.id), env, log, client, learnt)
                 charter_inputs = resolve_inputs(charter, inputs, profile)
                 engine: ClaudeEngine | None = None
-                if claude is not None and profile.ai:
+                if claude is not None and ai_settings:
                     tests = pack_tests_for(pack, charter.id)
                     engine = ClaudeEngine(
-                        claude, profile.ai, charter, ai.decider, inputs=charter_inputs, rules=profile.business_rules, tests=tests, log=log
-                    )
+                        claude, ai_settings, charter, ai.decider,
+                        inputs=charter_inputs, rules=profile.business_rules, tests=tests, memory=learnt, log=log,
+                    )  # fmt: skip
                     ai = LoopAi(engine, engine, engine)
                 decider = ai.decider
                 decider_name = decider.name
@@ -244,6 +278,8 @@ def _explore(
                 if engine:
                     log(f"  → {engine.usage()}")
                 sessions.append(session)
+                if ask:
+                    memory.add_session(session, now())
         finally:
             browser.close()
 
@@ -274,11 +310,12 @@ def _explore(
         findings=findings,
         regression_tests=harvested.tests if harvested else [],
         sessions=[SessionSummary.model_validate(s.model_dump(exclude={"findings"})) for s in sessions],
+        plan=chosen,
     )
     (out / "findings.json").write_text(_json([f.to_json() for f in findings]), encoding="utf-8")
     (out / "summary.json").write_text(_json(result.summary.to_json()), encoding="utf-8")
     (out / "run.json").write_text(result.model_dump_json(by_alias=True, indent=2, exclude_none=True), encoding="utf-8")
-    Store(db_path(root, env)).record_exploration(run_id, result, out)
+    store.record_exploration(run_id, result, out)
     return result
 
 

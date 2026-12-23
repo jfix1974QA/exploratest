@@ -105,8 +105,11 @@ class _Opportunity(BaseModel):
 class LlmAnalyser:
     name = "llm"
 
-    def __init__(self, client: Any, model: str, fallback: Analyser, on_fallback: Callable[[str], None] = lambda _: None) -> None:
+    def __init__(
+        self, client: Any, model: str, fallback: Analyser, on_fallback: Callable[[str], None] = lambda _: None, memory: str = ""
+    ) -> None:
         self.client, self.model, self.fallback, self.on_fallback = client, model, fallback, on_fallback
+        self.system = ANALYSE_PROMPT + (f"\n\n{memory}" if memory else "")
 
     def analyse(self, input: AnalyseInput) -> str:
         if input.observation.status == "blocked-captcha":
@@ -125,7 +128,7 @@ class LlmAnalyser:
             )
         ).replace("Choose the next action.", investigation_notes(input) + "Identify the next testing opportunity.")
         try:
-            reply = _ask(self.client, self.model, ANALYSE_PROMPT, prompt)
+            reply = ask_openai(self.client, self.model, self.system, prompt)
             return _Opportunity.model_validate(reply).opportunity
         except Exception as err:  # noqa: BLE001 - any failure (API, JSON, schema) means: use the rules for this step
             self.on_fallback(_why(err))
@@ -298,7 +301,7 @@ class LlmEvaluator:
         if isinstance(input.step.action, Done):
             return self.fallback.evaluate(input)
         try:
-            j = _Judgement.model_validate(_ask(self.client, self.model, EVALUATE_PROMPT, build_evaluate_prompt(input)))
+            j = _Judgement.model_validate(ask_openai(self.client, self.model, EVALUATE_PROMPT, build_evaluate_prompt(input)))
         except Exception as err:  # noqa: BLE001 - any failure (API, JSON, schema) means: use the rules for this step
             self.on_fallback(_why(err))
             return self.fallback.evaluate(input)
@@ -322,7 +325,7 @@ class LlmEvaluator:
 # ── shared ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-def _ask(client: Any, model: str, system: str, user: str) -> Any:
+def ask_openai(client: Any, model: str, system: str, user: str) -> Any:
     res = client.chat.completions.create(
         model=model,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],

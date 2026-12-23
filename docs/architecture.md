@@ -183,7 +183,8 @@ flowchart TB
 | **Catalogue** | Every exploratory technique as data: technique, applicable areas, inputs, oracle |
 | **Target profile** | Per-target rules: allowed hosts, personas, invariants, permitted test types, seed and reset scripts |
 | **App mapper** *(planned)* | Crawls screens, forms, roles and endpoints into a state graph |
-| **Planner** | Matches map nodes with catalogue entries, ranks by risk, writes charters with budgets |
+| **Planner** | Before each session the AI picks the next approach, from its priority, what earlier runs learnt and what this run has found. Offline rules go by priority. Ticked approaches skip it |
+| **Memory** | From the SQLite history, for each target: approaches run, hypotheses settled, known problems and whether their regression test now passes. Given to the AI planner and to every AI session as data |
 | **Executors** | UI agent, API agent, accessibility and performance agent, chaos agent, each with persona support |
 | **Oracles** | Deterministic checks (console, page errors, HTTP 5xx, broken links, axe, cart and bank maths) plus an AI judge whose findings need review |
 | **Repro minimiser** *(planned)* | Shrinks a failing trace into the shortest deterministic pytest test |

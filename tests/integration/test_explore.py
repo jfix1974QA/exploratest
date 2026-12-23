@@ -135,7 +135,7 @@ class ScriptedOpenAI:
 
     def create(self, **kwargs: Any) -> Any:
         system, prompt = kwargs["messages"][0]["content"], kwargs["messages"][1]["content"]
-        if system == ANALYSE_PROMPT:
+        if system.startswith(ANALYSE_PROMPT):  # what earlier runs learnt can follow
             self.calls["analyse"] += 1
             reply: dict = {"opportunity": "Check every page in the main navigation renders without errors"}
         elif system == EVALUATE_PROMPT:
@@ -154,7 +154,7 @@ class ScriptedOpenAI:
                     },
                 }
         else:
-            assert system == SYSTEM_PROMPT
+            assert system.startswith(SYSTEM_PROMPT)
             self.calls["generate"] += 1
             path = urlsplit(prompt.split("CURRENT PAGE: ")[1].split(" ")[0]).path
             wanted = {"/": '"Cart"', "/cart": '"About"'}.get(path)

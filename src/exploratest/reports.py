@@ -366,6 +366,7 @@ def compact_exploration(run: dict[str, Any], run_dir: Path | None = None) -> dic
         "startedAt": run.get("startedAt"),
         "finishedAt": run.get("finishedAt"),
         "sessions": sessions,
+        "plan": run.get("plan", []),
         "findings": findings,
         "regressionTests": run.get("regressionTests", []),
         "dir": str(run_dir) if run_dir else None,
@@ -956,6 +957,7 @@ def _exploratory(
                 if s["status"] != "completed"
             ],
         ),
+        *_plan_blocks(runs),
         *_hypothesis_blocks(sessions, charters),
         _h("Tests added to the regression pack, by run"),
         _p(
@@ -1002,6 +1004,26 @@ def _exploratory(
         ),
     ]
     return blocks
+
+
+def _plan_blocks(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The plans the AI made; nothing when every approach was ticked by a person or went by priority."""
+    planned = [r for r in runs if any(p["by"] == "ai" for p in r.get("plan") or [])]
+    if not planned:
+        return []
+    who = {"ai": "AI", "priority": "Priority", "person": "Tester"}
+    return [
+        _h("Runs planned by the AI"),
+        _p(
+            "Before each session the AI chose the approach to run next, from what earlier runs learnt and what the run had found so far. "
+            "*Priority* means that its reply could not be used, or that one approach was left."
+        ),
+        _table(
+            "Approaches in the order they ran",
+            ["Run", "Order", "Approach", "Chosen by", "Why"],
+            [[_run_link(r["id"]), n, p["title"], who[p["by"]], p["reason"]] for r in planned for n, p in enumerate(r["plan"], 1)],
+        ),
+    ]
 
 
 def _hypothesis_blocks(
