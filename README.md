@@ -254,12 +254,13 @@ Updated automatically by CI after every build of `main`.
 <!-- EXPLORATEST:BUILDS:START -->
 | Build | Date (UTC) | Commit | Result | Tests passed | Pass rate | AI findings | Tests generated | Allure report |
 |---|---|---|---|---|---|---|---|---|
+| [#46](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924) | 2026-12-23 04:16 | `6fcfffc` | ✅ Passed | 0/0 | n/a | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924#artifacts) |
 | [#45](https://github.com/jfix1974QA/exploratest/actions/runs/51158881152) | 2026-12-22 20:25 | `43790bf` | ✅ Passed | 0/0 | n/a | n/a | n/a | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51158881152#artifacts) |
 | [#44](https://github.com/jfix1974QA/exploratest/actions/runs/51082486472) | 2026-12-22 14:38 | `09e03a1` | ✅ Passed | 0/0 | n/a | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51082486472#artifacts) |
 | [#43](https://github.com/jfix1974QA/exploratest/actions/runs/51065315646) | 2026-12-22 13:16 | `a142da5` | ✅ Passed | 0/0 | n/a | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51065315646#artifacts) |
 | [#42](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557) | 2026-12-22 12:29 | `f942e48` | ✅ Passed | 0/0 | n/a | 3 | 3 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51055968557#artifacts) |
 
-<sub>Showing the last 4 of 4 recorded builds. Full history: [`qa/build-history.json`](qa/build-history.json).</sub>
+<sub>Showing the last 5 of 5 recorded builds. Full history: [`qa/build-history.json`](qa/build-history.json).</sub>
 <!-- EXPLORATEST:BUILDS:END -->
 
 ---
@@ -289,7 +290,7 @@ Full document: **[docs/test-strategy.md](docs/test-strategy.md)**.
 <!-- EXPLORATEST:STATS:START -->
 | Build | Result | Regression tests | Pass rate | Flaky | AI charters | AI findings | Tests generated | Duration | Allure report |
 |---|---|---|---|---|---|---|---|---|---|
-| [#45](https://github.com/jfix1974QA/exploratest/actions/runs/51158881152) | ✅ Passed | 0/0 | n/a | 0 | n/a | n/a | n/a | 0s | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51158881152#artifacts) |
+| [#46](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924) | ✅ Passed | 0/0 | n/a | 0 | 4 | 3 | 3 | 0s | [View](https://github.com/jfix1974QA/exploratest/actions/runs/51243269924#artifacts) |
 <!-- EXPLORATEST:STATS:END -->
 
 **Reports** (for each target; start at the [index](qa-reports/README.md))
@@ -365,5 +366,5 @@ tests/
 <p align="center">Built by <a href="https://github.com/jfix1974QA">James</a> · Python · Playwright · LangGraph · OpenAI · Claude · GitHub Actions</p>
 
 <!-- EXPLORATEST:UPDATED:START -->
-<sub>Live sections last updated automatically by CI on 2026-12-22T20:25:37Z (build #45, commit `43790bf`).</sub>
+<sub>Live sections last updated automatically by CI on 2026-12-23T04:16:42Z (build #46, commit `6fcfffc`).</sub>
 <!-- EXPLORATEST:UPDATED:END -->
