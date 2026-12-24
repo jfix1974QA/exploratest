@@ -1,5 +1,34 @@
 [
   {
+    "run": 60,
+    "date": "2026-12-24T19:58:48Z",
+    "commit": "9bf4388",
+    "branch": "main",
+    "status": "passed",
+    "tests": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "passRate": null,
+      "durationSec": 0
+    },
+    "suite": {
+      "passed": 223,
+      "total": 223
+    },
+    "exploration": {
+      "charters": null,
+      "findings": null,
+      "confirmed": null,
+      "testsGenerated": null,
+      "decider": null
+    },
+    "reportUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51655719928#artifacts",
+    "runUrl": "https://github.com/jfix1974QA/exploratest/actions/runs/51655719928"
+  },
+  {
     "run": 59,
     "date": "2026-12-24T08:11:10Z",
     "commit": "6e6d534",
