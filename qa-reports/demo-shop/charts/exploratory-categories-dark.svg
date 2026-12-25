@@ -21,22 +21,22 @@
 <text x="48" y="121.5" font-size="11" text-anchor="end" fill="#9c9c9c">30</text>
 <line x1="56" x2="700" y1="70.0" y2="70.0" stroke="#303030" stroke-width="1"/>
 <text x="48" y="74.0" font-size="11" text-anchor="end" fill="#9c9c9c">40</text>
-<path d="M108.4,198.2 h24.0 v59.8 h-24.0 Z" fill="#0aac23"/>
-<path d="M108.4,198.2 V140.5 Q108.4,136.5 112.4,136.5 H128.4 Q132.4,136.5 132.4,140.5 V198.2 Z" fill="#dc3c3d"/>
-<text x="120.4" y="130.5" font-size="11" text-anchor="middle" fill="#efefef">26</text>
+<path d="M108.4,193.5 h24.0 v64.5 h-24.0 Z" fill="#0aac23"/>
+<path d="M108.4,193.5 V131.0 Q108.4,127.0 112.4,127.0 H128.4 Q132.4,127.0 132.4,131.0 V193.5 Z" fill="#dc3c3d"/>
+<text x="120.4" y="121.0" font-size="11" text-anchor="middle" fill="#efefef">28</text>
 <text x="120.4" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Boundary</text>
-<path d="M237.2,212.5 h24.0 v45.5 h-24.0 Z" fill="#0aac23"/>
-<path d="M237.2,212.5 V169.0 Q237.2,165.0 241.2,165.0 H257.2 Q261.2,165.0 261.2,169.0 V212.5 Z" fill="#dc3c3d"/>
-<text x="249.2" y="159.0" font-size="11" text-anchor="middle" fill="#efefef">20</text>
+<path d="M237.2,198.2 h24.0 v59.8 h-24.0 Z" fill="#0aac23"/>
+<path d="M237.2,198.2 V154.8 Q237.2,150.8 241.2,150.8 H257.2 Q261.2,150.8 261.2,154.8 V198.2 Z" fill="#dc3c3d"/>
+<text x="249.2" y="144.8" font-size="11" text-anchor="middle" fill="#efefef">23</text>
 <text x="249.2" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Functional</text>
-<path d="M366.0,245.8 h24.0 v12.2 h-24.0 Z" fill="#0aac23"/>
-<path d="M366.0,245.8 V178.5 Q366.0,174.5 370.0,174.5 H386.0 Q390.0,174.5 390.0,178.5 V245.8 Z" fill="#dc3c3d"/>
-<text x="378.0" y="168.5" font-size="11" text-anchor="middle" fill="#efefef">18</text>
+<path d="M366.0,241.0 h24.0 v17.0 h-24.0 Z" fill="#0aac23"/>
+<path d="M366.0,241.0 V164.2 Q366.0,160.2 370.0,160.2 H386.0 Q390.0,160.2 390.0,164.2 V241.0 Z" fill="#dc3c3d"/>
+<text x="378.0" y="154.2" font-size="11" text-anchor="middle" fill="#efefef">21</text>
 <text x="378.0" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Navigation</text>
-<path d="M494.8,260.0 V178.5 Q494.8,174.5 498.8,174.5 H514.8 Q518.8,174.5 518.8,178.5 V260.0 Z" fill="#0aac23"/>
-<text x="506.8" y="168.5" font-size="11" text-anchor="middle" fill="#efefef">18</text>
+<path d="M494.8,260.0 V150.0 Q494.8,146.0 498.8,146.0 H514.8 Q518.8,146.0 518.8,150.0 V260.0 Z" fill="#0aac23"/>
+<text x="506.8" y="140.0" font-size="11" text-anchor="middle" fill="#efefef">24</text>
 <text x="506.8" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Resilience</text>
-<path d="M623.6,260.0 V235.5 Q623.6,231.5 627.6,231.5 H643.6 Q647.6,231.5 647.6,235.5 V260.0 Z" fill="#0aac23"/>
-<text x="635.6" y="225.5" font-size="11" text-anchor="middle" fill="#efefef">6</text>
+<path d="M623.6,260.0 V226.0 Q623.6,222.0 627.6,222.0 H643.6 Q647.6,222.0 647.6,226.0 V260.0 Z" fill="#0aac23"/>
+<text x="635.6" y="216.0" font-size="11" text-anchor="middle" fill="#efefef">8</text>
 <text x="635.6" y="278" font-size="11" text-anchor="middle" fill="#9c9c9c">Security</text>
 </svg>
