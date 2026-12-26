@@ -1,6 +1,6 @@
 # Exploratest QA reports
 
-*Generated on 26 Dec 2026 08:08 UTC. Regenerate with `uv run exploratest report`; CI regenerates them on every build of `main`. The web app shows the same reports on its Reports page.*
+*Generated on 26 Dec 2026 18:51 UTC. Regenerate with `uv run exploratest report`; CI regenerates them on every build of `main`. The web app shows the same reports on its Reports page.*
 
 > **QA verdict:** Practice target: No release decision. Explorations test the version with planted bugs (6 defect(s) found) and regression tests run on the fixed version (0 still open there), so together they show the tool works, not that one build is ready.
 
