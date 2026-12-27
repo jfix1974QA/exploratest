@@ -1,0 +1,124 @@
+[   10.0s] step   0 start    cart-quantity-boundaries on https://james-qa-shop.myshopify.com/products/canvas-tote; budget 50 steps, 20 min
+[   11.6s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[   11.6s] step   1 risks    search: unusual queries, empty results ("Search")
+[   11.6s] step   1 analyse  https://james-qa-shop.myshopify.com/products/canvas-tote — Untested input on /products/canvas-tote ("Search"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   11.6s] step   1 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[   13.5s] step   1 execute  ok page.goto("/cart")
+[   15.7s] step   1 evaluate as-expected (rules): No errors; now on /cart ("Your Shopping Cart – James QA Shop"). — The application responded with no problems detected.
+[   15.7s] step   2 analyse  https://james-qa-shop.myshopify.com/cart — Untested input on /cart ("Search"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   15.7s] step   2 generate click: visit unexplored link "Continue shopping" — expected: Opens /collections/all without errors.
+[   17.9s] step   2 execute  ok page.get_by_role("main").get_by_role("link", name="Continue shopping", exact=True).click()
+[   22.0s] step   2 evaluate as-expected (rules): Opened /collections/all. — The link led where it said, with no errors.
+[   22.0s] step   3 risks    search: unusual queries, empty results ("Search"); destructive action: state consistency afterwards ("Remove all"); discount entry: stale or stacked discounts, totals ("Gift Card Sold out"); prices shown next to editable inputs: calculation integrity
+[   22.0s] step   3 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Search", "Sort by:"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   22.0s] step   3 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   27.1s] step   3 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   30.6s] step   3 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   30.6s] step   4 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Sort by:"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   30.6s] step   4 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   35.6s] step   4 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   40.6s] step   4 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   40.7s] step   5 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Sort by:"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   40.7s] step   5 generate fill: boundary values / obsessive-compulsive tour: try "999999" in "Search" — expected: The field accepts "999999", or rejects it with a clear message.
+[   45.7s] step   5 execute  FAILED page.locator("#Search-In-Modal").fill("999999") (Locator.fill: Timeout 5000ms exceeded.)
+[   48.9s] step   5 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   48.9s] step   6 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Sort by:"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   48.9s] step   6 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   54.0s] step   6 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   55.8s] step   6 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   55.8s] step   7 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Sort by:"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   55.8s] step   7 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[   57.4s] step   7 execute  ok page.goto("/cart")
+[   58.8s] step   7 evaluate as-expected (rules): No errors; now on /cart ("Your Shopping Cart – James QA Shop"). — The application responded with no problems detected.
+[   58.9s] step   8 risks    search: unusual queries, empty results ("Search")
+[   58.9s] step   8 analyse  https://james-qa-shop.myshopify.com/cart — Untested input on /cart ("Search"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   58.9s] step   8 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   63.9s] step   8 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   64.7s] step   8 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   64.7s] step   9 analyse  https://james-qa-shop.myshopify.com/cart — 15 page(s) not yet visited from /cart, such as "Home", "Contact", "James QA Shop": widen coverage of cart line quantities.
+[   64.7s] step   9 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   69.8s] step   9 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   70.5s] step   9 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   70.5s] step  10 analyse  https://james-qa-shop.myshopify.com/cart — 15 page(s) not yet visited from /cart, such as "Home", "Contact", "James QA Shop": widen coverage of cart line quantities.
+[   70.5s] step  10 generate fill: boundary values / obsessive-compulsive tour: try "99" in "Search" — expected: The field accepts "99", or rejects it with a clear message.
+[   75.6s] step  10 execute  FAILED page.locator("#Search-In-Modal").fill("99") (Locator.fill: Timeout 5000ms exceeded.)
+[   77.3s] step  10 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   77.3s] step  11 analyse  https://james-qa-shop.myshopify.com/cart — 15 page(s) not yet visited from /cart, such as "Home", "Contact", "James QA Shop": widen coverage of cart line quantities.
+[   77.3s] step  11 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   82.3s] step  11 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   83.9s] step  11 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   83.9s] step  12 analyse  https://james-qa-shop.myshopify.com/cart — 15 page(s) not yet visited from /cart, such as "Home", "Contact", "James QA Shop": widen coverage of cart line quantities.
+[   83.9s] step  12 generate goto: return to a charter start page — expected: /products/canvas-tote loads without errors.
+[   88.7s] step  12 execute  ok page.goto("/products/canvas-tote")
+[   90.1s] step  12 evaluate unclear (rules): GET /products/canvas-tote answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[   90.1s] step  12 unusual  GET /products/canvas-tote answered 404 → lead: investigate /cart
+[   90.1s] step  13 analyse  https://james-qa-shop.myshopify.com/products/canvas-tote — Untested input on /products/canvas-tote ("Search"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   90.1s] step  13 generate fill: boundary values / obsessive-compulsive tour: try "100" in "Search" — expected: The field accepts "100", or rejects it with a clear message.
+[   95.2s] step  13 execute  FAILED page.locator("#Search-In-Modal").fill("100") (Locator.fill: Timeout 5000ms exceeded.)
+[   96.4s] step  13 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   96.4s] step  14 analyse  https://james-qa-shop.myshopify.com/products/canvas-tote — 14 page(s) not yet visited from /products/canvas-tote, such as "Home", "Contact", "James QA Shop": widen coverage of cart line quantities.
+[   96.4s] step  14 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[  101.5s] step  14 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[  102.4s] step  14 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  102.4s] step  15 analyse  https://james-qa-shop.myshopify.com/products/canvas-tote — 14 page(s) not yet visited from /products/canvas-tote, such as "Home", "Contact", "James QA Shop": widen coverage of cart line quantities.
+[  102.4s] step  15 generate goto: nothing relevant here; return to a charter start page — expected: /products/canvas-tote loads without errors.
+[  103.7s] step  15 execute  ok page.goto("/products/canvas-tote")
+[  104.8s] step  15 evaluate unclear (rules): GET /products/canvas-tote answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[  104.8s] step  15 unusual  GET /products/canvas-tote answered 404 → lead: investigate /products/canvas-tote
+[  104.9s] step  16 analyse  https://james-qa-shop.myshopify.com/products/canvas-tote — Investigate unusual behaviour on /products/canvas-tote (GET /products/canvas-tote answered 404): repeat the action and see if it happens again.
+[  104.9s] step  16 generate fill: boundary values / obsessive-compulsive tour: try "99" in "Search" — expected: The field accepts "99", or rejects it with a clear message.
+[  109.9s] step  16 execute  FAILED page.locator("#Search-In-Modal").fill("99") (Locator.fill: Timeout 5000ms exceeded.)
+[  110.9s] step  16 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  110.9s] step  17 analyse  https://james-qa-shop.myshopify.com/products/canvas-tote — Investigate unusual behaviour on /products/canvas-tote (GET /products/canvas-tote answered 404): repeat the action and see if it happens again.
+[  110.9s] step  17 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[  116.0s] step  17 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[  117.0s] step  17 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  117.0s] step  18 analyse  https://james-qa-shop.myshopify.com/products/canvas-tote — 14 page(s) not yet visited from /products/canvas-tote, such as "Home", "Contact", "James QA Shop": widen coverage of cart line quantities.
+[  117.0s] step  18 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[  118.1s] step  18 execute  ok page.goto("/cart")
+[  119.6s] step  18 evaluate as-expected (rules): No errors; now on /cart ("Your Shopping Cart – James QA Shop"). — The application responded with no problems detected.
+[  119.6s] step  19 analyse  https://james-qa-shop.myshopify.com/cart — Investigate unusual behaviour on /cart (GET /products/canvas-tote answered 404): repeat the action and see if it happens again.
+[  119.7s] step  19 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[  124.7s] step  19 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[  125.6s] step  19 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  125.6s] step  20 analyse  https://james-qa-shop.myshopify.com/cart — Investigate unusual behaviour on /cart (GET /products/canvas-tote answered 404): repeat the action and see if it happens again.
+[  125.6s] step  20 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[  130.7s] step  20 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[  131.8s] step  20 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  131.8s] step  21 analyse  https://james-qa-shop.myshopify.com/cart — 15 page(s) not yet visited from /cart, such as "Home", "Contact", "James QA Shop": widen coverage of cart line quantities.
+[  131.8s] step  21 generate click: visit unexplored link "Log in" — expected: Opens /customer_authentication/redirect without errors.
+[  134.5s] step  21 execute  ok page.get_by_role("main").get_by_role("link", name="Log in", exact=True).click()
+[  136.7s] step  21 evaluate unclear (rules): console warning: [bugsnag-light] failed to start session; console warning: BreadcrumbsPluginFetchError: Failed to fetch
+    at https://cdn.shopify.com/shopifycloud/customer-authentication-web/pro; console warning: [Bugsnag] Filtered unactionable error: {errorClass: BreadcrumbsPluginFetchError, message: Failed to fetch, severity: war; console warning: Failed to execute action. Retrying in 2092ms.; console warning: Failed to execute action. Retrying in 2067ms.; console warning: Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('https://pay.shopify.com') does not match th — Unusual behaviour that no check counts as a bug: worth investigating.
+[  136.7s] step  21 state    cart changed: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00 → unavailable (HTTP 404); cookies set: _shop_app_essential
+[  136.7s] step  21 unusual  console warning: [bugsnag-light] failed to start session; console warning: BreadcrumbsPluginFetchError: Failed to fetch
+    at https://cdn.shopify.com/shopifycloud/customer-authentication-web/pro; console warning: [Bugsnag] Filtered unactionable error: {errorClass: BreadcrumbsPluginFetchError, message: Failed to fetch, severity: war; console warning: Failed to execute action. Retrying in 2092ms.; console warning: Failed to execute action. Retrying in 2067ms.; console warning: Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('https://pay.shopify.com') does not match th → lead: investigate /cart
+[  136.7s] step  22 risks    email input: validation and injection ("Email"); email input: validation and injection ("Email me with news and offers")
+[  136.7s] step  22 analyse  https://shopify.com/authentication/76941885601/login?analytics_trace_id=2606a6e7-b779-41cf-83d4-7e5efcb7fef8&client_id=e48e9ae4-6627-46ff-8231-1169ee0b1c88&locale=en-US&redirect_uri=%2Fauthentication%2F76941885601%2Foauth%2Fauthorize%3Fanalytics_trace_id%3D2606a6e7-b779-41cf-83d4-7e5efcb7fef8%26buyer_flags%3DeyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqYW1lcy1xYS1zaG9wLm15c2hvcGlmeS5jb20iLCJmbGFncyI6W10sImV4cCI6MTc5ODUxNzI2NiwibmJmIjoxNzk3OTEyNDY2fQ.sA3-D6rIU6-87Jsa0sg7i3s95FCqFOzBmbU-aadIC3I%26client_id%3De48e9ae4-6627-46ff-8231-1169ee0b1c88%26locale%3Den-US%26nonce%3Da6fc340d-f1ec-4a7a-9593-c49531bdfa09%26redirect_uri%3Dhttps%253A%252F%252Fshopify.com%252F76941885601%252Faccount%252Fcallback%26region_country%3DUS%26response_type%3Dcode%26scope%3Dopenid%2Bemail%2Bcustomer-account-api%253Afull%26state%3DhWNKZC9ggEpEiHXiS5eBsvac&region_country=US — Untested input on /authentication/76941885601/login ("Email"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[  136.7s] step  22 generate goto: return to a charter start page — expected: /cart loads without errors.
+[  137.2s] step  22 execute  FAILED page.goto("/cart") (Page.goto: net::ERR_BLOCKED_BY_CLIENT at https://shopify.com/cart)
+[  137.4s] step  22 evaluate unexpected (rules): Console error: Unsafe attempt to load URL https://cdn.shopify.com/shopifycloud/customer-authent; Console error: [bugsnag] Session failed to send… Error: Request failed with status 0
+    at i.o; Console error: Error producing monorail event MonorailRequestError: Error completing request. A — Breaks the business rule: Pages work without script errors.
+[  137.4s] step  22 state    cart changed: unavailable (HTTP 404) → unavailable (APIRequestContext.get: Invalid URL)
+[  137.4s] step  22 unusual  the basket changed on navigation alone: cart changed: unavailable (HTTP 404) → unavailable (APIRequestContext.get: Invalid URL) → lead: investigate /authentication/76941885601/login
+[  138.4s] step  22 record   defect candidate fp-f8b608a1 sev-low Console error: Unsafe attempt to load URL https://cdn.shopify.com/shopifycloud/customer-authent; breaks: Pages work without script errors; sessions/cart-quantity-boundaries/defects/fp-f8b608a1.md
+[  138.7s] step  22 record   defect candidate fp-d8a14076 sev-low Console error: [bugsnag] Session failed to send… Error: Request failed with status 0
+    at i.o; breaks: Pages work without script errors; sessions/cart-quantity-boundaries/defects/fp-d8a14076.md
+[  139.1s] step  22 record   defect candidate fp-fb4184f7 sev-low Console error: Error producing monorail event MonorailRequestError: Error completing request. A; breaks: Pages work without script errors; sessions/cart-quantity-boundaries/defects/fp-fb4184f7.md
+[  139.1s] step  23 analyse  chrome-error://chromewebdata/ — Everything on / has been tried: change state (go back, repeat, change amounts) to discover crashes or wrong totals.
+[  139.1s] step  23 generate goto: return to a charter start page — expected: /products/canvas-tote loads without errors.
+[  139.1s] step  23 execute  FAILED page.goto("/products/canvas-tote") (Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL)
+[  139.1s] step  23 evaluate unclear (rules): The action could not be done: Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL — Nothing was learnt about the application.
+[  139.1s] step  24 analyse  chrome-error://chromewebdata/ — Everything on / has been tried: change state (go back, repeat, change amounts) to discover crashes or wrong totals.
+[  139.1s] step  24 generate goto: return to a charter start page — expected: /products/canvas-tote loads without errors.
+[  139.1s] step  24 execute  FAILED page.goto("/products/canvas-tote") (Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL)
+[  139.1s] step  24 evaluate unclear (rules): The action could not be done: Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL — Nothing was learnt about the application.
+[  139.1s] step  25 analyse  chrome-error://chromewebdata/ — Everything on / has been tried: change state (go back, repeat, change amounts) to discover crashes or wrong totals.
+[  139.2s] step  25 generate goto: return to a charter start page — expected: /products/canvas-tote loads without errors.
+[  139.2s] step  25 execute  FAILED page.goto("/products/canvas-tote") (Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL)
+[  139.2s] step  25 evaluate unclear (rules): The action could not be done: Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL — Nothing was learnt about the application.
+[  139.2s] step  26 analyse  chrome-error://chromewebdata/ — Everything on / has been tried: change state (go back, repeat, change amounts) to discover crashes or wrong totals.
+[  139.2s] step  26 generate goto: return to a charter start page — expected: /products/canvas-tote loads without errors.
+[  139.2s] step  26 execute  FAILED page.goto("/products/canvas-tote") (Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL)
+[  139.2s] step  26 evaluate unclear (rules): The action could not be done: Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL — Nothing was learnt about the application.
+[  139.2s] step  26 stop     5 actions in a row could not be done.

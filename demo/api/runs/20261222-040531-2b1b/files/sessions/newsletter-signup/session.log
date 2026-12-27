@@ -1,0 +1,91 @@
+[    5.4s] step   0 start    newsletter-signup on https://james-qa-shop.myshopify.com/; budget 50 steps, 20 min
+[    7.1s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    7.1s] step   1 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[    7.1s] step   1 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use back-alley tour with boundary, invalid and unusual values.
+[    7.1s] step   1 generate click: visit unexplored link "Cart" — expected: Opens /cart without errors.
+[    7.2s] step   1 execute  ok page.locator("#cart-icon-bubble").click()
+[   11.3s] step   1 evaluate unclear (rules): Expected /cart, now on / ("James QA Shop"). — The link led elsewhere, possibly a redirect.
+[   11.3s] step   1 unusual  unclear: Expected /cart, now on / ("James QA Shop"). → lead: investigate /
+[   11.3s] step   2 analyse  https://james-qa-shop.myshopify.com/ — Investigate unusual behaviour on / (unclear: Expected /cart, now on / ("James QA Shop").): repeat the action and see if it happens again.
+[   11.3s] step   2 generate goto: return to a charter start page — expected: / loads without errors.
+[   13.8s] step   2 execute  ok page.goto("/")
+[   15.5s] step   2 evaluate as-expected (rules): No errors; now on / ("James QA Shop"). — The application responded with no problems detected.
+[   15.5s] step   3 analyse  https://james-qa-shop.myshopify.com/ — Investigate unusual behaviour on / (unclear: Expected /cart, now on / ("James QA Shop").): repeat the action and see if it happens again.
+[   15.5s] step   3 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   17.4s] step   3 execute  ok page.goto("/")
+[   19.2s] step   3 evaluate as-expected (rules): No errors; now on / ("James QA Shop"). — The application responded with no problems detected.
+[   19.2s] step   4 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use back-alley tour with boundary, invalid and unusual values.
+[   19.2s] step   4 generate click: visit unexplored link "The Multi-managed Snowboard" — expected: Opens /products/the-multi-managed-snowboard without errors.
+[   20.9s] step   4 execute  ok page.get_by_role("main").get_by_role("link", name="The Multi-managed Snowboard", exact=True).click()
+[   22.3s] step   4 evaluate unclear (rules): console warning: [bugsnag-light] failed to start session; console warning: TypeError: Failed to fetch
+    at qi.startSession (https://james-qa-shop.myshopify.com/cdn/shopifycloud/portable-wallets — Unusual behaviour that no check counts as a bug: worth investigating.
+[   22.3s] step   4 unusual  console warning: [bugsnag-light] failed to start session; console warning: TypeError: Failed to fetch
+    at qi.startSession (https://james-qa-shop.myshopify.com/cdn/shopifycloud/portable-wallets → lead: investigate /
+[   22.3s] step   5 analyse  https://james-qa-shop.myshopify.com/products/the-multi-managed-snowboard — Untested input on /products/the-multi-managed-snowboard ("Search"): use back-alley tour with boundary, invalid and unusual values.
+[   22.3s] step   5 generate fill: back-alley tour: try "😀🛒" in "Search" — expected: The field accepts "😀🛒", or rejects it with a clear message.
+[   27.4s] step   5 execute  FAILED page.locator("#Search-In-Modal").fill("\ud83d\ude00\ud83d\uded2") (Locator.fill: Timeout 5000ms exceeded.)
+[   29.4s] step   5 evaluate unexpected (rules): Console error: Suppressed error while exporting metrics: TypeError: Failed to fetch
+    at wind — Breaks the business rule: Pages work without script errors.
+[   30.2s] step   5 record   defect candidate fp-042ec357 sev-low Console error: Suppressed error while exporting metrics: TypeError: Failed to fetch
+    at wind; breaks: Pages work without script errors; sessions/newsletter-signup/defects/fp-042ec357.md
+[   30.2s] step   6 analyse  https://james-qa-shop.myshopify.com/products/the-multi-managed-snowboard — 17 page(s) not yet visited from /products/the-multi-managed-snowboard, such as "Catalog", "Contact", "Log in": widen coverage of the footer newsletter form.
+[   30.2s] step   6 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   35.3s] step   6 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   36.6s] step   6 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   36.6s] step   7 analyse  https://james-qa-shop.myshopify.com/products/the-multi-managed-snowboard — 17 page(s) not yet visited from /products/the-multi-managed-snowboard, such as "Catalog", "Contact", "Log in": widen coverage of the footer newsletter form.
+[   36.6s] step   7 generate click: submit "Add to cart" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   36.7s] step   7 execute  ok page.get_by_role("main").get_by_role("button", name="Add to cart", exact=True).click()
+[   38.3s] step   7 evaluate as-expected (rules): No errors; now on /products/the-multi-managed-snowboard ("The Multi-managed Snowboard – James QA Shop"). — The application responded with no problems detected.
+[   38.3s] step   7 state    cart changed: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00 → 1 item(s) in 1 line(s), subtotal 629.95, total 629.95; cookies set: cart
+[   38.3s] step   8 analyse  https://james-qa-shop.myshopify.com/products/the-multi-managed-snowboard — 17 page(s) not yet visited from /products/the-multi-managed-snowboard, such as "Catalog", "Contact", "Log in": widen coverage of the footer newsletter form.
+[   38.3s] step   8 generate click: visit unexplored link "Shipping" — expected: Opens /policies/shipping-policy without errors.
+[   43.3s] step   8 execute  FAILED page.get_by_role("main").get_by_role("link", name="Shipping", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   44.6s] step   8 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   44.6s] step   9 risks    quantity or amount input: boundary values and totals ("Decrease quantity for The Multi-managed Snowboard"); quantity or amount input: boundary values and totals ("Quantity for The Multi-managed Snowboard"); quantity or amount input: boundary values and totals ("Increase quantity for The Multi-managed Snowboard"); destructive action: state consistency afterwards ("Remove The Multi-managed Snowboard"); search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[   44.6s] step   9 analyse  https://james-qa-shop.myshopify.com/products/the-multi-managed-snowboard — Untested input on /products/the-multi-managed-snowboard ("Search"): use back-alley tour with boundary, invalid and unusual values.
+[   44.6s] step   9 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   47.2s] step   9 execute  ok page.goto("/")
+[   48.6s] step   9 evaluate as-expected (rules): No errors; now on / ("James QA Shop"). — The application responded with no problems detected.
+[   48.7s] step  10 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[   48.7s] step  10 analyse  https://james-qa-shop.myshopify.com/ — Investigate unusual behaviour on / (console warning: [bugsnag-light] failed to start session): repeat the action and see if it happens again.
+[   48.7s] step  10 generate click: visit unexplored link "Catalog" — expected: Opens /collections/all without errors.
+[   49.6s] step  10 execute  ok page.get_by_role("banner").get_by_role("link", name="Catalog", exact=True).click()
+[   51.4s] step  10 evaluate as-expected (rules): Opened /collections/all. — The link led where it said, with no errors.
+[   51.4s] step  11 risks    search: unusual queries, empty results ("Search"); destructive action: state consistency afterwards ("Remove all"); discount entry: stale or stacked discounts, totals ("Gift Card Sold out"); prices shown next to editable inputs: calculation integrity
+[   51.4s] step  11 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Search", "Sort by:"): use back-alley tour with boundary, invalid and unusual values.
+[   51.4s] step  11 generate click: visit unexplored link "Log in" — expected: Opens /customer_authentication/redirect without errors.
+[   54.2s] step  11 execute  ok page.get_by_role("banner").get_by_role("link", name="Log in", exact=True).click()
+[   55.6s] step  11 evaluate unclear (rules): console warning: [bugsnag-light] failed to start session; console warning: BreadcrumbsPluginFetchError: Failed to fetch
+    at https://cdn.shopify.com/shopifycloud/customer-authentication-web/pro; console warning: [Bugsnag] Filtered unactionable error: {errorClass: BreadcrumbsPluginFetchError, message: Failed to fetch, severity: war; console warning: Failed to execute action. Retrying in 2094ms.; console warning: Failed to execute action. Retrying in 2025ms.; console warning: Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('https://pay.shopify.com') does not match th — Unusual behaviour that no check counts as a bug: worth investigating.
+[   55.6s] step  11 state    cart changed: 1 item(s) in 1 line(s), subtotal 629.95, total 629.95 → unavailable (HTTP 404); cookies set: _shop_app_essential
+[   55.6s] step  11 unusual  console warning: [bugsnag-light] failed to start session; console warning: BreadcrumbsPluginFetchError: Failed to fetch
+    at https://cdn.shopify.com/shopifycloud/customer-authentication-web/pro; console warning: [Bugsnag] Filtered unactionable error: {errorClass: BreadcrumbsPluginFetchError, message: Failed to fetch, severity: war; console warning: Failed to execute action. Retrying in 2094ms.; console warning: Failed to execute action. Retrying in 2025ms.; console warning: Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('https://pay.shopify.com') does not match th → lead: investigate /collections/all
+[   55.6s] step  12 risks    email input: validation and injection ("Email"); email input: validation and injection ("Email me with news and offers")
+[   55.6s] step  12 analyse  https://shopify.com/authentication/76941885601/login?analytics_trace_id=9ae59bfe-843b-47c8-9584-15392a2617a1&client_id=e48e9ae4-6627-46ff-8231-1169ee0b1c88&locale=en-US&redirect_uri=%2Fauthentication%2F76941885601%2Foauth%2Fauthorize%3Fanalytics_trace_id%3D9ae59bfe-843b-47c8-9584-15392a2617a1%26buyer_flags%3DeyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqYW1lcy1xYS1zaG9wLm15c2hvcGlmeS5jb20iLCJmbGFncyI6W10sImV4cCI6MTc5ODUxOTE5MywibmJmIjoxNzk3OTE0MzkzfQ.ImJrmFQAnsokz8dHtvwbHe5YvkOYERN_kpWp3p_ACJY%26client_id%3De48e9ae4-6627-46ff-8231-1169ee0b1c88%26locale%3Den-US%26nonce%3Ddf849909-677e-4c26-95ad-1bc15221584c%26redirect_uri%3Dhttps%253A%252F%252Fshopify.com%252F76941885601%252Faccount%252Fcallback%26region_country%3DUS%26response_type%3Dcode%26scope%3Dopenid%2Bemail%2Bcustomer-account-api%253Afull%26state%3DhWNKZFPX4b8lq4W7JnbFwDVC&region_country=US — Untested input on /authentication/76941885601/login ("Email"): use back-alley tour with boundary, invalid and unusual values.
+[   55.6s] step  12 generate goto: return to a charter start page — expected: / loads without errors.
+[   55.8s] step  12 execute  FAILED page.goto("/") (Page.goto: net::ERR_BLOCKED_BY_CLIENT at https://shopify.com/)
+[   55.9s] step  12 evaluate unexpected (rules): Console error: Unsafe attempt to load URL https://cdn.shopify.com/shopifycloud/customer-authent; Console error: [bugsnag] Session failed to send… Error: Request failed with status 0
+    at i.o; Console error: Error producing monorail event MonorailRequestError: Error completing request. A — Breaks the business rule: Pages work without script errors.
+[   55.9s] step  12 state    cart changed: unavailable (HTTP 404) → unavailable (APIRequestContext.get: Invalid URL)
+[   55.9s] step  12 unusual  the basket changed on navigation alone: cart changed: unavailable (HTTP 404) → unavailable (APIRequestContext.get: Invalid URL) → lead: investigate /authentication/76941885601/login
+[   56.4s] step  12 record   defect candidate fp-f8b608a1 sev-low Console error: Unsafe attempt to load URL https://cdn.shopify.com/shopifycloud/customer-authent; breaks: Pages work without script errors; sessions/newsletter-signup/defects/fp-f8b608a1.md
+[   56.5s] step  12 record   defect candidate fp-d8a14076 sev-low Console error: [bugsnag] Session failed to send… Error: Request failed with status 0
+    at i.o; breaks: Pages work without script errors; sessions/newsletter-signup/defects/fp-d8a14076.md
+[   56.8s] step  12 record   defect candidate fp-fb4184f7 sev-low Console error: Error producing monorail event MonorailRequestError: Error completing request. A; breaks: Pages work without script errors; sessions/newsletter-signup/defects/fp-fb4184f7.md
+[   56.8s] step  13 analyse  chrome-error://chromewebdata/ — Investigate unusual behaviour on / (console warning: [bugsnag-light] failed to start session): repeat the action and see if it happens again.
+[   56.8s] step  13 generate goto: return to a charter start page — expected: / loads without errors.
+[   56.8s] step  13 execute  FAILED page.goto("/") (Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL)
+[   56.9s] step  13 evaluate unclear (rules): The action could not be done: Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL — Nothing was learnt about the application.
+[   56.9s] step  14 analyse  chrome-error://chromewebdata/ — Everything on / has been tried: change state (go back, repeat, change amounts) to discover crashes or missing validation.
+[   56.9s] step  14 generate goto: return to a charter start page — expected: / loads without errors.
+[   56.9s] step  14 execute  FAILED page.goto("/") (Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL)
+[   56.9s] step  14 evaluate unclear (rules): The action could not be done: Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL — Nothing was learnt about the application.
+[   56.9s] step  15 analyse  chrome-error://chromewebdata/ — Everything on / has been tried: change state (go back, repeat, change amounts) to discover crashes or missing validation.
+[   56.9s] step  15 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   56.9s] step  15 execute  FAILED page.goto("/") (Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL)
+[   56.9s] step  15 evaluate unclear (rules): The action could not be done: Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL — Nothing was learnt about the application.
+[   56.9s] step  16 analyse  chrome-error://chromewebdata/ — Everything on / has been tried: change state (go back, repeat, change amounts) to discover crashes or missing validation.
+[   56.9s] step  16 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   57.0s] step  16 execute  FAILED page.goto("/") (Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL)
+[   57.0s] step  16 evaluate unclear (rules): The action could not be done: Page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL — Nothing was learnt about the application.
+[   57.0s] step  16 stop     5 actions in a row could not be done.

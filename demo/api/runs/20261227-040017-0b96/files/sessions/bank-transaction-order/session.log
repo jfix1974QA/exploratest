@@ -1,0 +1,178 @@
+[    2.6s] step   0 reset    the local copy's sample data was put back
+[    3.9s] step   0 start    bank-transaction-order on http://localhost:8080/parabank/findtrans.htm; budget 40 steps, 15 min
+[    5.1s] step   1 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount")
+[    5.1s] step   1 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction id", "transaction date"): use data variety / timeline tour with boundary, invalid and unusual values.
+[    5.1s] step   1 generate click: visit unexplored link "home" — expected: Opens /parabank/index.htm without errors.
+[    5.4s] step   1 execute  ok page.get_by_role("link", name="home", exact=True).click()
+[    6.2s] step   1 evaluate as-expected (rules): Opened /parabank/index.htm. — The link led where it said, with no errors.
+[    6.4s] step   2 risks    payment control: test mode only, duplicate charges ("Bill Pay"); payment control: test mode only, duplicate charges ("New! Online Bill Pay")
+[    6.4s] step   2 analyse  http://localhost:8080/parabank/index.htm — 24 page(s) not yet visited from /parabank/index.htm, such as "About Us", "Services", "Products": widen coverage of transactions created in quick succession.
+[    6.4s] step   2 generate click: visit unexplored link "Read More" — expected: Opens /parabank/news.htm without errors.
+[    6.6s] step   2 execute  ok page.locator("a >> nth=29").click()
+[    7.3s] step   2 evaluate as-expected (rules): Opened /parabank/news.htm. — The link led where it said, with no errors.
+[    7.6s] step   3 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[    7.6s] step   3 analyse  http://localhost:8080/parabank/news.htm — 19 page(s) not yet visited from /parabank/news.htm, such as "About Us", "Services", "Products": widen coverage of transactions created in quick succession.
+[    7.6s] step   3 generate click: visit unexplored link "Services" — expected: Opens /parabank/services.htm without errors.
+[    8.0s] step   3 execute  ok page.locator("a >> nth=26").click()
+[    8.9s] step   3 evaluate as-expected (rules): Opened /parabank/services.htm. — The link led where it said, with no errors.
+[    8.9s] step   4 analyse  http://localhost:8080/parabank/services.htm — 21 page(s) not yet visited from /parabank/services.htm, such as "About Us", "Products", "Locations": widen coverage of transactions created in quick succession.
+[    8.9s] step   4 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/transfer.htm loads without errors.
+[    9.2s] step   4 execute  ok page.goto("/parabank/transfer.htm")
+[   10.3s] step   4 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   10.3s] step   4 state    accounts changed: nothing → 12345 -$2300.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1351.12; transactions since the start changed: nothing → none
+[   10.3s] step   5 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("input", "from account id", "to account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   10.3s] step   5 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   10.3s] step   5 execute  ok page.locator("#amount").fill("12-01-2026")
+[   10.6s] step   5 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   10.6s] step   6 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id", "to account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   10.6s] step   6 generate fill: choose a different "to account id" from "from account id" — expected: "54321" is selected.
+[   10.7s] step   6 execute  ok page.locator("#toAccountId").select_option(label="54321")
+[   11.0s] step   6 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   11.0s] step   7 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   11.0s] step   7 generate click: submit "Transfer" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   11.1s] step   7 execute  ok page.get_by_role("button", name="Transfer", exact=True).click()
+[   11.7s] step   7 evaluate unexpected (rules): Console error: Server returned 400: Server timeout — Breaks the business rule: Pages work without script errors.
+[   11.7s] step   7 unusual  POST /parabank/services_proxy/bank/transfer answered 400 → lead: investigate /parabank/transfer.htm
+[   11.9s] step   7 record   defect candidate fp-f03d2c95 sev-low Console error: Server returned 400: Server timeout; breaks: Pages work without script errors; sessions/bank-transaction-order/defects/fp-f03d2c95.md
+[   11.9s] step   8 analyse  http://localhost:8080/parabank/transfer.htm — Investigate unusual behaviour on /parabank/transfer.htm (POST /parabank/services_proxy/bank/transfer answered 400): repeat the action and see if it happens again.
+[   11.9s] step   8 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/transfer.htm loads without errors.
+[   12.2s] step   8 execute  ok page.goto("/parabank/transfer.htm")
+[   13.0s] step   8 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   13.0s] step   9 analyse  http://localhost:8080/parabank/transfer.htm — Investigate unusual behaviour on /parabank/transfer.htm (POST /parabank/services_proxy/bank/transfer answered 400): repeat the action and see if it happens again.
+[   13.0s] step   9 generate click: visit unexplored link "contact" — expected: Opens /parabank/contact.htm without errors.
+[   13.3s] step   9 execute  ok page.get_by_role("link", name="contact", exact=True).click()
+[   14.2s] step   9 evaluate as-expected (rules): Opened /parabank/contact.htm. — The link led where it said, with no errors.
+[   14.2s] step  10 risks    payment control: test mode only, duplicate charges ("Bill Pay"); email input: validation and injection ("email")
+[   14.2s] step  10 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("name", "email", "phone"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   14.2s] step  10 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   14.2s] step  10 execute  ok page.locator("#name").fill("12-01-2026")
+[   14.7s] step  10 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   14.7s] step  11 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("email", "phone", "message"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   14.7s] step  11 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   14.7s] step  11 execute  ok page.locator("#email").fill("12-01-2026")
+[   15.1s] step  11 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   15.1s] step  12 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("phone", "message"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   15.1s] step  12 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   15.1s] step  12 execute  ok page.locator("#phone").fill("12-01-2026")
+[   15.4s] step  12 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   15.4s] step  13 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("message"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   15.4s] step  13 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   15.4s] step  13 execute  ok page.locator("#message").fill("12-01-2026")
+[   15.7s] step  13 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   15.7s] step  14 analyse  http://localhost:8080/parabank/contact.htm — 14 page(s) not yet visited from /parabank/contact.htm, such as "About Us", "Products", "Locations": widen coverage of transactions created in quick succession.
+[   15.7s] step  14 generate click: submit "Send to Customer Care" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   16.0s] step  14 execute  ok page.get_by_role("button", name="Send to Customer Care", exact=True).click()
+[   16.7s] step  14 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   16.7s] step  15 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   16.7s] step  15 analyse  http://localhost:8080/parabank/contact.htm — 14 page(s) not yet visited from /parabank/contact.htm, such as "About Us", "Products", "Locations": widen coverage of transactions created in quick succession.
+[   16.7s] step  15 generate click: visit unexplored link "About Us" — expected: Opens /parabank/about.htm without errors.
+[   17.0s] step  15 execute  ok page.locator("a >> nth=19").click()
+[   17.8s] step  15 evaluate as-expected (rules): Opened /parabank/about.htm. — The link led where it said, with no errors.
+[   17.8s] step  16 analyse  http://localhost:8080/parabank/about.htm — 12 page(s) not yet visited from /parabank/about.htm, such as "Products", "Locations", "Open New Account": widen coverage of transactions created in quick succession.
+[   17.8s] step  16 generate click: visit unexplored link "Transfer Funds" — expected: Opens /parabank/transfer.htm without errors.
+[   18.1s] step  16 execute  ok page.get_by_role("link", name="Transfer Funds", exact=True).click()
+[   18.9s] step  16 evaluate as-expected (rules): Opened /parabank/transfer.htm. — The link led where it said, with no errors.
+[   18.9s] step  17 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   18.9s] step  17 generate fill: data variety / timeline tour: try "02-30-2026" in "input" — expected: The field accepts "02-30-2026", or rejects it with a clear message.
+[   18.9s] step  17 execute  ok page.locator("#amount").fill("02-30-2026")
+[   19.2s] step  17 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   19.2s] step  18 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   19.2s] step  18 generate fill: choose a different "to account id" from "from account id" — expected: "54321" is selected.
+[   19.2s] step  18 execute  ok page.locator("#toAccountId").select_option(label="54321")
+[   19.6s] step  18 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   19.6s] step  19 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   19.6s] step  19 generate click: submit "Transfer" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   19.6s] step  19 execute  ok page.get_by_role("button", name="Transfer", exact=True).click()
+[   20.1s] step  19 evaluate unclear (rules): POST /parabank/services_proxy/bank/transfer answered 400 — Unusual behaviour that no check counts as a bug: worth investigating.
+[   20.1s] step  19 unusual  POST /parabank/services_proxy/bank/transfer answered 400 → lead: investigate /parabank/transfer.htm
+[   20.1s] step  20 analyse  http://localhost:8080/parabank/transfer.htm — Investigate unusual behaviour on /parabank/transfer.htm (POST /parabank/services_proxy/bank/transfer answered 400): repeat the action and see if it happens again.
+[   20.1s] step  20 generate click: visit unexplored link "Site Map" — expected: Opens /parabank/sitemap.htm without errors.
+[   20.3s] step  20 execute  ok page.get_by_role("link", name="Site Map", exact=True).click()
+[   21.2s] step  20 evaluate as-expected (rules): Opened /parabank/sitemap.htm. — The link led where it said, with no errors.
+[   21.2s] step  21 analyse  http://localhost:8080/parabank/sitemap.htm — 17 page(s) not yet visited from /parabank/sitemap.htm, such as "Products", "Locations", "Open New Account": widen coverage of transactions created in quick succession.
+[   21.2s] step  21 generate click: visit unexplored link "Open New Account" — expected: Opens /parabank/openaccount.htm without errors.
+[   21.5s] step  21 execute  ok page.locator("a >> nth=10").click()
+[   22.3s] step  21 evaluate as-expected (rules): Opened /parabank/openaccount.htm. — The link led where it said, with no errors.
+[   22.3s] step  22 analyse  http://localhost:8080/parabank/openaccount.htm — Untested input on /parabank/openaccount.htm ("type", "from account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   22.3s] step  22 generate click: submit "Open New Account" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   22.4s] step  22 execute  ok page.get_by_role("button", name="Open New Account", exact=True).click()
+[   22.9s] step  22 evaluate as-expected (rules): No errors; now on /parabank/openaccount.htm ("ParaBank | Open Account"). — The application responded with no problems detected.
+[   22.9s] step  22 state    accounts changed: 12345 -$2300.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1351.12 → 12345 -$2400.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 13566 $100.00; 54321 $1351.12; transactions since the start changed: none → Debit $100.00 in 12345
+[   22.9s] step  23 analyse  http://localhost:8080/parabank/openaccount.htm — 10 page(s) not yet visited from /parabank/openaccount.htm, such as "Products", "Locations", "Accounts Overview": widen coverage of transactions created in quick succession.
+[   22.9s] step  23 generate click: visit unexplored link "Bill Pay" — expected: Opens /parabank/billpay.htm without errors.
+[   23.1s] step  23 execute  ok page.get_by_role("link", name="Bill Pay", exact=True).click()
+[   24.0s] step  23 evaluate as-expected (rules): Opened /parabank/billpay.htm. — The link led where it said, with no errors.
+[   24.0s] step  24 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[   24.0s] step  24 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee name", "payee address street", "payee address city"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   24.0s] step  24 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   24.0s] step  24 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("12-01-2026")
+[   24.3s] step  24 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   24.3s] step  25 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address street", "payee address city", "payee address state"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   24.3s] step  25 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   24.4s] step  25 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("12-01-2026")
+[   24.7s] step  25 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   24.7s] step  26 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address city", "payee address state", "payee address zip code"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   24.7s] step  26 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   24.7s] step  26 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("12-01-2026")
+[   25.0s] step  26 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   25.0s] step  27 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address state", "payee address zip code", "payee phone number"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   25.0s] step  27 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   25.1s] step  27 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("12-01-2026")
+[   25.4s] step  27 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   25.4s] step  28 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address zip code", "payee phone number", "payee account number"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   25.4s] step  28 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   25.4s] step  28 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("12-01-2026")
+[   25.7s] step  28 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   25.7s] step  29 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee phone number", "payee account number", "verify account"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   25.7s] step  29 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   25.7s] step  29 execute  ok page.locator("#\\39 35fdf1d-eaad-4459-b152-c5d973719d2b").fill("12-01-2026")
+[   26.1s] step  29 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   26.1s] step  30 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee account number", "verify account", "amount"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   26.1s] step  30 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   26.1s] step  30 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12-01-2026")
+[   26.5s] step  30 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   26.5s] step  31 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("verify account", "amount", "from account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   26.5s] step  31 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   26.5s] step  31 execute  ok page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12-01-2026")
+[   26.9s] step  31 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   26.9s] step  32 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("amount", "from account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   26.9s] step  32 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   26.9s] step  32 execute  ok page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+[   27.3s] step  32 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   27.3s] step  33 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   27.3s] step  33 generate click: submit "Send Payment" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   27.4s] step  33 execute  ok page.get_by_role("button", name="Send Payment", exact=True).click()
+[   27.9s] step  33 evaluate unexpected (rules): Console error: Server returned timeout: Server timeout — Breaks the business rule: Pages work without script errors.
+[   27.9s] step  33 unusual  POST /parabank/services_proxy/bank/billpay answered 400 → lead: investigate /parabank/billpay.htm
+[   28.1s] step  33 record   defect candidate fp-3b7d0666 sev-low Console error: Server returned timeout: Server timeout; breaks: Pages work without script errors; sessions/bank-transaction-order/defects/fp-3b7d0666.md
+[   28.1s] step  34 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   28.1s] step  34 analyse  http://localhost:8080/parabank/billpay.htm — Investigate unusual behaviour on /parabank/billpay.htm (POST /parabank/services_proxy/bank/billpay answered 400): repeat the action and see if it happens again.
+[   28.1s] step  34 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/findtrans.htm loads without errors.
+[   28.3s] step  34 execute  ok page.goto("/parabank/findtrans.htm")
+[   29.2s] step  34 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   29.2s] step  35 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount")
+[   29.2s] step  35 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction id", "transaction date"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   29.2s] step  35 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   29.2s] step  35 execute  ok page.locator("#transactionId").fill("12-01-2026")
+[   29.6s] step  35 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   29.6s] step  36 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction date", "from date"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   29.6s] step  36 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   29.6s] step  36 execute  ok page.locator("#transactionDate").fill("12-01-2026")
+[   29.9s] step  36 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   30.0s] step  37 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "from date", "to date"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   30.0s] step  37 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   30.0s] step  37 execute  ok page.locator("#fromDate").fill("12-01-2026")
+[   30.3s] step  37 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   30.3s] step  38 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "to date", "amount"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   30.3s] step  38 generate fill: valid value so the flow can continue — expected: The field accepts "12-01-2026", or rejects it with a clear message.
+[   30.4s] step  38 execute  ok page.locator("#toDate").fill("12-01-2026")
+[   30.7s] step  38 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   30.7s] step  39 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "amount"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   30.7s] step  39 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   30.7s] step  39 execute  ok page.locator("#amount").fill("10")
+[   31.1s] step  39 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   31.1s] step  40 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use data variety / timeline tour with boundary, invalid and unusual values.
+[   31.1s] step  40 generate click: submit "Find Transactions" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   31.1s] step  40 execute  ok page.locator("#findByAmount").click()
+[   31.4s] step  40 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   31.4s] step  40 stop     Step budget used (40 steps).

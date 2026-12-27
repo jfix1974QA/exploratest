@@ -1,0 +1,183 @@
+[    2.8s] step   0 reset    the local copy's sample data was put back
+[    4.3s] step   0 start    bank-repeated-payments on http://localhost:8080/parabank/billpay.htm; budget 40 steps, 15 min
+[    5.2s] step   1 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[    5.2s] step   1 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee name", "payee address street", "payee address city"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    5.2s] step   1 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    5.3s] step   1 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("10")
+[    5.6s] step   1 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    5.8s] step   2 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address street", "payee address city", "payee address state"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    5.8s] step   2 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    5.9s] step   2 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+[    6.2s] step   2 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    6.4s] step   3 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address city", "payee address state", "payee address zip code"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    6.4s] step   3 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    6.4s] step   3 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+[    6.8s] step   3 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    6.8s] step   4 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address state", "payee address zip code", "payee phone number"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    6.8s] step   4 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    6.8s] step   4 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+[    7.1s] step   4 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    7.1s] step   5 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address zip code", "payee phone number", "payee account number"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    7.1s] step   5 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    7.2s] step   5 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+[    7.5s] step   5 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    7.5s] step   6 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee phone number", "payee account number", "verify account"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    7.5s] step   6 generate fill: valid value so the flow can continue — expected: The field accepts "12345", or rejects it with a clear message.
+[    7.5s] step   6 execute  ok page.locator("#\\30 243d7d0-4692-4ae3-bc04-e03e1056b4b7").fill("12345")
+[    7.8s] step   6 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    7.8s] step   7 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee account number", "verify account", "amount"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    7.8s] step   7 generate fill: valid value so the flow can continue — expected: The field accepts "12345", or rejects it with a clear message.
+[    7.8s] step   7 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+[    8.1s] step   7 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    8.1s] step   8 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("verify account", "amount", "from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    8.1s] step   8 generate fill: valid value so the flow can continue — expected: The field accepts "12345", or rejects it with a clear message.
+[    8.2s] step   8 execute  ok page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+[    8.5s] step   8 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    8.5s] step   9 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("amount", "from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    8.5s] step   9 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    8.5s] step   9 execute  ok page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+[    8.8s] step   9 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    8.8s] step  10 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[    8.8s] step  10 generate click: submit "Send Payment" twice quickly: it must count once — expected: The form is submitted once, however many times it is clicked.
+[    8.9s] step  10 execute  ok page.get_by_role("button", name="Send Payment", exact=True).dblclick()
+[    9.2s] step  10 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Payment Complete"). — The application responded with no problems detected.
+[    9.2s] step  11 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[    9.2s] step  11 analyse  http://localhost:8080/parabank/billpay.htm — 20 page(s) not yet visited from /parabank/billpay.htm, such as "About Us", "Services", "Products": widen coverage of paying a bill and transferring money.
+[    9.2s] step  11 generate goto: return to a charter start page — expected: /parabank/billpay.htm loads without errors.
+[    9.5s] step  11 execute  ok page.goto("/parabank/billpay.htm")
+[   10.3s] step  11 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   10.3s] step  12 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[   10.3s] step  12 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   10.3s] step  12 generate click: visit unexplored link "Accounts Overview" — expected: Opens /parabank/overview.htm without errors.
+[   10.5s] step  12 execute  ok page.get_by_role("link", name="Accounts Overview", exact=True).click()
+[   11.9s] step  12 evaluate as-expected (rules): Opened /parabank/overview.htm. — The link led where it said, with no errors.
+[   11.9s] step  12 state    accounts changed: nothing → 12345 -$2320.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1351.12; transactions since the start changed: nothing → none
+[   11.9s] step  13 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   11.9s] step  13 analyse  http://localhost:8080/parabank/overview.htm — 30 page(s) not yet visited from /parabank/overview.htm, such as "About Us", "Services", "Products": widen coverage of paying a bill and transferring money.
+[   11.9s] step  13 generate click: visit unexplored link "about" — expected: Opens /parabank/about.htm without errors.
+[   12.1s] step  13 execute  ok page.get_by_role("link", name="about", exact=True).click()
+[   12.9s] step  13 evaluate as-expected (rules): Opened /parabank/about.htm. — The link led where it said, with no errors.
+[   12.9s] step  14 analyse  http://localhost:8080/parabank/about.htm — 17 page(s) not yet visited from /parabank/about.htm, such as "Services", "Products", "Locations": widen coverage of paying a bill and transferring money.
+[   12.9s] step  14 generate click: visit unexplored link "home" — expected: Opens /parabank/index.htm without errors.
+[   13.1s] step  14 execute  ok page.get_by_role("link", name="home", exact=True).click()
+[   13.9s] step  14 evaluate as-expected (rules): Opened /parabank/index.htm. — The link led where it said, with no errors.
+[   13.9s] step  15 risks    payment control: test mode only, duplicate charges ("Bill Pay"); payment control: test mode only, duplicate charges ("New! Online Bill Pay")
+[   13.9s] step  15 analyse  http://localhost:8080/parabank/index.htm — 19 page(s) not yet visited from /parabank/index.htm, such as "Services", "Products", "Locations": widen coverage of paying a bill and transferring money.
+[   13.9s] step  15 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/billpay.htm loads without errors.
+[   14.1s] step  15 execute  ok page.goto("/parabank/billpay.htm")
+[   15.0s] step  15 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   15.0s] step  16 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[   15.0s] step  16 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   15.0s] step  16 generate goto: return to a charter start page — expected: /parabank/transfer.htm loads without errors.
+[   15.2s] step  16 execute  ok page.goto("/parabank/transfer.htm")
+[   16.0s] step  16 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   16.0s] step  17 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   16.0s] step  17 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("input", "from account id", "to account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   16.0s] step  17 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   16.0s] step  17 execute  ok page.locator("#amount").fill("10")
+[   16.3s] step  17 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   16.3s] step  18 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id", "to account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   16.3s] step  18 generate fill: choose a different "to account id" from "from account id" — expected: "54321" is selected.
+[   16.4s] step  18 execute  ok page.locator("#toAccountId").select_option(label="54321")
+[   16.7s] step  18 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   16.7s] step  19 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   16.7s] step  19 generate click: submit "Transfer" twice quickly: it must count once — expected: The form is submitted once, however many times it is clicked.
+[   16.7s] step  19 execute  ok page.get_by_role("button", name="Transfer", exact=True).dblclick()
+[   17.2s] step  19 evaluate unexpected (rules): FI05: Transfer of $10.00 was submitted once, but carried out 2 times; Overdrawn: Transfer of $10.00 was accepted from account 12345, which held -$2320.00 — Breaks the business rule: FI05: Repeated clicks, refreshes or going back never move money twice.; A transfer or payment larger than the available balance is refused.
+[   17.2s] step  19 state    accounts changed: 12345 -$2320.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1351.12 → 12345 -$2340.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1371.12
+[   17.4s] step  19 record   defect candidate fp-54c2d224 sev-critical FI05: Transfer of $10.00 was submitted once, but carried out 2 times; breaks: FI05: Repeated clicks, refreshes or going back never move money twice; sessions/bank-repeated-payments/defects/fp-54c2d224.md
+[   17.5s] step  19 record   defect candidate fp-447d5fb3 sev-high Overdrawn: Transfer of $10.00 was accepted from account 12345, which held -$2320.00; breaks: A transfer or payment larger than the available balance is refused; sessions/bank-repeated-payments/defects/fp-447d5fb3.md
+[   17.5s] step  20 analyse  http://localhost:8080/parabank/transfer.htm — 13 page(s) not yet visited from /parabank/transfer.htm, such as "Services", "Products", "Locations": widen coverage of paying a bill and transferring money.
+[   17.5s] step  20 generate click: visit unexplored link "Contact Us" — expected: Opens /parabank/contact.htm without errors.
+[   17.7s] step  20 execute  ok page.get_by_role("link", name="Contact Us", exact=True).click()
+[   18.5s] step  20 evaluate as-expected (rules): Opened /parabank/contact.htm. — The link led where it said, with no errors.
+[   18.5s] step  21 risks    payment control: test mode only, duplicate charges ("Bill Pay"); email input: validation and injection ("email")
+[   18.5s] step  21 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("name", "email", "phone"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   18.5s] step  21 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/transfer.htm loads without errors.
+[   18.8s] step  21 execute  ok page.goto("/parabank/transfer.htm")
+[   19.6s] step  21 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   19.6s] step  22 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   19.6s] step  22 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   19.6s] step  22 generate fill: saboteur tour / double click / idempotency: try "0" in "input" — expected: The field accepts "0", or rejects it with a clear message.
+[   19.6s] step  22 execute  ok page.locator("#amount").fill("0")
+[   19.9s] step  22 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   20.0s] step  23 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   20.0s] step  23 generate fill: choose a different "to account id" from "from account id" — expected: "54321" is selected.
+[   20.0s] step  23 execute  ok page.locator("#toAccountId").select_option(label="54321")
+[   20.3s] step  23 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   20.3s] step  24 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   20.3s] step  24 generate click: submit "Transfer" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   20.3s] step  24 execute  ok page.get_by_role("button", name="Transfer", exact=True).click()
+[   20.8s] step  24 evaluate unexpected (rules): FI06: Transfer of "0" was carried out: 2 line(s) were added to the history — Breaks the business rule: FI06: A zero-value transaction moves no money and is not recorded.
+[   20.9s] step  24 record   defect candidate fp-ef1d9740 sev-medium FI06: Transfer of "0" was carried out: 2 line(s) were added to the history; breaks: FI06: A zero-value transaction moves no money and is not recorded; sessions/bank-repeated-payments/defects/fp-ef1d9740.md
+[   20.9s] step  25 analyse  http://localhost:8080/parabank/transfer.htm — 11 page(s) not yet visited from /parabank/transfer.htm, such as "Services", "Products", "Locations": widen coverage of paying a bill and transferring money.
+[   20.9s] step  25 generate click: visit unexplored link "Services" — expected: Opens /parabank/services.htm without errors.
+[   21.7s] step  25 execute  ok page.locator("a >> nth=20").click()
+[   22.7s] step  25 evaluate as-expected (rules): Opened /parabank/services.htm. — The link led where it said, with no errors.
+[   22.7s] step  26 analyse  http://localhost:8080/parabank/services.htm — 13 page(s) not yet visited from /parabank/services.htm, such as "Products", "Locations", "Open New Account": widen coverage of paying a bill and transferring money.
+[   22.7s] step  26 generate click: visit unexplored link "Bill Pay" — expected: Opens /parabank/billpay.htm without errors.
+[   23.0s] step  26 execute  ok page.get_by_role("link", name="Bill Pay", exact=True).click()
+[   23.8s] step  26 evaluate as-expected (rules): Opened /parabank/billpay.htm. — The link led where it said, with no errors.
+[   23.8s] step  27 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[   23.8s] step  27 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   23.8s] step  27 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   23.8s] step  27 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("10")
+[   24.2s] step  27 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   24.2s] step  28 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   24.2s] step  28 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   24.2s] step  28 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+[   24.6s] step  28 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   24.6s] step  29 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   24.6s] step  29 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   24.6s] step  29 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+[   24.9s] step  29 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   24.9s] step  30 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   24.9s] step  30 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   24.9s] step  30 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+[   25.2s] step  30 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   25.2s] step  31 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   25.2s] step  31 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   25.3s] step  31 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+[   25.6s] step  31 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   25.6s] step  32 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   25.6s] step  32 generate fill: saboteur tour / double click / idempotency: try "12345" in "payee phone number" — expected: The field accepts "12345", or rejects it with a clear message.
+[   25.6s] step  32 execute  ok page.locator("#bbf32c44-cc1a-4f13-88ca-b89a82cd2d36").fill("12345")
+[   25.9s] step  32 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   25.9s] step  33 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   25.9s] step  33 generate fill: valid value so the flow can continue — expected: The field accepts "12345", or rejects it with a clear message.
+[   26.0s] step  33 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+[   26.3s] step  33 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   26.3s] step  34 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   26.3s] step  34 generate fill: valid value so the flow can continue — expected: The field accepts "12345", or rejects it with a clear message.
+[   26.3s] step  34 execute  ok page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+[   26.7s] step  34 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   26.7s] step  35 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   26.7s] step  35 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   26.7s] step  35 execute  ok page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+[   27.0s] step  35 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   27.0s] step  36 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   27.0s] step  36 generate click: submit "Send Payment" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   27.0s] step  36 execute  ok page.get_by_role("button", name="Send Payment", exact=True).click()
+[   27.5s] step  36 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Payment Complete"). — The application responded with no problems detected.
+[   27.5s] step  36 state    accounts changed: 12345 -$2340.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1371.12 → 12345 -$2340.00; 12456 $0.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1371.12; transactions since the start changed: none → Debit $10.00 in 12456
+[   27.5s] step  37 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   27.5s] step  37 analyse  http://localhost:8080/parabank/billpay.htm — 9 page(s) not yet visited from /parabank/billpay.htm, such as "Products", "Locations", "Open New Account": widen coverage of paying a bill and transferring money.
+[   27.5s] step  37 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/billpay.htm loads without errors.
+[   27.8s] step  37 execute  ok page.goto("/parabank/billpay.htm")
+[   28.6s] step  37 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   28.6s] step  38 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[   28.6s] step  38 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   28.6s] step  38 generate click: visit unexplored link "Site Map" — expected: Opens /parabank/sitemap.htm without errors.
+[   28.8s] step  38 execute  ok page.get_by_role("link", name="Site Map", exact=True).click()
+[   29.7s] step  38 evaluate as-expected (rules): Opened /parabank/sitemap.htm. — The link led where it said, with no errors.
+[   29.7s] step  39 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   29.7s] step  39 analyse  http://localhost:8080/parabank/sitemap.htm — 13 page(s) not yet visited from /parabank/sitemap.htm, such as "Products", "Locations", "Open New Account": widen coverage of paying a bill and transferring money.
+[   29.7s] step  39 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/billpay.htm loads without errors.
+[   29.8s] step  39 execute  ok page.goto("/parabank/billpay.htm")
+[   30.6s] step  39 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   30.6s] step  40 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[   30.6s] step  40 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use saboteur tour / double click / idempotency with boundary, invalid and unusual values.
+[   30.6s] step  40 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   30.7s] step  40 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("10")
+[   31.0s] step  40 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   31.0s] step  40 stop     Step budget used (40 steps).

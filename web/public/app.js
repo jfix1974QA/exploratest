@@ -1460,10 +1460,17 @@ async function runView(id) {
 
   liveEvents = new EventSource(`/api/runs/${encodeURIComponent(id)}/events`);
   const events = liveEvents;
+  let scrolling = false; // one scroll for each drawn frame: measuring the page for every line made long logs take half a minute
   events.onmessage = (e) => {
     const line = JSON.parse(e.data);
     log.append(line + '\n');
-    log.scrollTop = log.scrollHeight;
+    if (!scrolling) {
+      scrolling = true;
+      requestAnimationFrame(() => {
+        scrolling = false;
+        log.scrollTop = log.scrollHeight;
+      });
+    }
     if (meta.status === 'running' && line.includes('🐞')) announce(`New finding: ${line.replace('🐞', '').trim()}`);
   };
   events.addEventListener('end', () => {

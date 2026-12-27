@@ -7,6 +7,10 @@ with QA reports for every target.
 </p>
 
 <p align="center">
+<strong><a href="https://jfix1974qa.github.io/exploratest/">Open the live demo</a></strong> · <a href="https://jfix1974qa.github.io/exploratest/how-to-use.html">How to use it</a>
+</p>
+
+<p align="center">
   <a href="https://www.python.org"><img alt="Python" src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white"></a>
   <a href="https://playwright.dev/python/"><img alt="Playwright" src="https://img.shields.io/badge/Playwright-Python-2EAD33?logo=playwright&logoColor=white"></a>
   <a href="#ai-in-this-framework"><img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-Agent_workflow-1C3C3C?logo=langchain&logoColor=white"></a>
@@ -351,6 +355,18 @@ Full document: **[docs/test-strategy.md](docs/test-strategy.md)**.
 
 ## Getting started
 
+### Try it in your browser
+
+The [live demo](https://jfix1974qa.github.io/exploratest/) is a read-only copy of the web app with real, saved results. There is nothing to install.
+
+1. Open [How to use](https://jfix1974qa.github.io/exploratest/how-to-use.html) for a five-minute tour.
+2. Choose **Runs**, open a run, then choose a finding to see its steps, evidence and screenshot.
+3. Choose **Reports** for the QA reports, or **Regression pack** for the tests made from bugs.
+
+Starting runs and changing settings are switched off there. For those, run the full app on your computer.
+
+### Run it on your computer
+
 ```bash
 git clone https://github.com/jfix1974QA/exploratest.git
 cd exploratest
@@ -442,6 +458,7 @@ src/exploratest/
   reports.py · report_site.py · charts.py   QA reports
   web/                       web app server and desktop launcher
 web/public/                  web app pages
+demo/                        the public demo: its saved results, instructions and settings (scripts/build_demo.py)
 tests/
   unit/ integration/         Exploratest's own tests, including the benchmark
   regression/                generated regression packs, by target

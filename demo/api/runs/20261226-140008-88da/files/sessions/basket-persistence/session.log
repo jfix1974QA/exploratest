@@ -1,0 +1,264 @@
+[    0.2s] step   0 start    basket-persistence on http://127.0.0.1:49865/; budget 60 steps, 20 min
+[    0.5s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    0.5s] step   1 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    0.5s] step   1 analyse  http://127.0.0.1:49865/ — Untested input on / ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    0.5s] step   1 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    0.5s] step   1 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    0.7s] step   1 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    0.7s] step   2 analyse  http://127.0.0.1:49865/ — 7 page(s) not yet visited from /, such as "Cart", "About", "Canvas Tote": widen coverage of the basket.
+[    0.7s] step   2 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    0.8s] step   2 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    0.9s] step   2 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    0.9s] step   3 risks    email input: validation and injection ("email")
+[    0.9s] step   3 analyse  http://127.0.0.1:49865/newsletter — Untested input on /newsletter ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    0.9s] step   3 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[    1.0s] step   3 execute  ok page.goto("/cart")
+[    1.2s] step   3 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    1.2s] step   4 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    1.2s] step   4 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("Discount code", "email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    1.2s] step   4 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[    1.2s] step   4 execute  ok page.goto("/")
+[    1.5s] step   4 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    1.5s] step   5 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    1.5s] step   5 analyse  http://127.0.0.1:49865/ — 6 page(s) not yet visited from /, such as "About", "Canvas Tote", "Enamel Mug": widen coverage of the basket.
+[    1.5s] step   5 generate fill: state transitions / soap opera: try "1" in "email" — expected: The field accepts "1", or rejects it with a clear message.
+[    1.5s] step   5 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("1")
+[    1.7s] step   5 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    1.7s] step   6 analyse  http://127.0.0.1:49865/ — 6 page(s) not yet visited from /, such as "About", "Canvas Tote", "Enamel Mug": widen coverage of the basket.
+[    1.7s] step   6 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    1.7s] step   6 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    2.0s] step   6 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    2.0s] step   7 analyse  http://127.0.0.1:49865/ — 6 page(s) not yet visited from /, such as "About", "Canvas Tote", "Enamel Mug": widen coverage of the basket.
+[    2.0s] step   7 generate fill: state transitions / soap opera: try "999999" in "email" — expected: The field accepts "999999", or rejects it with a clear message.
+[    2.0s] step   7 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("999999")
+[    2.3s] step   7 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    2.3s] step   8 analyse  http://127.0.0.1:49865/ — 6 page(s) not yet visited from /, such as "About", "Canvas Tote", "Enamel Mug": widen coverage of the basket.
+[    2.3s] step   8 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    2.3s] step   8 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    2.6s] step   8 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    2.6s] step   9 analyse  http://127.0.0.1:49865/ — 6 page(s) not yet visited from /, such as "About", "Canvas Tote", "Enamel Mug": widen coverage of the basket.
+[    2.6s] step   9 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[    2.6s] step   9 execute  ok page.goto("/cart")
+[    2.8s] step   9 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    2.8s] step  10 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    2.8s] step  10 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("Discount code", "email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    2.8s] step  10 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[    2.9s] step  10 execute  ok page.goto("/cart")
+[    3.1s] step  10 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    3.1s] step  11 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("Discount code", "email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    3.1s] step  11 generate fill: state transitions / soap opera: try "" in "Discount code" — expected: The field accepts "", or rejects it with a clear message.
+[    3.1s] step  11 execute  ok page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("")
+[    3.3s] step  11 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    3.3s] step  12 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    3.3s] step  12 generate click: submit "Apply" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    3.4s] step  12 execute  ok page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+[    3.6s] step  12 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    3.6s] step  13 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Untested input on /cart ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    3.6s] step  13 generate click: visit unexplored link "About" — expected: Opens /about without errors.
+[    3.6s] step  13 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    3.9s] step  13 evaluate unexpected (rules): Uncaught TypeError: Cannot read properties of undefined (reading 'render') — Breaks the business rule: Pages work without script errors.
+[    4.0s] step  13 record   defect candidate fp-09d9869d sev-medium Uncaught TypeError: Cannot read properties of undefined (reading 'render'); breaks: Pages work without script errors; sessions/basket-persistence/defects/fp-09d9869d.md
+[    4.0s] step  14 risks    email input: validation and injection ("email")
+[    4.0s] step  14 analyse  http://127.0.0.1:49865/about — Untested input on /about ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    4.0s] step  14 generate fill: state transitions / soap opera: try "999999" in "email" — expected: The field accepts "999999", or rejects it with a clear message.
+[    4.0s] step  14 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("999999")
+[    4.1s] step  14 evaluate as-expected (rules): No errors; now on /about ("About · Demo Shop"). — The application responded with no problems detected.
+[    4.1s] step  15 analyse  http://127.0.0.1:49865/about — 1 page(s) not yet visited from /about, such as "Shipping": widen coverage of the basket.
+[    4.1s] step  15 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    4.2s] step  15 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    4.4s] step  15 evaluate as-expected (rules): No errors; now on /about ("About · Demo Shop"). — The application responded with no problems detected.
+[    4.4s] step  16 analyse  http://127.0.0.1:49865/about — 1 page(s) not yet visited from /about, such as "Shipping": widen coverage of the basket.
+[    4.4s] step  16 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[    4.4s] step  16 execute  ok page.goto("/")
+[    4.6s] step  16 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    4.6s] step  17 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    4.6s] step  17 analyse  http://127.0.0.1:49865/ — 4 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[    4.6s] step  17 generate fill: state transitions / soap opera: try "10" in "email" — expected: The field accepts "10", or rejects it with a clear message.
+[    4.7s] step  17 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("10")
+[    4.8s] step  17 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    4.8s] step  18 analyse  http://127.0.0.1:49865/ — 4 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[    4.8s] step  18 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    4.9s] step  18 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    5.1s] step  18 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    5.1s] step  19 analyse  http://127.0.0.1:49865/ — 4 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[    5.1s] step  19 generate fill: state transitions / soap opera: try "01" in "email" — expected: The field accepts "01", or rejects it with a clear message.
+[    5.1s] step  19 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("01")
+[    5.4s] step  19 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    5.4s] step  20 analyse  http://127.0.0.1:49865/ — 4 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[    5.4s] step  20 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    5.4s] step  20 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    5.7s] step  20 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    5.7s] step  21 analyse  http://127.0.0.1:49865/ — 4 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[    5.7s] step  21 generate fill: state transitions / soap opera: try "999999" in "email" — expected: The field accepts "999999", or rejects it with a clear message.
+[    5.7s] step  21 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("999999")
+[    6.0s] step  21 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    6.0s] step  22 analyse  http://127.0.0.1:49865/ — 4 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[    6.0s] step  22 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    6.0s] step  22 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    6.3s] step  22 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    6.3s] step  23 analyse  http://127.0.0.1:49865/ — 4 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[    6.3s] step  23 generate fill: state transitions / soap opera: try "99" in "email" — expected: The field accepts "99", or rejects it with a clear message.
+[    6.3s] step  23 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("99")
+[    6.6s] step  23 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    6.6s] step  24 analyse  http://127.0.0.1:49865/ — 4 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[    6.6s] step  24 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    6.6s] step  24 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    6.9s] step  24 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    6.9s] step  25 analyse  http://127.0.0.1:49865/ — 4 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[    6.9s] step  25 generate click: visit unexplored link "Shipping" — expected: Opens /shipping without errors.
+[    7.0s] step  25 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+[    7.2s] step  25 evaluate unclear (rules): GET /shipping answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[    7.2s] step  25 unusual  GET /shipping answered 404 → lead: investigate /
+[    7.2s] step  26 risks    email input: validation and injection ("email")
+[    7.2s] step  26 analyse  http://127.0.0.1:49865/shipping — Untested input on /shipping ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    7.2s] step  26 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[    7.2s] step  26 execute  ok page.goto("/")
+[    7.4s] step  26 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    7.4s] step  27 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    7.4s] step  27 analyse  http://127.0.0.1:49865/ — Investigate unusual behaviour on / (GET /shipping answered 404): repeat the action and see if it happens again.
+[    7.4s] step  27 generate click: visit unexplored link "Cart" — expected: Opens /cart without errors.
+[    7.5s] step  27 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[    7.7s] step  27 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[    7.7s] step  28 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    7.7s] step  28 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    7.7s] step  28 generate fill: state transitions / soap opera: try "100" in "Discount code" — expected: The field accepts "100", or rejects it with a clear message.
+[    7.7s] step  28 execute  ok page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("100")
+[    7.9s] step  28 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    7.9s] step  29 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    7.9s] step  29 generate click: submit "Apply" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    7.9s] step  29 execute  ok page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+[    8.2s] step  29 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    8.2s] step  30 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Untested input on /cart ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    8.2s] step  30 generate fill: state transitions / soap opera: try "100" in "Discount code" — expected: The field accepts "100", or rejects it with a clear message.
+[    8.2s] step  30 execute  ok page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("100")
+[    8.4s] step  30 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    8.4s] step  31 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Untested input on /cart ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    8.4s] step  31 generate click: submit "Apply" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    8.4s] step  31 execute  ok page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+[    8.7s] step  31 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    8.7s] step  32 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Untested input on /cart ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    8.7s] step  32 generate fill: state transitions / soap opera: try "10" in "email" — expected: The field accepts "10", or rejects it with a clear message.
+[    8.7s] step  32 execute  ok page.locator("form >> nth=1 >> input[name=\"email\"]").fill("10")
+[    8.9s] step  32 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    8.9s] step  33 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[    8.9s] step  33 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    8.9s] step  33 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    9.2s] step  33 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    9.2s] step  34 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[    9.2s] step  34 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[    9.2s] step  34 execute  ok page.goto("/cart")
+[    9.4s] step  34 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    9.4s] step  35 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[    9.4s] step  35 generate fill: state transitions / soap opera: try "1" in "email" — expected: The field accepts "1", or rejects it with a clear message.
+[    9.5s] step  35 execute  ok page.locator("form >> nth=1 >> input[name=\"email\"]").fill("1")
+[    9.6s] step  35 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    9.6s] step  36 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[    9.7s] step  36 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    9.7s] step  36 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    9.9s] step  36 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    9.9s] step  37 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[    9.9s] step  37 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   10.0s] step  37 execute  ok page.goto("/")
+[   10.2s] step  37 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[   10.2s] step  38 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   10.2s] step  38 analyse  http://127.0.0.1:49865/ — Investigate unusual behaviour on / (GET /shipping answered 404): repeat the action and see if it happens again.
+[   10.2s] step  38 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[   10.2s] step  38 execute  ok page.goto("/cart")
+[   10.6s] step  38 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   10.6s] step  39 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   10.6s] step  39 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   10.6s] step  39 generate click: visit unexplored link "Home" — expected: Opens / without errors.
+[   10.6s] step  39 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Home", exact=True).click()
+[   10.9s] step  39 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[   10.9s] step  40 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   10.9s] step  40 analyse  http://127.0.0.1:49865/ — 3 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[   10.9s] step  40 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   10.9s] step  40 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   11.1s] step  40 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[   11.1s] step  41 analyse  http://127.0.0.1:49865/ — 3 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[   11.1s] step  41 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   11.1s] step  41 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   11.3s] step  41 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   11.3s] step  42 risks    email input: validation and injection ("email")
+[   11.3s] step  42 analyse  http://127.0.0.1:49865/newsletter — Untested input on /newsletter ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   11.3s] step  42 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[   11.3s] step  42 execute  ok page.goto("/cart")
+[   11.6s] step  42 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   11.6s] step  43 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   11.6s] step  43 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   11.6s] step  43 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[   11.6s] step  43 execute  ok page.goto("/cart")
+[   11.8s] step  43 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   11.8s] step  44 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   11.8s] step  44 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[   11.9s] step  44 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[   12.1s] step  44 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[   12.1s] step  45 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   12.1s] step  45 generate fill: state transitions / soap opera: try "1" in "email" — expected: The field accepts "1", or rejects it with a clear message.
+[   12.1s] step  45 execute  ok page.locator("form >> nth=1 >> input[name=\"email\"]").fill("1")
+[   12.3s] step  45 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   12.3s] step  46 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   12.3s] step  46 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   12.3s] step  46 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   12.6s] step  46 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   12.6s] step  47 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   12.6s] step  47 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[   12.7s] step  47 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[   12.9s] step  47 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[   12.9s] step  48 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   12.9s] step  48 generate fill: state transitions / soap opera: try "0" in "Discount code" — expected: The field accepts "0", or rejects it with a clear message.
+[   13.0s] step  48 execute  ok page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("0")
+[   13.1s] step  48 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   13.1s] step  49 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   13.1s] step  49 generate click: submit "Apply" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   13.2s] step  49 execute  ok page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+[   13.4s] step  49 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   13.4s] step  50 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   13.4s] step  50 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[   13.5s] step  50 execute  ok page.goto("/cart")
+[   13.7s] step  50 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   13.7s] step  51 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   13.7s] step  51 generate fill: state transitions / soap opera: try "" in "email" — expected: The field accepts "", or rejects it with a clear message.
+[   13.8s] step  51 execute  ok page.locator("form >> nth=1 >> input[name=\"email\"]").fill("")
+[   13.9s] step  51 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   13.9s] step  52 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   13.9s] step  52 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   14.0s] step  52 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   14.2s] step  52 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   14.2s] step  53 risks    email input: validation and injection ("email")
+[   14.2s] step  53 analyse  http://127.0.0.1:49865/newsletter — Untested input on /newsletter ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   14.2s] step  53 generate click: revisit "Home" — expected: Opens / without errors.
+[   14.2s] step  53 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Home", exact=True).click()
+[   14.5s] step  53 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[   14.5s] step  54 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   14.5s] step  54 analyse  http://127.0.0.1:49865/ — 3 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[   14.5s] step  54 generate fill: state transitions / soap opera: try "999999" in "email" — expected: The field accepts "999999", or rejects it with a clear message.
+[   14.5s] step  54 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("999999")
+[   14.7s] step  54 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[   14.7s] step  55 analyse  http://127.0.0.1:49865/ — 3 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[   14.7s] step  55 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   14.7s] step  55 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   15.0s] step  55 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[   15.0s] step  56 analyse  http://127.0.0.1:49865/ — 3 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[   15.0s] step  56 generate fill: state transitions / soap opera: try "" in "email" — expected: The field accepts "", or rejects it with a clear message.
+[   15.0s] step  56 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("")
+[   15.2s] step  56 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[   15.2s] step  57 analyse  http://127.0.0.1:49865/ — 3 page(s) not yet visited from /, such as "Canvas Tote", "Enamel Mug", "Linen Apron": widen coverage of the basket.
+[   15.2s] step  57 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   15.3s] step  57 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   15.5s] step  57 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   15.5s] step  58 risks    email input: validation and injection ("email")
+[   15.5s] step  58 analyse  http://127.0.0.1:49865/newsletter — Untested input on /newsletter ("email"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   15.5s] step  58 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[   15.5s] step  58 execute  ok page.goto("/cart")
+[   15.7s] step  58 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   15.7s] step  59 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   15.7s] step  59 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   15.7s] step  59 generate fill: state transitions / soap opera: try "01" in "Discount code" — expected: The field accepts "01", or rejects it with a clear message.
+[   15.8s] step  59 execute  ok page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("01")
+[   15.9s] step  59 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   15.9s] step  60 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover items, quantities or discounts that are lost or changed.
+[   15.9s] step  60 generate click: submit "Apply" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   16.0s] step  60 execute  ok page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+[   16.2s] step  60 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   16.2s] step  60 stop     Step budget used (60 steps).

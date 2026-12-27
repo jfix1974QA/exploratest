@@ -1,0 +1,33 @@
+[    4.6s] step   0 start    search-resilience on https://james-qa-shop.myshopify.com/search; budget 50 steps, 20 min
+[    5.8s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    5.8s] step   1 risks    search: unusual queries, empty results ("Search")
+[    5.8s] step   1 analyse  https://james-qa-shop.myshopify.com/search — Untested input on /search ("Search", "Search"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    5.8s] step   1 generate click: visit unexplored link "Skip to content" — expected: Opens /search without errors.
+[   10.8s] step   1 execute  FAILED page.get_by_role("link", name="Skip to content", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   12.6s] step   1 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   12.7s] step   2 analyse  https://james-qa-shop.myshopify.com/search — Untested input on /search ("Search", "Search"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[   12.7s] step   2 generate click: visit unexplored link "Home" — expected: Opens / without errors.
+[   15.0s] step   2 execute  ok page.get_by_role("banner").get_by_role("link", name="Home", exact=True).click()
+[   16.7s] step   2 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[   16.7s] step   3 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[   16.7s] step   3 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[   16.7s] step   3 generate fill: naughty strings / equivalence classes: try "*" in "Search" — expected: The field accepts "*", or rejects it with a clear message.
+[   22.2s] step   3 execute  FAILED page.locator("#Search-In-Modal").fill("*") (Locator.fill: Timeout 5000ms exceeded.)
+[   23.8s] step   3 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   23.8s] step   4 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of search.
+[   23.8s] step   4 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   28.8s] step   4 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   30.5s] step   4 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   30.5s] step   5 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of search.
+[   30.5s] step   5 generate fill: naughty strings / equivalence classes: try "tote bag mug apron" in "Search" — expected: The field accepts "tote bag mug apron", or rejects it with a clear message.
+[   35.5s] step   5 execute  FAILED page.locator("#Search-In-Modal").fill("tote bag mug apron") (Locator.fill: Timeout 5000ms exceeded.)
+[   37.0s] step   5 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   37.1s] step   6 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of search.
+[   37.1s] step   6 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   42.1s] step   6 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   43.6s] step   6 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   43.6s] step   7 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of search.
+[   43.6s] step   7 generate fill: naughty strings / equivalence classes: try "tote" in "Search" — expected: The field accepts "tote", or rejects it with a clear message.
+[   48.6s] step   7 execute  FAILED page.locator("#Search-In-Modal").fill("tote") (Locator.fill: Timeout 5000ms exceeded.)
+[   50.2s] step   7 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   50.2s] step   7 stop     5 actions in a row could not be done.

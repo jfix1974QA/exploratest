@@ -1,0 +1,72 @@
+[    6.5s] step   0 start    landmark-navigation on https://james-qa-shop.myshopify.com/; budget 50 steps, 20 min
+[    8.0s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    8.0s] step   1 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[    8.0s] step   1 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    8.0s] step   1 generate fill: landmark / garbage collector's tour: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[   13.0s] step   1 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   14.6s] step   1 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   14.6s] step   2 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of every reachable page and link.
+[   14.6s] step   2 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   19.7s] step   2 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   22.0s] step   2 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   22.0s] step   3 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of every reachable page and link.
+[   22.0s] step   3 generate click: visit unexplored link "Privacy policy" — expected: Opens /policies/privacy-policy without errors.
+[   24.1s] step   3 execute  ok page.get_by_role("contentinfo").get_by_role("link", name="Privacy policy", exact=True).click()
+[   27.3s] step   3 evaluate as-expected (rules): Opened /policies/privacy-policy. — The link led where it said, with no errors.
+[   27.3s] step   4 risks    search: unusual queries, empty results ("Search")
+[   27.3s] step   4 analyse  https://james-qa-shop.myshopify.com/policies/privacy-policy — Untested input on /policies/privacy-policy ("Search"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   27.3s] step   4 generate goto: return to a charter start page — expected: / loads without errors.
+[   29.9s] step   4 execute  ok page.goto("/")
+[   35.1s] step   4 evaluate as-expected (rules): No errors; now on / ("James QA Shop"). — The application responded with no problems detected.
+[   35.1s] step   5 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[   35.1s] step   5 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of every reachable page and link.
+[   35.1s] step   5 generate fill: landmark / garbage collector's tour: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[   40.1s] step   5 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   44.8s] step   5 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   44.8s] step   6 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of every reachable page and link.
+[   44.8s] step   6 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   49.9s] step   6 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   52.6s] step   6 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   52.6s] step   7 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of every reachable page and link.
+[   52.6s] step   7 generate click: visit unexplored link "James QA Shop" — expected: Opens / without errors.
+[   55.1s] step   7 execute  ok page.get_by_role("contentinfo").get_by_role("link", name="James QA Shop", exact=True).click()
+[   57.9s] step   7 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[   57.9s] step   8 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of every reachable page and link.
+[   58.0s] step   8 generate fill: landmark / garbage collector's tour: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[   63.1s] step   8 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   65.4s] step   8 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   65.4s] step   9 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of every reachable page and link.
+[   65.4s] step   9 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   70.5s] step   9 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   72.6s] step   9 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   72.6s] step  10 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of every reachable page and link.
+[   72.6s] step  10 generate click: visit unexplored link "Hydrogen" — expected: Opens /collections/hydrogen without errors.
+[   74.6s] step  10 execute  ok page.get_by_role("main").get_by_role("link", name="Hydrogen", exact=True).click()
+[   76.8s] step  10 evaluate as-expected (rules): Opened /collections/hydrogen. — The link led where it said, with no errors.
+[   76.8s] step  11 risks    search: unusual queries, empty results ("Search"); destructive action: state consistency afterwards ("Remove all"); prices shown next to editable inputs: calculation integrity
+[   76.8s] step  11 analyse  https://james-qa-shop.myshopify.com/collections/hydrogen — Untested input on /collections/hydrogen ("Search", "Sort by:"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   76.8s] step  11 generate click: visit unexplored link "Cart" — expected: Opens /cart without errors.
+[   76.9s] step  11 execute  ok page.locator("#cart-icon-bubble").click()
+[   78.8s] step  11 evaluate unclear (rules): Expected /cart, now on /collections/hydrogen ("Hydrogen – James QA Shop"). — The link led elsewhere, possibly a redirect.
+[   78.8s] step  11 unusual  unclear: Expected /cart, now on /collections/hydrogen ("Hydrogen – James QA Shop"). → lead: investigate /collections/hydrogen
+[   78.8s] step  12 analyse  https://james-qa-shop.myshopify.com/collections/hydrogen — Investigate unusual behaviour on /collections/hydrogen (unclear: Expected /cart, now on /collections/hydrogen ("Hydrogen – James QA Shop").): repeat the action and see if it happens again.
+[   78.8s] step  12 generate fill: landmark / garbage collector's tour: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[   83.9s] step  12 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   87.3s] step  12 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   87.3s] step  13 analyse  https://james-qa-shop.myshopify.com/collections/hydrogen — Investigate unusual behaviour on /collections/hydrogen (unclear: Expected /cart, now on /collections/hydrogen ("Hydrogen – James QA Shop").): repeat the action and see if it happens again.
+[   87.3s] step  13 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   92.3s] step  13 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   95.1s] step  13 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   95.1s] step  14 analyse  https://james-qa-shop.myshopify.com/collections/hydrogen — Untested input on /collections/hydrogen ("Sort by:"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   95.1s] step  14 generate click: visit unexplored link "Catalog" — expected: Opens /collections/all without errors.
+[  100.1s] step  14 execute  FAILED page.get_by_role("contentinfo").get_by_role("link", name="Catalog", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[  102.7s] step  14 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  102.7s] step  15 analyse  https://james-qa-shop.myshopify.com/collections/hydrogen — Untested input on /collections/hydrogen ("Sort by:"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[  102.7s] step  15 generate click: visit unexplored link "Log in" — expected: Opens /customer_authentication/redirect without errors.
+[  107.8s] step  15 execute  FAILED page.get_by_role("banner").get_by_role("link", name="Log in", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[  110.1s] step  15 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  110.1s] step  16 analyse  https://james-qa-shop.myshopify.com/collections/hydrogen — Untested input on /collections/hydrogen ("Sort by:"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[  110.1s] step  16 generate click: visit unexplored link "The Collection Snowboard: Hydrogen" — expected: Opens /products/the-collection-snowboard-hydrogen without errors.
+[  115.1s] step  16 execute  FAILED page.get_by_role("main").get_by_role("link", name="The Collection Snowboard: Hydrogen", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[  116.9s] step  16 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  116.9s] step  16 stop     5 actions in a row could not be done.

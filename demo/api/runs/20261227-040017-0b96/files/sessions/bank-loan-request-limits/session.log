@@ -1,0 +1,182 @@
+[    2.7s] step   0 reset    the local copy's sample data was put back
+[    3.9s] step   0 start    bank-loan-request-limits on http://localhost:8080/parabank/requestloan.htm; budget 40 steps, 15 min
+[    4.8s] step   1 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("down payment")
+[    4.8s] step   1 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("amount", "down payment", "from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[    4.8s] step   1 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    4.8s] step   1 execute  ok page.locator("#amount").fill("10")
+[    5.1s] step   1 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[    5.3s] step   2 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("down payment", "from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[    5.3s] step   2 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    5.3s] step   2 execute  ok page.locator("#downPayment").fill("10")
+[    5.6s] step   2 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[    5.8s] step   3 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[    5.8s] step   3 generate click: submit "Apply Now" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    5.9s] step   3 execute  ok page.get_by_role("button", name="Apply Now", exact=True).click()
+[    6.8s] step   3 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[    6.8s] step   4 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[    6.8s] step   4 analyse  http://localhost:8080/parabank/requestloan.htm — 21 page(s) not yet visited from /parabank/requestloan.htm, such as "About Us", "Services", "Products": widen coverage of loan requests.
+[    6.8s] step   4 generate click: visit unexplored link "Site Map" — expected: Opens /parabank/sitemap.htm without errors.
+[    7.0s] step   4 execute  ok page.get_by_role("link", name="Site Map", exact=True).click()
+[    7.9s] step   4 evaluate as-expected (rules): Opened /parabank/sitemap.htm. — The link led where it said, with no errors.
+[    7.9s] step   5 analyse  http://localhost:8080/parabank/sitemap.htm — 28 page(s) not yet visited from /parabank/sitemap.htm, such as "About Us", "Services", "Products": widen coverage of loan requests.
+[    7.9s] step   5 generate goto: return to a charter start page — expected: /parabank/requestloan.htm loads without errors.
+[    8.1s] step   5 execute  ok page.goto("/parabank/requestloan.htm")
+[    8.9s] step   5 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[    8.9s] step   6 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("down payment")
+[    8.9s] step   6 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[    8.9s] step   6 generate fill: boundary values / obsessive-compulsive tour: try "0" in "amount" — expected: The field accepts "0", or rejects it with a clear message.
+[    8.9s] step   6 execute  ok page.locator("#amount").fill("0")
+[    9.2s] step   6 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[    9.2s] step   7 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[    9.2s] step   7 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    9.3s] step   7 execute  ok page.locator("#downPayment").fill("10")
+[    9.6s] step   7 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[    9.6s] step   8 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[    9.6s] step   8 generate click: submit "Apply Now" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    9.6s] step   8 execute  ok page.get_by_role("button", name="Apply Now", exact=True).click()
+[   10.0s] step   8 evaluate unexpected (rules): Server error 500 on POST /parabank/services_proxy/bank/requestLoan — Breaks the business rule: Customers never meet a server error: invalid input gets a clear message instead.
+[   10.2s] step   8 record   defect candidate fp-c376390b sev-high Server error 500 on POST /parabank/services_proxy/bank/requestLoan; breaks: Customers never meet a server error: invalid input gets a clear message instead; sessions/bank-loan-request-limits/defects/fp-c376390b.md
+[   10.2s] step   9 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   10.2s] step   9 analyse  http://localhost:8080/parabank/requestloan.htm — 19 page(s) not yet visited from /parabank/requestloan.htm, such as "About Us", "Services", "Products": widen coverage of loan requests.
+[   10.2s] step   9 generate click: visit unexplored link "Find Transactions" — expected: Opens /parabank/findtrans.htm without errors.
+[   10.4s] step   9 execute  ok page.get_by_role("link", name="Find Transactions", exact=True).click()
+[   11.2s] step   9 evaluate as-expected (rules): Opened /parabank/findtrans.htm. — The link led where it said, with no errors.
+[   11.2s] step  10 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount")
+[   11.2s] step  10 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction id", "transaction date"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   11.2s] step  10 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   11.2s] step  10 execute  ok page.locator("#transactionId").fill("10")
+[   11.5s] step  10 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   11.5s] step  11 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction date", "from date"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   11.5s] step  11 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   11.5s] step  11 execute  ok page.locator("#transactionDate").fill("10")
+[   11.8s] step  11 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   11.9s] step  12 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "from date", "to date"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   11.9s] step  12 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   11.9s] step  12 execute  ok page.locator("#fromDate").fill("10")
+[   12.2s] step  12 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   12.2s] step  13 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "to date", "amount"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   12.2s] step  13 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   12.2s] step  13 execute  ok page.locator("#toDate").fill("10")
+[   12.6s] step  13 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   12.6s] step  14 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "amount"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   12.6s] step  14 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   12.6s] step  14 execute  ok page.locator("#amount").fill("10")
+[   13.0s] step  14 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   13.0s] step  15 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   13.0s] step  15 generate click: submit "Find Transactions" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   13.0s] step  15 execute  ok page.locator("#findByDateRange").click()
+[   13.4s] step  15 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   13.4s] step  16 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   13.4s] step  16 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   13.4s] step  16 execute  ok page.locator("#transactionId").fill("10")
+[   13.7s] step  16 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   13.7s] step  17 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   13.7s] step  17 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   13.8s] step  17 execute  ok page.locator("#transactionDate").fill("10")
+[   14.1s] step  17 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   14.1s] step  18 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   14.1s] step  18 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   14.1s] step  18 execute  ok page.locator("#fromDate").fill("10")
+[   14.4s] step  18 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   14.4s] step  19 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   14.4s] step  19 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   14.4s] step  19 execute  ok page.locator("#toDate").fill("10")
+[   14.7s] step  19 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   14.7s] step  20 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   14.7s] step  20 generate fill: boundary values / obsessive-compulsive tour: try "-1" in "amount" — expected: The field accepts "-1", or rejects it with a clear message.
+[   14.8s] step  20 execute  ok page.locator("#amount").fill("-1")
+[   15.1s] step  20 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   15.1s] step  21 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   15.1s] step  21 generate click: submit "Find Transactions" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   15.2s] step  21 execute  ok page.locator("#findByAmount").click()
+[   15.5s] step  21 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   15.5s] step  22 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   15.5s] step  22 analyse  http://localhost:8080/parabank/findtrans.htm — 18 page(s) not yet visited from /parabank/findtrans.htm, such as "About Us", "Services", "Products": widen coverage of loan requests.
+[   15.5s] step  22 generate click: visit unexplored link "about" — expected: Opens /parabank/about.htm without errors.
+[   15.8s] step  22 execute  ok page.get_by_role("link", name="about", exact=True).click()
+[   16.5s] step  22 evaluate as-expected (rules): Opened /parabank/about.htm. — The link led where it said, with no errors.
+[   16.5s] step  23 analyse  http://localhost:8080/parabank/about.htm — 16 page(s) not yet visited from /parabank/about.htm, such as "Services", "Products", "Locations": widen coverage of loan requests.
+[   16.5s] step  23 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/requestloan.htm loads without errors.
+[   16.7s] step  23 execute  ok page.goto("/parabank/requestloan.htm")
+[   17.5s] step  23 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[   17.5s] step  24 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("down payment")
+[   17.5s] step  24 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   17.5s] step  24 generate click: visit unexplored link "Request Loan" — expected: Opens /parabank/requestloan.htm without errors.
+[   17.7s] step  24 execute  ok page.get_by_role("link", name="Request Loan", exact=True).click()
+[   18.5s] step  24 evaluate as-expected (rules): Opened /parabank/requestloan.htm. — The link led where it said, with no errors.
+[   18.5s] step  25 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   18.5s] step  25 generate fill: boundary values / obsessive-compulsive tour: try "10.999" in "amount" — expected: The field accepts "10.999", or rejects it with a clear message.
+[   18.5s] step  25 execute  ok page.locator("#amount").fill("10.999")
+[   18.8s] step  25 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[   18.8s] step  26 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   18.8s] step  26 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   18.8s] step  26 execute  ok page.locator("#downPayment").fill("10")
+[   19.5s] step  26 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[   19.5s] step  27 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("from account id"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   19.5s] step  27 generate click: submit "Apply Now" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   19.5s] step  27 execute  ok page.get_by_role("button", name="Apply Now", exact=True).click()
+[   20.1s] step  27 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[   20.1s] step  28 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   20.1s] step  28 analyse  http://localhost:8080/parabank/requestloan.htm — 16 page(s) not yet visited from /parabank/requestloan.htm, such as "Services", "Products", "Locations": widen coverage of loan requests.
+[   20.1s] step  28 generate click: visit unexplored link "contact" — expected: Opens /parabank/contact.htm without errors.
+[   20.4s] step  28 execute  ok page.get_by_role("link", name="contact", exact=True).click()
+[   21.1s] step  28 evaluate as-expected (rules): Opened /parabank/contact.htm. — The link led where it said, with no errors.
+[   21.2s] step  29 risks    payment control: test mode only, duplicate charges ("Bill Pay"); email input: validation and injection ("email")
+[   21.2s] step  29 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("name", "email", "phone"): use boundary values / obsessive-compulsive tour with boundary, invalid and unusual values.
+[   21.2s] step  29 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/requestloan.htm loads without errors.
+[   21.4s] step  29 execute  ok page.goto("/parabank/requestloan.htm")
+[   22.1s] step  29 evaluate unexpected (rules): Server error 500 on GET /parabank/requestloan.htm — Breaks the business rule: Customers never meet a server error: invalid input gets a clear message instead.
+[   22.2s] step  29 record   defect candidate fp-19b443e7 sev-high Server error 500 on GET /parabank/requestloan.htm; breaks: Customers never meet a server error: invalid input gets a clear message instead; sessions/bank-loan-request-limits/defects/fp-19b443e7.md
+[   22.2s] step  30 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   22.2s] step  30 analyse  http://localhost:8080/parabank/requestloan.htm — 13 page(s) not yet visited from /parabank/requestloan.htm, such as "Services", "Products", "Locations": widen coverage of loan requests.
+[   22.2s] step  30 generate click: visit unexplored link "home" — expected: Opens /parabank/index.htm without errors.
+[   22.4s] step  30 execute  ok page.get_by_role("link", name="home", exact=True).click()
+[   23.2s] step  30 evaluate as-expected (rules): Opened /parabank/index.htm. — The link led where it said, with no errors.
+[   23.2s] step  31 risks    payment control: test mode only, duplicate charges ("Bill Pay"); payment control: test mode only, duplicate charges ("New! Online Bill Pay")
+[   23.2s] step  31 analyse  http://localhost:8080/parabank/index.htm — 16 page(s) not yet visited from /parabank/index.htm, such as "Services", "Products", "Locations": widen coverage of loan requests.
+[   23.2s] step  31 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/requestloan.htm loads without errors.
+[   23.3s] step  31 execute  ok page.goto("/parabank/requestloan.htm")
+[   24.2s] step  31 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Error"). — The application responded with no problems detected.
+[   24.2s] step  32 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   24.2s] step  32 analyse  http://localhost:8080/parabank/requestloan.htm — 11 page(s) not yet visited from /parabank/requestloan.htm, such as "Services", "Products", "Locations": widen coverage of loan requests.
+[   24.2s] step  32 generate goto: return to a charter start page — expected: /parabank/requestloan.htm loads without errors.
+[   24.4s] step  32 execute  ok page.goto("/parabank/requestloan.htm")
+[   25.2s] step  32 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Error"). — The application responded with no problems detected.
+[   25.2s] step  33 analyse  http://localhost:8080/parabank/requestloan.htm — 11 page(s) not yet visited from /parabank/requestloan.htm, such as "Services", "Products", "Locations": widen coverage of loan requests.
+[   25.2s] step  33 generate click: visit unexplored link "Transfer Funds" — expected: Opens /parabank/transfer.htm without errors.
+[   25.4s] step  33 execute  ok page.get_by_role("link", name="Transfer Funds", exact=True).click()
+[   26.1s] step  33 evaluate unexpected (rules): Server error 500 on GET /parabank/transfer.htm — Breaks the business rule: Customers never meet a server error: invalid input gets a clear message instead.
+[   26.3s] step  33 record   defect candidate fp-64fa4adc sev-high Server error 500 on GET /parabank/transfer.htm; breaks: Customers never meet a server error: invalid input gets a clear message instead; sessions/bank-loan-request-limits/defects/fp-64fa4adc.md
+[   26.3s] step  34 analyse  http://localhost:8080/parabank/transfer.htm — 10 page(s) not yet visited from /parabank/transfer.htm, such as "Services", "Products", "Locations": widen coverage of loan requests.
+[   26.3s] step  34 generate click: visit unexplored link "Services" — expected: Opens /parabank/services.htm without errors.
+[   26.5s] step  34 execute  ok page.locator("a >> nth=20").click()
+[   27.4s] step  34 evaluate as-expected (rules): Opened /parabank/services.htm. — The link led where it said, with no errors.
+[   27.4s] step  35 analyse  http://localhost:8080/parabank/services.htm — 12 page(s) not yet visited from /parabank/services.htm, such as "Products", "Locations", "Open New Account": widen coverage of loan requests.
+[   27.4s] step  35 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/requestloan.htm loads without errors.
+[   27.5s] step  35 execute  ok page.goto("/parabank/requestloan.htm")
+[   28.2s] step  35 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Error"). — The application responded with no problems detected.
+[   28.2s] step  36 analyse  http://localhost:8080/parabank/requestloan.htm — 8 page(s) not yet visited from /parabank/requestloan.htm, such as "Products", "Locations", "Open New Account": widen coverage of loan requests.
+[   28.2s] step  36 generate click: visit unexplored link "Bill Pay" — expected: Opens /parabank/billpay.htm without errors.
+[   28.5s] step  36 execute  ok page.get_by_role("link", name="Bill Pay", exact=True).click()
+[   29.3s] step  36 evaluate unexpected (rules): Server error 500 on GET /parabank/billpay.htm — Breaks the business rule: Customers never meet a server error: invalid input gets a clear message instead.
+[   29.4s] step  36 record   defect candidate fp-b2c21fbc sev-high Server error 500 on GET /parabank/billpay.htm; breaks: Customers never meet a server error: invalid input gets a clear message instead; sessions/bank-loan-request-limits/defects/fp-b2c21fbc.md
+[   29.4s] step  37 analyse  http://localhost:8080/parabank/billpay.htm — 7 page(s) not yet visited from /parabank/billpay.htm, such as "Products", "Locations", "Open New Account": widen coverage of loan requests.
+[   29.4s] step  37 generate click: visit unexplored link "Open New Account" — expected: Opens /parabank/openaccount.htm without errors.
+[   29.6s] step  37 execute  ok page.get_by_role("link", name="Open New Account", exact=True).click()
+[   30.5s] step  37 evaluate unexpected (rules): Server error 500 on GET /parabank/services_proxy/bank/customers/12212/accounts; Uncaught ReferenceError: error is not defined — Breaks the business rule: Customers never meet a server error: invalid input gets a clear message instead.; Pages work without script errors.
+[   30.6s] step  37 record   defect candidate fp-a625b2b3 sev-high Server error 500 on GET /parabank/services_proxy/bank/customers/12212/accounts; breaks: Customers never meet a server error: invalid input gets a clear message instead; sessions/bank-loan-request-limits/defects/fp-a625b2b3.md
+[   30.7s] step  37 record   defect candidate fp-ff90ca0b sev-medium Uncaught ReferenceError: error is not defined; breaks: Pages work without script errors; sessions/bank-loan-request-limits/defects/fp-ff90ca0b.md
+[   30.7s] step  38 analyse  http://localhost:8080/parabank/openaccount.htm — 6 page(s) not yet visited from /parabank/openaccount.htm, such as "Products", "Locations", "Accounts Overview": widen coverage of loan requests.
+[   30.7s] step  38 generate click: visit unexplored link "Accounts Overview" — expected: Opens /parabank/overview.htm without errors.
+[   30.9s] step  38 execute  ok page.get_by_role("link", name="Accounts Overview", exact=True).click()
+[   31.7s] step  38 evaluate unexpected (rules): Server error 500 on GET /parabank/overview.htm — Breaks the business rule: Customers never meet a server error: invalid input gets a clear message instead.
+[   31.8s] step  38 record   defect candidate fp-af77888b sev-high Server error 500 on GET /parabank/overview.htm; breaks: Customers never meet a server error: invalid input gets a clear message instead; sessions/bank-loan-request-limits/defects/fp-af77888b.md
+[   31.8s] step  39 analyse  http://localhost:8080/parabank/overview.htm — 5 page(s) not yet visited from /parabank/overview.htm, such as "Products", "Locations", "Products": widen coverage of loan requests.
+[   31.8s] step  39 generate click: revisit "Open New Account" — expected: Opens /parabank/openaccount.htm without errors.
+[   32.0s] step  39 execute  ok page.get_by_role("link", name="Open New Account", exact=True).click()
+[   32.9s] step  39 evaluate as-expected (rules): Opened /parabank/openaccount.htm. — The link led where it said, with no errors.
+[   32.9s] step  40 analyse  http://localhost:8080/parabank/openaccount.htm — 5 page(s) not yet visited from /parabank/openaccount.htm, such as "Products", "Locations", "Products": widen coverage of loan requests.
+[   32.9s] step  40 generate click: revisit "home" — expected: Opens /parabank/index.htm without errors.
+[   33.1s] step  40 execute  ok page.get_by_role("link", name="home", exact=True).click()
+[   33.9s] step  40 evaluate as-expected (rules): Opened /parabank/index.htm. — The link led where it said, with no errors.
+[   33.9s] step  40 stop     Step budget used (40 steps).

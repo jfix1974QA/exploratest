@@ -1,0 +1,276 @@
+[    0.2s] step   0 start    accessibility-sweep on http://127.0.0.1:49865/; budget 60 steps, 20 min
+[    0.9s] step   0 record   defect candidate fp-59cf6203 sev-high Accessibility (critical): Form elements must have labels; breaks: Every page and form meets WCAG 2.2 AA; sessions/accessibility-sweep/defects/fp-59cf6203.md
+[    0.9s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    0.9s] step   1 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    0.9s] step   1 analyse  http://127.0.0.1:49865/ — Untested input on / ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    0.9s] step   1 generate click: visit unexplored link "Home" — expected: Opens / without errors.
+[    1.0s] step   1 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Home", exact=True).click()
+[    1.2s] step   1 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[    1.2s] step   2 analyse  http://127.0.0.1:49865/ — Untested input on / ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    1.2s] step   2 generate click: visit unexplored link "Linen Apron" — expected: Opens /products/linen-apron without errors.
+[    1.3s] step   2 execute  ok page.get_by_role("main").get_by_role("link", name="Linen Apron", exact=True).click()
+[    1.8s] step   2 evaluate as-expected (rules): Opened /products/linen-apron. — The link led where it said, with no errors.
+[    1.8s] step   3 risks    quantity or amount input: boundary values and totals ("Quantity"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    1.8s] step   3 analyse  http://127.0.0.1:49865/products/linen-apron — Untested input on /products/linen-apron ("Quantity", "email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    1.8s] step   3 generate fill: supermodel tour / WCAG 2.2 AA: try "buyer@example.test" in "email" — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    1.8s] step   3 execute  ok page.locator("form >> nth=1 >> input[name=\"email\"]").fill("buyer@example.test")
+[    2.0s] step   3 evaluate as-expected (rules): No errors; now on /products/linen-apron ("Linen Apron · Demo Shop"). — The application responded with no problems detected.
+[    2.0s] step   4 analyse  http://127.0.0.1:49865/products/linen-apron — Untested input on /products/linen-apron ("Quantity"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    2.0s] step   4 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    2.1s] step   4 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    2.5s] step   4 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    2.5s] step   5 risks    email input: validation and injection ("email")
+[    2.5s] step   5 analyse  http://127.0.0.1:49865/newsletter — Untested input on /newsletter ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    2.5s] step   5 generate fill: supermodel tour / WCAG 2.2 AA: try "buyer@example.test" in "email" — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    2.5s] step   5 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    2.7s] step   5 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    2.7s] step   6 analyse  http://127.0.0.1:49865/newsletter — 4 page(s) not yet visited from /newsletter, such as "Cart", "About", "Shipping": widen coverage of each page and form.
+[    2.7s] step   6 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    2.7s] step   6 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    3.0s] step   6 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    3.0s] step   7 analyse  http://127.0.0.1:49865/newsletter — 4 page(s) not yet visited from /newsletter, such as "Cart", "About", "Shipping": widen coverage of each page and form.
+[    3.0s] step   7 generate click: visit unexplored link "About" — expected: Opens /about without errors.
+[    3.0s] step   7 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    3.3s] step   7 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    3.3s] step   8 analyse  http://127.0.0.1:49865/about — Untested input on /about ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    3.3s] step   8 generate click: visit unexplored link "Shipping" — expected: Opens /shipping without errors.
+[    3.4s] step   8 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+[    3.7s] step   8 evaluate unclear (rules): GET /shipping answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[    3.7s] step   8 unusual  GET /shipping answered 404 → lead: investigate /about
+[    3.7s] step   9 analyse  http://127.0.0.1:49865/shipping — Untested input on /shipping ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    3.7s] step   9 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    3.7s] step   9 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    3.9s] step   9 evaluate as-expected (rules): No errors; now on /shipping ("Not found · Demo Shop"). — The application responded with no problems detected.
+[    3.9s] step  10 analyse  http://127.0.0.1:49865/shipping — 1 page(s) not yet visited from /shipping, such as "Cart": widen coverage of each page and form.
+[    3.9s] step  10 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    4.0s] step  10 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    4.2s] step  10 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    4.2s] step  11 analyse  http://127.0.0.1:49865/newsletter — 1 page(s) not yet visited from /newsletter, such as "Cart": widen coverage of each page and form.
+[    4.2s] step  11 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    4.2s] step  11 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    4.4s] step  11 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    4.4s] step  12 analyse  http://127.0.0.1:49865/newsletter — 1 page(s) not yet visited from /newsletter, such as "Cart": widen coverage of each page and form.
+[    4.4s] step  12 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    4.4s] step  12 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    4.6s] step  12 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    4.6s] step  13 analyse  http://127.0.0.1:49865/newsletter — 1 page(s) not yet visited from /newsletter, such as "Cart": widen coverage of each page and form.
+[    4.6s] step  13 generate click: visit unexplored link "Cart" — expected: Opens /cart without errors.
+[    4.7s] step  13 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[    5.0s] step  13 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[    5.0s] step  14 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    5.0s] step  14 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("Discount code", "email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    5.0s] step  14 generate fill: supermodel tour / WCAG 2.2 AA: try "Test" in "Discount code" — expected: The field accepts "Test", or rejects it with a clear message.
+[    5.1s] step  14 execute  ok page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("Test")
+[    5.2s] step  14 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    5.2s] step  15 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    5.2s] step  15 generate click: submit "Apply" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    5.3s] step  15 execute  ok page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+[    5.5s] step  15 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    5.5s] step  16 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    5.5s] step  16 generate click: revisit "About" — expected: Opens /about without errors.
+[    5.6s] step  16 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    5.8s] step  16 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    5.8s] step  17 risks    email input: validation and injection ("email")
+[    5.8s] step  17 analyse  http://127.0.0.1:49865/about — Investigate unusual behaviour on /about (GET /shipping answered 404): repeat the action and see if it happens again.
+[    5.8s] step  17 generate click: revisit "About" — expected: Opens /about without errors.
+[    5.8s] step  17 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    6.0s] step  17 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    6.0s] step  18 analyse  http://127.0.0.1:49865/about — Investigate unusual behaviour on /about (GET /shipping answered 404): repeat the action and see if it happens again.
+[    6.0s] step  18 generate fill: supermodel tour / WCAG 2.2 AA: try "buyer@example.test" in "email" — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    6.0s] step  18 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    6.2s] step  18 evaluate as-expected (rules): No errors; now on /about ("About · Demo Shop"). — The application responded with no problems detected.
+[    6.2s] step  19 analyse  http://127.0.0.1:49865/about — Everything on /about has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[    6.2s] step  19 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    6.2s] step  19 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    6.4s] step  19 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    6.4s] step  20 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[    6.4s] step  20 generate click: revisit "Shipping" — expected: Opens /shipping without errors.
+[    6.5s] step  20 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+[    6.7s] step  20 evaluate unclear (rules): GET /shipping answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[    6.7s] step  20 unusual  GET /shipping answered 404 → lead: investigate /newsletter
+[    6.7s] step  21 analyse  http://127.0.0.1:49865/shipping — Everything on /shipping has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[    6.7s] step  21 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[    6.7s] step  21 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[    7.0s] step  21 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[    7.0s] step  22 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    7.0s] step  22 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    7.0s] step  22 generate click: revisit "About us" — expected: Opens /about without errors.
+[    7.0s] step  22 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="About us", exact=True).click()
+[    7.2s] step  22 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    7.2s] step  23 risks    email input: validation and injection ("email")
+[    7.2s] step  23 analyse  http://127.0.0.1:49865/about — Everything on /about has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[    7.2s] step  23 generate click: revisit "About" — expected: Opens /about without errors.
+[    7.3s] step  23 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    7.5s] step  23 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    7.5s] step  24 analyse  http://127.0.0.1:49865/about — Everything on /about has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[    7.5s] step  24 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[    7.5s] step  24 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[    7.7s] step  24 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[    7.7s] step  25 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    7.7s] step  25 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    7.7s] step  25 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[    7.7s] step  25 execute  ok page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("Test")
+[    7.9s] step  25 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    7.9s] step  26 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    7.9s] step  26 generate click: submit "Apply" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    8.0s] step  26 execute  ok page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+[    8.2s] step  26 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    8.2s] step  27 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    8.2s] step  27 generate click: revisit "About" — expected: Opens /about without errors.
+[    8.3s] step  27 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    8.4s] step  27 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    8.4s] step  28 risks    email input: validation and injection ("email")
+[    8.4s] step  28 analyse  http://127.0.0.1:49865/about — Everything on /about has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[    8.4s] step  28 generate click: revisit "Shipping" — expected: Opens /shipping without errors.
+[    8.5s] step  28 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+[    8.7s] step  28 evaluate unclear (rules): GET /shipping answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[    8.7s] step  28 unusual  GET /shipping answered 404 → lead: investigate /about
+[    8.7s] step  29 analyse  http://127.0.0.1:49865/shipping — Everything on /shipping has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[    8.7s] step  29 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[    8.8s] step  29 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[    9.0s] step  29 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[    9.0s] step  30 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    9.0s] step  30 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    9.0s] step  30 generate goto: return to a charter start page — expected: /products/canvas-tote loads without errors.
+[    9.0s] step  30 execute  ok page.goto("/products/canvas-tote")
+[    9.4s] step  30 evaluate as-expected (rules): No errors; now on /products/canvas-tote ("Canvas Tote · Demo Shop"). — The application responded with no problems detected.
+[    9.4s] step  31 risks    quantity or amount input: boundary values and totals ("Quantity"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    9.4s] step  31 analyse  http://127.0.0.1:49865/products/canvas-tote — Untested input on /products/canvas-tote ("Quantity", "email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    9.4s] step  31 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[    9.5s] step  31 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[    9.8s] step  31 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[    9.8s] step  32 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    9.8s] step  32 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    9.8s] step  32 generate click: revisit "About us" — expected: Opens /about without errors.
+[    9.9s] step  32 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="About us", exact=True).click()
+[   10.1s] step  32 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[   10.1s] step  33 risks    email input: validation and injection ("email")
+[   10.1s] step  33 analyse  http://127.0.0.1:49865/about — Investigate unusual behaviour on /about (GET /shipping answered 404): repeat the action and see if it happens again.
+[   10.1s] step  33 generate goto: return to a charter start page — expected: / loads without errors.
+[   10.1s] step  33 execute  ok page.goto("/")
+[   10.3s] step  33 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[   10.3s] step  34 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   10.3s] step  34 analyse  http://127.0.0.1:49865/ — Untested input on / ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   10.3s] step  34 generate click: visit unexplored link "Canvas Tote" — expected: Opens /products/canvas-tote without errors.
+[   10.4s] step  34 execute  ok page.get_by_role("main").get_by_role("link", name="Canvas Tote", exact=True).click()
+[   10.6s] step  34 evaluate as-expected (rules): Opened /products/canvas-tote. — The link led where it said, with no errors.
+[   10.6s] step  35 risks    quantity or amount input: boundary values and totals ("Quantity"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   10.6s] step  35 analyse  http://127.0.0.1:49865/products/canvas-tote — Untested input on /products/canvas-tote ("Quantity", "email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   10.6s] step  35 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[   10.7s] step  35 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[   10.9s] step  35 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[   10.9s] step  36 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   10.9s] step  36 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   10.9s] step  36 generate fill: supermodel tour / WCAG 2.2 AA: try "Test" in "Discount code" — expected: The field accepts "Test", or rejects it with a clear message.
+[   10.9s] step  36 execute  ok page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill("Test")
+[   11.1s] step  36 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   11.1s] step  37 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   11.1s] step  37 generate click: submit "Apply" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   11.2s] step  37 execute  ok page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+[   11.4s] step  37 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   11.4s] step  38 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   11.4s] step  38 generate click: revisit "About us" — expected: Opens /about without errors.
+[   11.5s] step  38 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="About us", exact=True).click()
+[   11.7s] step  38 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[   11.7s] step  39 risks    email input: validation and injection ("email")
+[   11.7s] step  39 analyse  http://127.0.0.1:49865/about — Investigate unusual behaviour on /about (GET /shipping answered 404): repeat the action and see if it happens again.
+[   11.7s] step  39 generate click: revisit "Shipping" — expected: Opens /shipping without errors.
+[   11.7s] step  39 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+[   11.9s] step  39 evaluate unclear (rules): GET /shipping answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[   11.9s] step  39 unusual  GET /shipping answered 404 → lead: investigate /about
+[   11.9s] step  40 analyse  http://127.0.0.1:49865/shipping — Everything on /shipping has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[   11.9s] step  40 generate fill: supermodel tour / WCAG 2.2 AA: try "buyer@example.test" in "email" — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   12.0s] step  40 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   12.1s] step  40 evaluate as-expected (rules): No errors; now on /shipping ("Not found · Demo Shop"). — The application responded with no problems detected.
+[   12.1s] step  41 analyse  http://127.0.0.1:49865/shipping — Everything on /shipping has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[   12.1s] step  41 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   12.2s] step  41 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   12.4s] step  41 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   12.4s] step  42 analyse  http://127.0.0.1:49865/newsletter — Investigate unusual behaviour on /newsletter (GET /shipping answered 404): repeat the action and see if it happens again.
+[   12.4s] step  42 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   12.4s] step  42 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   12.5s] step  42 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   12.5s] step  43 analyse  http://127.0.0.1:49865/newsletter — Investigate unusual behaviour on /newsletter (GET /shipping answered 404): repeat the action and see if it happens again.
+[   12.5s] step  43 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   12.6s] step  43 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   12.8s] step  43 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   12.8s] step  44 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[   12.8s] step  44 generate goto: return to a charter start page — expected: / loads without errors.
+[   12.9s] step  44 execute  ok page.goto("/")
+[   13.1s] step  44 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[   13.1s] step  45 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   13.1s] step  45 analyse  http://127.0.0.1:49865/ — Untested input on / ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   13.1s] step  45 generate click: visit unexplored link "Enamel Mug" — expected: Opens /products/enamel-mug without errors.
+[   13.2s] step  45 execute  ok page.get_by_role("main").get_by_role("link", name="Enamel Mug", exact=True).click()
+[   13.5s] step  45 evaluate as-expected (rules): Opened /products/enamel-mug. — The link led where it said, with no errors.
+[   13.5s] step  46 risks    quantity or amount input: boundary values and totals ("Quantity"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   13.5s] step  46 analyse  http://127.0.0.1:49865/products/enamel-mug — Untested input on /products/enamel-mug ("Quantity", "email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   13.5s] step  46 generate click: revisit "About us" — expected: Opens /about without errors.
+[   13.6s] step  46 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="About us", exact=True).click()
+[   13.8s] step  46 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[   13.8s] step  47 risks    email input: validation and injection ("email")
+[   13.8s] step  47 analyse  http://127.0.0.1:49865/about — Investigate unusual behaviour on /about (GET /shipping answered 404): repeat the action and see if it happens again.
+[   13.8s] step  47 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[   13.8s] step  47 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[   14.0s] step  47 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[   14.0s] step  48 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   14.0s] step  48 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   14.0s] step  48 generate click: revisit "Home" — expected: Opens / without errors.
+[   14.1s] step  48 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Home", exact=True).click()
+[   14.3s] step  48 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[   14.3s] step  49 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   14.3s] step  49 analyse  http://127.0.0.1:49865/ — Untested input on / ("email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   14.3s] step  49 generate click: revisit "Shipping" — expected: Opens /shipping without errors.
+[   14.4s] step  49 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+[   14.6s] step  49 evaluate unclear (rules): GET /shipping answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[   14.6s] step  49 unusual  GET /shipping answered 404 → lead: investigate /
+[   14.6s] step  50 risks    email input: validation and injection ("email")
+[   14.6s] step  50 analyse  http://127.0.0.1:49865/shipping — Everything on /shipping has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[   14.6s] step  50 generate click: revisit "Shipping" — expected: Opens /shipping without errors.
+[   14.6s] step  50 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+[   14.8s] step  50 evaluate unclear (rules): GET /shipping answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[   14.8s] step  50 unusual  GET /shipping answered 404 → lead: investigate /shipping
+[   14.8s] step  51 analyse  http://127.0.0.1:49865/shipping — Investigate unusual behaviour on /shipping (GET /shipping answered 404): repeat the action and see if it happens again.
+[   14.8s] step  51 generate fill: supermodel tour / WCAG 2.2 AA: try "buyer@example.test" in "email" — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   14.9s] step  51 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   15.0s] step  51 evaluate as-expected (rules): No errors; now on /shipping ("Not found · Demo Shop"). — The application responded with no problems detected.
+[   15.0s] step  52 analyse  http://127.0.0.1:49865/shipping — Investigate unusual behaviour on /shipping (GET /shipping answered 404): repeat the action and see if it happens again.
+[   15.0s] step  52 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   15.1s] step  52 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   15.3s] step  52 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   15.3s] step  53 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[   15.3s] step  53 generate fill: supermodel tour / WCAG 2.2 AA: try "buyer@example.test" in "email" — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   15.3s] step  53 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   15.4s] step  53 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   15.4s] step  54 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[   15.4s] step  54 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   15.5s] step  54 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   15.7s] step  54 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   15.7s] step  55 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[   15.7s] step  55 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   15.7s] step  55 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   15.9s] step  55 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   15.9s] step  56 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[   15.9s] step  56 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   15.9s] step  56 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   16.1s] step  56 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   16.1s] step  57 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover missing labels, contrast and ARIA problems.
+[   16.1s] step  57 generate click: revisit "Home" — expected: Opens / without errors.
+[   16.2s] step  57 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Home", exact=True).click()
+[   16.4s] step  57 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[   16.4s] step  58 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   16.4s] step  58 analyse  http://127.0.0.1:49865/ — Investigate unusual behaviour on / (GET /shipping answered 404): repeat the action and see if it happens again.
+[   16.4s] step  58 generate click: revisit "Enamel Mug" — expected: Opens /products/enamel-mug without errors.
+[   16.5s] step  58 execute  ok page.get_by_role("main").get_by_role("link", name="Enamel Mug", exact=True).click()
+[   16.7s] step  58 evaluate as-expected (rules): Opened /products/enamel-mug. — The link led where it said, with no errors.
+[   16.7s] step  59 risks    quantity or amount input: boundary values and totals ("Quantity"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   16.7s] step  59 analyse  http://127.0.0.1:49865/products/enamel-mug — Untested input on /products/enamel-mug ("Quantity", "email"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   16.7s] step  59 generate goto: return to a charter start page — expected: / loads without errors.
+[   16.7s] step  59 execute  ok page.goto("/")
+[   17.0s] step  59 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[   17.0s] step  60 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   17.0s] step  60 analyse  http://127.0.0.1:49865/ — Investigate unusual behaviour on / (GET /shipping answered 404): repeat the action and see if it happens again.
+[   17.0s] step  60 generate click: revisit "Enamel Mug" — expected: Opens /products/enamel-mug without errors.
+[   17.1s] step  60 execute  ok page.get_by_role("main").get_by_role("link", name="Enamel Mug", exact=True).click()
+[   17.3s] step  60 evaluate as-expected (rules): Opened /products/enamel-mug. — The link led where it said, with no errors.
+[   17.3s] step  60 stop     Step budget used (60 steps).

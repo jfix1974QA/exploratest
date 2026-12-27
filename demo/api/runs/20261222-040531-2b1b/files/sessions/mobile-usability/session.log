@@ -1,0 +1,56 @@
+[    4.5s] step   0 start    mobile-usability on https://james-qa-shop.myshopify.com/; budget 50 steps, 20 min
+[    9.4s] step   0 record   defect candidate fp-c98fe6ca sev-medium Accessibility (serious): Elements must meet minimum color contrast ratio thresholds; breaks: Every page and form meets WCAG 2.2 AA; sessions/mobile-usability/defects/fp-c98fe6ca.md
+[    9.5s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    9.5s] step   1 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[    9.5s] step   1 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use mobile tour / platform with boundary, invalid and unusual values.
+[    9.5s] step   1 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   14.6s] step   1 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   16.2s] step   1 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   16.2s] step   2 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of menus, forms, product pages and checkout.
+[   16.2s] step   2 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   21.3s] step   2 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   22.5s] step   2 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   22.5s] step   3 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of menus, forms, product pages and checkout.
+[   22.5s] step   3 generate fill: mobile tour / platform: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[   27.5s] step   3 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   29.6s] step   3 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   29.6s] step   4 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of menus, forms, product pages and checkout.
+[   29.6s] step   4 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   34.6s] step   4 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   36.5s] step   4 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   36.5s] step   5 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of menus, forms, product pages and checkout.
+[   36.5s] step   5 generate click: visit unexplored link "James QA Shop" — expected: Opens / without errors.
+[   38.6s] step   5 execute  ok page.get_by_role("banner").get_by_role("link", name="James QA Shop", exact=True).click()
+[   40.2s] step   5 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[   40.2s] step   6 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of menus, forms, product pages and checkout.
+[   40.2s] step   6 generate click: visit unexplored link "Terms of service" — expected: Opens /policies/terms-of-service without errors.
+[   41.6s] step   6 execute  ok page.get_by_role("contentinfo").get_by_role("link", name="Terms of service", exact=True).click()
+[   43.0s] step   6 evaluate as-expected (rules): Opened /policies/terms-of-service. — The link led where it said, with no errors.
+[   43.0s] step   7 risks    search: unusual queries, empty results ("Search")
+[   43.0s] step   7 analyse  https://james-qa-shop.myshopify.com/policies/terms-of-service — Untested input on /policies/terms-of-service ("Search"): use mobile tour / platform with boundary, invalid and unusual values.
+[   43.0s] step   7 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   48.0s] step   7 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   48.9s] step   7 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   48.9s] step   8 analyse  https://james-qa-shop.myshopify.com/policies/terms-of-service — 12 page(s) not yet visited from /policies/terms-of-service, such as "Catalog", "Contact", "Log in": widen coverage of menus, forms, product pages and checkout.
+[   48.9s] step   8 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   53.9s] step   8 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   54.7s] step   8 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   54.7s] step   9 analyse  https://james-qa-shop.myshopify.com/policies/terms-of-service — 12 page(s) not yet visited from /policies/terms-of-service, such as "Catalog", "Contact", "Log in": widen coverage of menus, forms, product pages and checkout.
+[   54.7s] step   9 generate click: visit unexplored link "Contact" — expected: Opens /pages/contact without errors.
+[   56.9s] step   9 execute  ok page.get_by_role("banner").get_by_role("link", name="Contact", exact=True).click()
+[   59.1s] step   9 evaluate as-expected (rules): Opened /pages/contact. — The link led where it said, with no errors.
+[   59.1s] step  10 risks    search: unusual queries, empty results ("Search"); email input: validation and injection ("Email *")
+[   59.1s] step  10 analyse  https://james-qa-shop.myshopify.com/pages/contact — Untested input on /pages/contact ("Search", "Name", "Email *"): use mobile tour / platform with boundary, invalid and unusual values.
+[   59.1s] step  10 generate click: visit unexplored link "Cart" — expected: Opens /cart without errors.
+[   59.2s] step  10 execute  ok page.locator("#cart-icon-bubble").click()
+[   60.2s] step  10 evaluate unclear (rules): Expected /cart, now on /pages/contact ("Contact – James QA Shop"). — The link led elsewhere, possibly a redirect.
+[   60.2s] step  10 unusual  unclear: Expected /cart, now on /pages/contact ("Contact – James QA Shop"). → lead: investigate /pages/contact
+[   60.2s] step  11 analyse  https://james-qa-shop.myshopify.com/pages/contact — Investigate unusual behaviour on /pages/contact (unclear: Expected /cart, now on /pages/contact ("Contact – James QA Shop").): repeat the action and see if it happens again.
+[   60.2s] step  11 generate click: visit unexplored link "Privacy policy" — expected: Opens /policies/privacy-policy without errors.
+[   65.2s] step  11 execute  FAILED page.get_by_role("contentinfo").get_by_role("link", name="Privacy policy", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   66.6s] step  11 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   66.6s] step  12 analyse  https://james-qa-shop.myshopify.com/pages/contact — Investigate unusual behaviour on /pages/contact (unclear: Expected /cart, now on /pages/contact ("Contact – James QA Shop").): repeat the action and see if it happens again.
+[   66.6s] step  12 generate fill: valid value so the flow can continue — expected: The field accepts "Test Buyer", or rejects it with a clear message.
+[   66.7s] step  12 execute  ok page.get_by_role("main").get_by_role("textbox", name="Name", exact=True).fill("Test Buyer")
+[   68.5s] step  12 evaluate as-expected (rules): No errors; now on /pages/contact ("Contact – James QA Shop"). — The application responded with no problems detected.
+[   68.5s] step  13 stop     A CAPTCHA appeared; testing never bypasses bot protection.

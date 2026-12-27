@@ -1,0 +1,29 @@
+[   16.9s] step   0 start    discount-lifecycle on https://james-qa-shop.myshopify.com/products/linen-apron; budget 50 steps, 20 min
+[   21.2s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[   21.2s] step   1 risks    search: unusual queries, empty results ("Search")
+[   21.2s] step   1 analyse  https://james-qa-shop.myshopify.com/products/linen-apron — Untested input on /products/linen-apron ("Search"): use antisocial tour / state transitions with boundary, invalid and unusual values.
+[   21.2s] step   1 generate goto: nothing relevant here; return to a charter start page — expected: /cart loads without errors.
+[   25.5s] step   1 execute  ok page.goto("/cart")
+[   27.8s] step   1 evaluate unclear (rules): GET /cdn/shop/t/2/assets/component-predictive-search.css was slow (3.1 s) — Unusual behaviour that no check counts as a bug: worth investigating.
+[   27.8s] step   1 unusual  GET /cdn/shop/t/2/assets/component-predictive-search.css was slow (3.1 s) → lead: investigate /products/linen-apron
+[   27.8s] step   2 analyse  https://james-qa-shop.myshopify.com/cart — Untested input on /cart ("Search"): use antisocial tour / state transitions with boundary, invalid and unusual values.
+[   27.8s] step   2 generate fill: antisocial tour / state transitions: try "1" in "Search" — expected: The field accepts "1", or rejects it with a clear message.
+[   32.8s] step   2 execute  FAILED page.locator("#Search-In-Modal").fill("1") (Locator.fill: Timeout 5000ms exceeded.)
+[   34.4s] step   2 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   34.4s] step   3 analyse  https://james-qa-shop.myshopify.com/cart — 18 page(s) not yet visited from /cart, such as "Home", "Catalog", "Contact": widen coverage of discount codes.
+[   34.4s] step   3 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   39.4s] step   3 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   40.5s] step   3 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   40.5s] step   4 analyse  https://james-qa-shop.myshopify.com/cart — 18 page(s) not yet visited from /cart, such as "Home", "Catalog", "Contact": widen coverage of discount codes.
+[   40.5s] step   4 generate fill: antisocial tour / state transitions: try "SAVE10SAVE10" in "Search" — expected: The field accepts "SAVE10SAVE10", or rejects it with a clear message.
+[   45.5s] step   4 execute  FAILED page.locator("#Search-In-Modal").fill("SAVE10SAVE10") (Locator.fill: Timeout 5000ms exceeded.)
+[   46.7s] step   4 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   46.7s] step   5 analyse  https://james-qa-shop.myshopify.com/cart — 18 page(s) not yet visited from /cart, such as "Home", "Catalog", "Contact": widen coverage of discount codes.
+[   46.7s] step   5 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   51.7s] step   5 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   52.6s] step   5 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   52.6s] step   6 analyse  https://james-qa-shop.myshopify.com/cart — 18 page(s) not yet visited from /cart, such as "Home", "Catalog", "Contact": widen coverage of discount codes.
+[   52.6s] step   6 generate fill: antisocial tour / state transitions: try "INVALID" in "Search" — expected: The field accepts "INVALID", or rejects it with a clear message.
+[   57.6s] step   6 execute  FAILED page.locator("#Search-In-Modal").fill("INVALID") (Locator.fill: Timeout 5000ms exceeded.)
+[   58.5s] step   6 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   58.5s] step   6 stop     5 actions in a row could not be done.

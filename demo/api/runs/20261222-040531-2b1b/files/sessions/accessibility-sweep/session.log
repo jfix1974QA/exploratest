@@ -1,0 +1,78 @@
+[    3.9s] step   0 start    accessibility-sweep on https://james-qa-shop.myshopify.com/; budget 50 steps, 20 min
+[    8.1s] step   0 record   defect candidate fp-c98fe6ca sev-medium Accessibility (serious): Elements must meet minimum color contrast ratio thresholds; breaks: Every page and form meets WCAG 2.2 AA; sessions/accessibility-sweep/defects/fp-c98fe6ca.md
+[    8.2s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    8.2s] step   1 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[    8.2s] step   1 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[    8.2s] step   1 generate fill: supermodel tour / WCAG 2.2 AA: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[   13.2s] step   1 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   15.8s] step   1 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   15.8s] step   2 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of each page and form.
+[   15.8s] step   2 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   20.9s] step   2 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   22.5s] step   2 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   22.5s] step   3 analyse  https://james-qa-shop.myshopify.com/ — 22 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of each page and form.
+[   22.5s] step   3 generate click: visit unexplored link "Automated Collection" — expected: Opens /collections/automated-collection without errors.
+[   24.4s] step   3 execute  ok page.get_by_role("main").get_by_role("link", name="Automated Collection", exact=True).click()
+[   27.4s] step   3 evaluate unexpected (rules): Accessibility (serious): Elements must meet minimum color contrast ratio thresholds — Breaks the business rule: Every page and form meets WCAG 2.2 AA.
+[   28.3s] step   3 record   defect candidate fp-f677e2c0 sev-medium Accessibility (serious): Elements must meet minimum color contrast ratio thresholds; breaks: Every page and form meets WCAG 2.2 AA; sessions/accessibility-sweep/defects/fp-f677e2c0.md
+[   28.3s] step   4 risks    search: unusual queries, empty results ("Search"); destructive action: state consistency afterwards ("Remove all"); prices shown next to editable inputs: calculation integrity
+[   28.3s] step   4 analyse  https://james-qa-shop.myshopify.com/collections/automated-collection — Untested input on /collections/automated-collection ("Search", "Sort by:"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   28.3s] step   4 generate click: visit unexplored link "Home" — expected: Opens / without errors.
+[   30.8s] step   4 execute  ok page.get_by_role("contentinfo").get_by_role("link", name="Home", exact=True).click()
+[   32.7s] step   4 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[   32.7s] step   5 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[   32.7s] step   5 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of each page and form.
+[   32.7s] step   5 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   37.7s] step   5 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   41.0s] step   5 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   41.0s] step   6 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of each page and form.
+[   41.0s] step   6 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   46.0s] step   6 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   47.4s] step   6 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   47.4s] step   7 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of each page and form.
+[   47.4s] step   7 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   52.5s] step   7 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   54.0s] step   7 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   54.0s] step   8 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of each page and form.
+[   54.0s] step   8 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   59.0s] step   8 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   60.9s] step   8 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   60.9s] step   9 analyse  https://james-qa-shop.myshopify.com/ — 21 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of each page and form.
+[   60.9s] step   9 generate click: visit unexplored link "Contact" — expected: Opens /pages/contact without errors.
+[   64.4s] step   9 execute  ok page.get_by_role("banner").get_by_role("link", name="Contact", exact=True).click()
+[   66.8s] step   9 evaluate as-expected (rules): Opened /pages/contact. — The link led where it said, with no errors.
+[   66.8s] step  10 risks    search: unusual queries, empty results ("Search"); email input: validation and injection ("Email *")
+[   66.8s] step  10 analyse  https://james-qa-shop.myshopify.com/pages/contact — Untested input on /pages/contact ("Search", "Name", "Email *"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   66.8s] step  10 generate fill: supermodel tour / WCAG 2.2 AA: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[   71.9s] step  10 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   73.5s] step  10 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   73.5s] step  11 analyse  https://james-qa-shop.myshopify.com/pages/contact — Untested input on /pages/contact ("Name", "Email *", "Phone number"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   73.5s] step  11 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   78.5s] step  11 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   79.8s] step  11 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   79.8s] step  12 analyse  https://james-qa-shop.myshopify.com/pages/contact — Untested input on /pages/contact ("Name", "Email *", "Phone number"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   79.8s] step  12 generate click: visit unexplored link "Terms of service" — expected: Opens /policies/terms-of-service without errors.
+[   81.6s] step  12 execute  ok page.get_by_role("contentinfo").get_by_role("link", name="Terms of service", exact=True).click()
+[   83.4s] step  12 evaluate as-expected (rules): Opened /policies/terms-of-service. — The link led where it said, with no errors.
+[   83.4s] step  13 risks    search: unusual queries, empty results ("Search")
+[   83.4s] step  13 analyse  https://james-qa-shop.myshopify.com/policies/terms-of-service — Untested input on /policies/terms-of-service ("Search"): use supermodel tour / WCAG 2.2 AA with boundary, invalid and unusual values.
+[   83.4s] step  13 generate fill: supermodel tour / WCAG 2.2 AA: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[   88.5s] step  13 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   89.7s] step  13 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   89.7s] step  14 analyse  https://james-qa-shop.myshopify.com/policies/terms-of-service — 10 page(s) not yet visited from /policies/terms-of-service, such as "Catalog", "Log in", "Cart": widen coverage of each page and form.
+[   89.7s] step  14 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   94.9s] step  14 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   96.1s] step  14 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   96.1s] step  15 analyse  https://james-qa-shop.myshopify.com/policies/terms-of-service — 10 page(s) not yet visited from /policies/terms-of-service, such as "Catalog", "Log in", "Cart": widen coverage of each page and form.
+[   96.1s] step  15 generate fill: supermodel tour / WCAG 2.2 AA: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[  101.1s] step  15 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[  102.2s] step  15 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  102.2s] step  16 analyse  https://james-qa-shop.myshopify.com/policies/terms-of-service — 10 page(s) not yet visited from /policies/terms-of-service, such as "Catalog", "Log in", "Cart": widen coverage of each page and form.
+[  102.2s] step  16 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[  107.2s] step  16 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[  108.0s] step  16 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  108.0s] step  17 analyse  https://james-qa-shop.myshopify.com/policies/terms-of-service — 10 page(s) not yet visited from /policies/terms-of-service, such as "Catalog", "Log in", "Cart": widen coverage of each page and form.
+[  108.0s] step  17 generate fill: supermodel tour / WCAG 2.2 AA: try "Test" in "Search" — expected: The field accepts "Test", or rejects it with a clear message.
+[  113.0s] step  17 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[  113.8s] step  17 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  113.8s] step  17 stop     5 actions in a row could not be done.

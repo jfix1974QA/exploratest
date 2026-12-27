@@ -1,0 +1,262 @@
+[    0.2s] step   0 start    checkout-form-inputs on http://127.0.0.1:49865/products/enamel-mug; budget 60 steps, 20 min
+[    0.5s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    0.5s] step   1 risks    quantity or amount input: boundary values and totals ("Quantity"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    0.5s] step   1 analyse  http://127.0.0.1:49865/products/enamel-mug — Untested input on /products/enamel-mug ("Quantity", "email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    0.5s] step   1 generate fill: naughty strings / equivalence classes: try "buyer+tag@example.test" in "email" — expected: The field accepts "buyer+tag@example.test", or rejects it with a clear message.
+[    0.5s] step   1 execute  ok page.locator("form >> nth=1 >> input[name=\"email\"]").fill("buyer+tag@example.test")
+[    0.7s] step   1 evaluate as-expected (rules): No errors; now on /products/enamel-mug ("Enamel Mug · Demo Shop"). — The application responded with no problems detected.
+[    0.7s] step   2 analyse  http://127.0.0.1:49865/products/enamel-mug — Untested input on /products/enamel-mug ("Quantity"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    0.7s] step   2 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    0.7s] step   2 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    0.9s] step   2 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    0.9s] step   3 risks    email input: validation and injection ("email")
+[    0.9s] step   3 analyse  http://127.0.0.1:49865/newsletter — Untested input on /newsletter ("email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    0.9s] step   3 generate click: visit unexplored link "Shipping" — expected: Opens /shipping without errors.
+[    1.0s] step   3 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+[    1.2s] step   3 evaluate unclear (rules): GET /shipping answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[    1.2s] step   3 unusual  GET /shipping answered 404 → lead: investigate /newsletter
+[    1.2s] step   4 analyse  http://127.0.0.1:49865/shipping — Untested input on /shipping ("email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    1.2s] step   4 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    1.2s] step   4 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    1.4s] step   4 evaluate as-expected (rules): No errors; now on /shipping ("Not found · Demo Shop"). — The application responded with no problems detected.
+[    1.4s] step   5 analyse  http://127.0.0.1:49865/shipping — 4 page(s) not yet visited from /shipping, such as "Home", "Cart", "About": widen coverage of the checkout form.
+[    1.4s] step   5 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    1.4s] step   5 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    1.6s] step   5 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    1.6s] step   6 analyse  http://127.0.0.1:49865/newsletter — Investigate unusual behaviour on /newsletter (GET /shipping answered 404): repeat the action and see if it happens again.
+[    1.6s] step   6 generate click: visit unexplored link "Home" — expected: Opens / without errors.
+[    1.7s] step   6 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Home", exact=True).click()
+[    1.9s] step   6 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[    1.9s] step   7 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    1.9s] step   7 analyse  http://127.0.0.1:49865/ — Untested input on / ("email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    1.9s] step   7 generate goto: return to a charter start page — expected: /products/enamel-mug loads without errors.
+[    2.0s] step   7 execute  ok page.goto("/products/enamel-mug")
+[    2.2s] step   7 evaluate as-expected (rules): No errors; now on /products/enamel-mug ("Enamel Mug · Demo Shop"). — The application responded with no problems detected.
+[    2.2s] step   8 risks    quantity or amount input: boundary values and totals ("Quantity"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    2.2s] step   8 analyse  http://127.0.0.1:49865/products/enamel-mug — Untested input on /products/enamel-mug ("Quantity"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    2.2s] step   8 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    2.2s] step   8 execute  ok page.locator("form >> nth=1 >> input[name=\"email\"]").fill("buyer@example.test")
+[    2.4s] step   8 evaluate as-expected (rules): No errors; now on /products/enamel-mug ("Enamel Mug · Demo Shop"). — The application responded with no problems detected.
+[    2.4s] step   9 analyse  http://127.0.0.1:49865/products/enamel-mug — Untested input on /products/enamel-mug ("Quantity"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    2.4s] step   9 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    2.4s] step   9 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    2.6s] step   9 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    2.6s] step  10 risks    email input: validation and injection ("email")
+[    2.6s] step  10 analyse  http://127.0.0.1:49865/newsletter — Investigate unusual behaviour on /newsletter (GET /shipping answered 404): repeat the action and see if it happens again.
+[    2.6s] step  10 generate click: visit unexplored link "Cart" — expected: Opens /cart without errors.
+[    2.7s] step  10 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[    2.9s] step  10 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[    2.9s] step  11 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    2.9s] step  11 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("Discount code", "email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    2.9s] step  11 generate fill: naughty strings / equivalence classes: try " buyer@example.test " in "Discount code" — expected: The field accepts " buyer@example.test ", or rejects it with a clear message.
+[    2.9s] step  11 execute  ok page.get_by_role("main").get_by_role("textbox", name="Discount code", exact=True).fill(" buyer@example.test ")
+[    3.1s] step  11 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    3.1s] step  12 analyse  http://127.0.0.1:49865/cart — Untested input on /cart ("email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    3.1s] step  12 generate click: submit "Apply" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    3.2s] step  12 execute  ok page.get_by_role("main").get_by_role("button", name="Apply", exact=True).click()
+[    3.4s] step  12 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    3.4s] step  13 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — Untested input on /cart ("email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    3.4s] step  13 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    3.4s] step  13 execute  ok page.locator("form >> nth=1 >> input[name=\"email\"]").fill("buyer@example.test")
+[    3.6s] step  13 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[    3.6s] step  14 analyse  http://127.0.0.1:49865/cart?discount_error=invalid — 2 page(s) not yet visited from /cart, such as "About", "About us": widen coverage of the checkout form.
+[    3.6s] step  14 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    3.7s] step  14 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    3.9s] step  14 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    3.9s] step  15 risks    email input: validation and injection ("email")
+[    3.9s] step  15 analyse  http://127.0.0.1:49865/newsletter — Untested input on /newsletter ("email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    3.9s] step  15 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    3.9s] step  15 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    4.0s] step  15 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    4.0s] step  16 analyse  http://127.0.0.1:49865/newsletter — 2 page(s) not yet visited from /newsletter, such as "About", "About us": widen coverage of the checkout form.
+[    4.0s] step  16 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    4.1s] step  16 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    4.3s] step  16 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    4.3s] step  17 analyse  http://127.0.0.1:49865/newsletter — 2 page(s) not yet visited from /newsletter, such as "About", "About us": widen coverage of the checkout form.
+[    4.3s] step  17 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    4.3s] step  17 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    4.5s] step  17 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    4.5s] step  18 analyse  http://127.0.0.1:49865/newsletter — 2 page(s) not yet visited from /newsletter, such as "About", "About us": widen coverage of the checkout form.
+[    4.5s] step  18 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    4.5s] step  18 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    4.7s] step  18 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    4.7s] step  19 analyse  http://127.0.0.1:49865/newsletter — 2 page(s) not yet visited from /newsletter, such as "About", "About us": widen coverage of the checkout form.
+[    4.7s] step  19 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    4.7s] step  19 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    4.9s] step  19 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    4.9s] step  20 analyse  http://127.0.0.1:49865/newsletter — 2 page(s) not yet visited from /newsletter, such as "About", "About us": widen coverage of the checkout form.
+[    4.9s] step  20 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    4.9s] step  20 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    5.1s] step  20 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    5.1s] step  21 analyse  http://127.0.0.1:49865/newsletter — 2 page(s) not yet visited from /newsletter, such as "About", "About us": widen coverage of the checkout form.
+[    5.1s] step  21 generate click: visit unexplored link "About us" — expected: Opens /about without errors.
+[    5.2s] step  21 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="About us", exact=True).click()
+[    5.4s] step  21 evaluate unexpected (rules): Uncaught TypeError: Cannot read properties of undefined (reading 'render') — Breaks the business rule: Pages work without script errors.
+[    5.5s] step  21 record   defect candidate fp-09d9869d sev-medium Uncaught TypeError: Cannot read properties of undefined (reading 'render'); breaks: Pages work without script errors; sessions/checkout-form-inputs/defects/fp-09d9869d.md
+[    5.5s] step  22 analyse  http://127.0.0.1:49865/about — Untested input on /about ("email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    5.5s] step  22 generate fill: naughty strings / equivalence classes: try " buyer@example.test " in "email" — expected: The field accepts " buyer@example.test ", or rejects it with a clear message.
+[    5.5s] step  22 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill(" buyer@example.test ")
+[    5.6s] step  22 evaluate unclear (rules): The field holds "buyer@example.test" instead of " buyer@example.test ". — The browser or the page changed the value.
+[    5.6s] step  22 unusual  unclear: The field holds "buyer@example.test" instead of " buyer@example.test ". → lead: investigate /about
+[    5.6s] step  23 analyse  http://127.0.0.1:49865/about — Investigate unusual behaviour on /about (unclear: The field holds "buyer@example.test" instead of " buyer@example.test ".): repeat the action and see if it happens again.
+[    5.6s] step  23 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    5.7s] step  23 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    5.9s] step  23 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    5.9s] step  24 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    5.9s] step  24 generate click: revisit "About us" — expected: Opens /about without errors.
+[    5.9s] step  24 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="About us", exact=True).click()
+[    6.1s] step  24 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    6.1s] step  25 analyse  http://127.0.0.1:49865/about — Investigate unusual behaviour on /about (unclear: The field holds "buyer@example.test" instead of " buyer@example.test ".): repeat the action and see if it happens again.
+[    6.1s] step  25 generate click: revisit "About" — expected: Opens /about without errors.
+[    6.2s] step  25 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    6.4s] step  25 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    6.4s] step  26 analyse  http://127.0.0.1:49865/about — Everything on /about has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    6.4s] step  26 generate fill: naughty strings / equivalence classes: try " buyer@example.test " in "email" — expected: The field accepts " buyer@example.test ", or rejects it with a clear message.
+[    6.4s] step  26 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill(" buyer@example.test ")
+[    6.5s] step  26 evaluate unclear (rules): The field holds "buyer@example.test" instead of " buyer@example.test ". — The browser or the page changed the value.
+[    6.5s] step  26 unusual  unclear: The field holds "buyer@example.test" instead of " buyer@example.test ". → lead: investigate /about
+[    6.5s] step  27 analyse  http://127.0.0.1:49865/about — Investigate unusual behaviour on /about (unclear: The field holds "buyer@example.test" instead of " buyer@example.test ".): repeat the action and see if it happens again.
+[    6.5s] step  27 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    6.6s] step  27 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    6.8s] step  27 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    6.8s] step  28 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    6.8s] step  28 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    6.8s] step  28 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    7.0s] step  28 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    7.0s] step  29 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    7.0s] step  29 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    7.0s] step  29 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    7.3s] step  29 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    7.3s] step  30 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    7.3s] step  30 generate fill: naughty strings / equivalence classes: try "buyer@example.test" in "email" — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    7.3s] step  30 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    7.4s] step  30 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    7.5s] step  31 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    7.5s] step  31 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    7.5s] step  31 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    7.7s] step  31 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    7.7s] step  32 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    7.7s] step  32 generate click: revisit "About" — expected: Opens /about without errors.
+[    7.8s] step  32 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    8.0s] step  32 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    8.0s] step  33 analyse  http://127.0.0.1:49865/about — Investigate unusual behaviour on /about (unclear: The field holds "buyer@example.test" instead of " buyer@example.test ".): repeat the action and see if it happens again.
+[    8.0s] step  33 generate fill: naughty strings / equivalence classes: try "buyer+tag@example.test" in "email" — expected: The field accepts "buyer+tag@example.test", or rejects it with a clear message.
+[    8.0s] step  33 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer+tag@example.test")
+[    8.2s] step  33 evaluate as-expected (rules): No errors; now on /about ("About · Demo Shop"). — The application responded with no problems detected.
+[    8.2s] step  34 analyse  http://127.0.0.1:49865/about — Everything on /about has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    8.2s] step  34 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    8.2s] step  34 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    8.4s] step  34 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    8.4s] step  35 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    8.4s] step  35 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[    8.5s] step  35 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[    8.7s] step  35 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[    8.7s] step  36 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    8.7s] step  36 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    8.7s] step  36 generate click: revisit "About" — expected: Opens /about without errors.
+[    8.8s] step  36 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="About", exact=True).click()
+[    9.0s] step  36 evaluate as-expected (rules): Opened /about. — The link led where it said, with no errors.
+[    9.0s] step  37 risks    email input: validation and injection ("email")
+[    9.0s] step  37 analyse  http://127.0.0.1:49865/about — Everything on /about has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    9.0s] step  37 generate click: revisit "Home" — expected: Opens / without errors.
+[    9.1s] step  37 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Home", exact=True).click()
+[    9.3s] step  37 evaluate as-expected (rules): Opened /. — The link led where it said, with no errors.
+[    9.3s] step  38 risks    email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[    9.3s] step  38 analyse  http://127.0.0.1:49865/ — Untested input on / ("email"): use naughty strings / equivalence classes with boundary, invalid and unusual values.
+[    9.3s] step  38 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[    9.4s] step  38 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[    9.5s] step  38 evaluate as-expected (rules): No errors; now on / ("Demo Shop · Demo Shop"). — The application responded with no problems detected.
+[    9.5s] step  39 analyse  http://127.0.0.1:49865/ — 2 page(s) not yet visited from /, such as "Canvas Tote", "Linen Apron": widen coverage of the checkout form.
+[    9.5s] step  39 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    9.6s] step  39 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[    9.8s] step  39 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    9.8s] step  40 risks    email input: validation and injection ("email")
+[    9.8s] step  40 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    9.8s] step  40 generate fill: naughty strings / equivalence classes: try "" in "email" — expected: The field accepts "", or rejects it with a clear message.
+[    9.8s] step  40 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("")
+[    9.9s] step  40 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[    9.9s] step  41 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[    9.9s] step  41 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   10.0s] step  41 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   10.2s] step  41 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   10.2s] step  42 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   10.2s] step  42 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   10.2s] step  42 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   10.3s] step  42 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   10.3s] step  43 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   10.3s] step  43 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   10.4s] step  43 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   10.6s] step  43 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   10.6s] step  44 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   10.6s] step  44 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   10.6s] step  44 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   10.8s] step  44 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   10.8s] step  45 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   10.8s] step  45 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   10.8s] step  45 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   11.0s] step  45 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   11.0s] step  46 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   11.0s] step  46 generate click: revisit "Cart" — expected: Opens /cart without errors.
+[   11.1s] step  46 execute  ok page.get_by_role("navigation", name="Main", exact=True).get_by_role("link", name="Cart", exact=True).click()
+[   11.3s] step  46 evaluate as-expected (rules): Opened /cart. — The link led where it said, with no errors.
+[   11.3s] step  47 risks    discount entry: stale or stacked discounts, totals ("Discount code"); email input: validation and injection ("email"); prices shown next to editable inputs: calculation integrity
+[   11.3s] step  47 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   11.3s] step  47 generate fill: naughty strings / equivalence classes: try "" in "email" — expected: The field accepts "", or rejects it with a clear message.
+[   11.3s] step  47 execute  ok page.locator("form >> nth=1 >> input[name=\"email\"]").fill("")
+[   11.5s] step  47 evaluate as-expected (rules): No errors; now on /cart ("Your cart · Demo Shop"). — The application responded with no problems detected.
+[   11.5s] step  48 analyse  http://127.0.0.1:49865/cart — Everything on /cart has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   11.5s] step  48 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   11.5s] step  48 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   11.8s] step  48 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   11.8s] step  49 risks    email input: validation and injection ("email")
+[   11.8s] step  49 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   11.8s] step  49 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   11.8s] step  49 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   11.9s] step  49 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   11.9s] step  50 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   11.9s] step  50 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   12.0s] step  50 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   12.2s] step  50 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   12.2s] step  51 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   12.2s] step  51 generate fill: naughty strings / equivalence classes: try "a@b" in "email" — expected: The field accepts "a@b", or rejects it with a clear message.
+[   12.2s] step  51 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("a@b")
+[   12.3s] step  51 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   12.3s] step  52 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   12.3s] step  52 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   12.4s] step  52 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   12.6s] step  52 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   12.6s] step  53 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   12.6s] step  53 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   12.6s] step  53 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   12.8s] step  53 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   12.8s] step  54 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   12.8s] step  54 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   12.8s] step  54 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   13.0s] step  54 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   13.0s] step  55 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   13.0s] step  55 generate fill: naughty strings / equivalence classes: try " buyer@example.test " in "email" — expected: The field accepts " buyer@example.test ", or rejects it with a clear message.
+[   13.0s] step  55 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill(" buyer@example.test ")
+[   13.2s] step  55 evaluate unclear (rules): The field holds "buyer@example.test" instead of " buyer@example.test ". — The browser or the page changed the value.
+[   13.2s] step  55 unusual  unclear: The field holds "buyer@example.test" instead of " buyer@example.test ". → lead: investigate /newsletter
+[   13.2s] step  56 analyse  http://127.0.0.1:49865/newsletter — Investigate unusual behaviour on /newsletter (unclear: The field holds "buyer@example.test" instead of " buyer@example.test ".): repeat the action and see if it happens again.
+[   13.2s] step  56 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   13.2s] step  56 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   13.4s] step  56 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   13.4s] step  57 analyse  http://127.0.0.1:49865/newsletter — Investigate unusual behaviour on /newsletter (unclear: The field holds "buyer@example.test" instead of " buyer@example.test ".): repeat the action and see if it happens again.
+[   13.4s] step  57 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   13.5s] step  57 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("buyer@example.test")
+[   13.6s] step  57 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   13.6s] step  58 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   13.6s] step  58 generate click: submit "Subscribe" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   13.7s] step  58 execute  ok page.get_by_role("contentinfo").get_by_role("button", name="Subscribe", exact=True).click()
+[   13.9s] step  58 evaluate as-expected (rules): No errors; now on /newsletter ("Subscribed · Demo Shop"). — The application responded with no problems detected.
+[   13.9s] step  59 analyse  http://127.0.0.1:49865/newsletter — Everything on /newsletter has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   13.9s] step  59 generate click: revisit "Shipping" — expected: Opens /shipping without errors.
+[   13.9s] step  59 execute  ok page.get_by_role("navigation", name="Footer", exact=True).get_by_role("link", name="Shipping", exact=True).click()
+[   14.1s] step  59 evaluate unclear (rules): GET /shipping answered 404 — Unusual behaviour that no check counts as a bug: worth investigating.
+[   14.1s] step  59 unusual  GET /shipping answered 404 → lead: investigate /newsletter
+[   14.1s] step  60 analyse  http://127.0.0.1:49865/shipping — Everything on /shipping has been tried: change state (go back, repeat, change amounts) to discover crashes, injection or unclear errors.
+[   14.1s] step  60 generate fill: naughty strings / equivalence classes: try "a@b" in "email" — expected: The field accepts "a@b", or rejects it with a clear message.
+[   14.1s] step  60 execute  ok page.locator("form >> nth=0 >> input[name=\"email\"]").fill("a@b")
+[   14.3s] step  60 evaluate as-expected (rules): No errors; now on /shipping ("Not found · Demo Shop"). — The application responded with no problems detected.
+[   14.3s] step  60 stop     Step budget used (60 steps).

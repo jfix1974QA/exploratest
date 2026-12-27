@@ -1,0 +1,24 @@
+[    6.3s] step   0 start    product-variant-switching on https://james-qa-shop.myshopify.com/collections/all; budget 50 steps, 20 min
+[    9.5s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    9.5s] step   1 risks    search: unusual queries, empty results ("Search"); destructive action: state consistency afterwards ("Remove all"); discount entry: stale or stacked discounts, totals ("Gift Card Sold out"); prices shown next to editable inputs: calculation integrity
+[    9.5s] step   1 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Search", "Sort by:"): use variability tour / SFDIPOT data with boundary, invalid and unusual values.
+[    9.5s] step   1 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   14.5s] step   1 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   17.0s] step   1 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   17.0s] step   2 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Sort by:"): use variability tour / SFDIPOT data with boundary, invalid and unusual values.
+[   17.0s] step   2 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   22.1s] step   2 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   24.5s] step   2 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   24.5s] step   3 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Sort by:"): use variability tour / SFDIPOT data with boundary, invalid and unusual values.
+[   24.5s] step   3 generate fill: variability tour / SFDIPOT data: try "99" in "Search" — expected: The field accepts "99", or rejects it with a clear message.
+[   29.5s] step   3 execute  FAILED page.locator("#Search-In-Modal").fill("99") (Locator.fill: Timeout 5000ms exceeded.)
+[   32.0s] step   3 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   32.0s] step   4 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Sort by:"): use variability tour / SFDIPOT data with boundary, invalid and unusual values.
+[   32.0s] step   4 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   37.1s] step   4 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   39.2s] step   4 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   39.2s] step   5 analyse  https://james-qa-shop.myshopify.com/collections/all — Untested input on /collections/all ("Sort by:"): use variability tour / SFDIPOT data with boundary, invalid and unusual values.
+[   39.2s] step   5 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   44.3s] step   5 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[   46.6s] step   5 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   46.6s] step   5 stop     5 actions in a row could not be done.

@@ -1,0 +1,181 @@
+[    2.6s] step   0 reset    the local copy's sample data was put back
+[    4.0s] step   0 start    bank-open-account on http://localhost:8080/parabank/openaccount.htm; budget 40 steps, 15 min
+[    5.2s] step   1 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[    5.2s] step   1 analyse  http://localhost:8080/parabank/openaccount.htm — Untested input on /parabank/openaccount.htm ("type", "from account id"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    5.2s] step   1 generate click: visit unexplored link "Bill Pay" — expected: Opens /parabank/billpay.htm without errors.
+[    5.4s] step   1 execute  ok page.get_by_role("link", name="Bill Pay", exact=True).click()
+[    6.3s] step   1 evaluate as-expected (rules): Opened /parabank/billpay.htm. — The link led where it said, with no errors.
+[    6.3s] step   1 state    accounts changed: nothing → 12345 -$2300.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1351.12; transactions since the start changed: nothing → none
+[    6.5s] step   2 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[    6.5s] step   2 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee name", "payee address street", "payee address city"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    6.5s] step   2 generate click: visit unexplored link "about" — expected: Opens /parabank/about.htm without errors.
+[    6.7s] step   2 execute  ok page.get_by_role("link", name="about", exact=True).click()
+[    7.5s] step   2 evaluate as-expected (rules): Opened /parabank/about.htm. — The link led where it said, with no errors.
+[    7.7s] step   3 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[    7.7s] step   3 analyse  http://localhost:8080/parabank/about.htm — 18 page(s) not yet visited from /parabank/about.htm, such as "Services", "Products", "Locations": widen coverage of opening an account.
+[    7.7s] step   3 generate click: visit unexplored link "Transfer Funds" — expected: Opens /parabank/transfer.htm without errors.
+[    8.0s] step   3 execute  ok page.get_by_role("link", name="Transfer Funds", exact=True).click()
+[    8.9s] step   3 evaluate as-expected (rules): Opened /parabank/transfer.htm. — The link led where it said, with no errors.
+[    8.9s] step   4 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("input", "from account id", "to account id"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    8.9s] step   4 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[    8.9s] step   4 execute  ok page.locator("#amount").fill("Test")
+[    9.2s] step   4 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[    9.2s] step   5 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id", "to account id"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    9.2s] step   5 generate fill: choose a different "to account id" from "from account id" — expected: "54321" is selected.
+[    9.2s] step   5 execute  ok page.locator("#toAccountId").select_option(label="54321")
+[    9.6s] step   5 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[    9.6s] step   6 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use state transitions / soap opera with boundary, invalid and unusual values.
+[    9.6s] step   6 generate click: submit "Transfer" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    9.6s] step   6 execute  ok page.get_by_role("button", name="Transfer", exact=True).click()
+[   10.1s] step   6 evaluate unexpected (rules): Console error: Server returned 400: Server timeout — Breaks the business rule: Pages work without script errors.
+[   10.1s] step   6 unusual  POST /parabank/services_proxy/bank/transfer answered 400 → lead: investigate /parabank/transfer.htm
+[   10.3s] step   6 record   defect candidate fp-f03d2c95 sev-low Console error: Server returned 400: Server timeout; breaks: Pages work without script errors; sessions/bank-open-account/defects/fp-f03d2c95.md
+[   10.3s] step   7 analyse  http://localhost:8080/parabank/transfer.htm — Investigate unusual behaviour on /parabank/transfer.htm (POST /parabank/services_proxy/bank/transfer answered 400): repeat the action and see if it happens again.
+[   10.3s] step   7 generate click: visit unexplored link "contact" — expected: Opens /parabank/contact.htm without errors.
+[   10.5s] step   7 execute  ok page.get_by_role("link", name="contact", exact=True).click()
+[   11.3s] step   7 evaluate as-expected (rules): Opened /parabank/contact.htm. — The link led where it said, with no errors.
+[   11.3s] step   8 risks    payment control: test mode only, duplicate charges ("Bill Pay"); email input: validation and injection ("email")
+[   11.3s] step   8 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("name", "email", "phone"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   11.3s] step   8 generate goto: return to a charter start page — expected: /parabank/overview.htm loads without errors.
+[   11.6s] step   8 execute  ok page.goto("/parabank/overview.htm")
+[   12.5s] step   8 evaluate as-expected (rules): No errors; now on /parabank/overview.htm ("ParaBank | Accounts Overview"). — The application responded with no problems detected.
+[   12.5s] step   9 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   12.5s] step   9 analyse  http://localhost:8080/parabank/overview.htm — 24 page(s) not yet visited from /parabank/overview.htm, such as "Services", "Products", "Locations": widen coverage of opening an account.
+[   12.5s] step   9 generate click: visit unexplored link "54321" — expected: Opens /parabank/activity.htm without errors.
+[   12.9s] step   9 execute  ok page.get_by_role("link", name="54321", exact=True).click()
+[   13.7s] step   9 evaluate as-expected (rules): Opened /parabank/activity.htm. — The link led where it said, with no errors.
+[   13.7s] step  10 analyse  http://localhost:8080/parabank/activity.htm?id=54321 — Untested input on /parabank/activity.htm ("month", "transaction type"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   13.8s] step  10 generate click: visit unexplored link "Open New Account" — expected: Opens /parabank/openaccount.htm without errors.
+[   14.0s] step  10 execute  ok page.get_by_role("link", name="Open New Account", exact=True).click()
+[   14.8s] step  10 evaluate as-expected (rules): Opened /parabank/openaccount.htm. — The link led where it said, with no errors.
+[   14.8s] step  11 analyse  http://localhost:8080/parabank/openaccount.htm — Untested input on /parabank/openaccount.htm ("type", "from account id"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   14.8s] step  11 generate click: visit unexplored link "Accounts Overview" — expected: Opens /parabank/overview.htm without errors.
+[   15.1s] step  11 execute  ok page.get_by_role("link", name="Accounts Overview", exact=True).click()
+[   16.1s] step  11 evaluate as-expected (rules): Opened /parabank/overview.htm. — The link led where it said, with no errors.
+[   16.1s] step  12 analyse  http://localhost:8080/parabank/overview.htm — 12 page(s) not yet visited from /parabank/overview.htm, such as "Services", "Products", "Locations": widen coverage of opening an account.
+[   16.1s] step  12 generate goto: return to a charter start page — expected: /parabank/overview.htm loads without errors.
+[   16.2s] step  12 execute  ok page.goto("/parabank/overview.htm")
+[   17.2s] step  12 evaluate as-expected (rules): No errors; now on /parabank/overview.htm ("ParaBank | Accounts Overview"). — The application responded with no problems detected.
+[   17.2s] step  13 analyse  http://localhost:8080/parabank/overview.htm — 12 page(s) not yet visited from /parabank/overview.htm, such as "Services", "Products", "Locations": widen coverage of opening an account.
+[   17.2s] step  13 generate click: visit unexplored link "12567" — expected: Opens /parabank/activity.htm without errors.
+[   17.5s] step  13 execute  ok page.get_by_role("link", name="12567", exact=True).click()
+[   18.3s] step  13 evaluate as-expected (rules): Opened /parabank/activity.htm. — The link led where it said, with no errors.
+[   18.3s] step  14 analyse  http://localhost:8080/parabank/activity.htm?id=12567 — Untested input on /parabank/activity.htm ("month", "transaction type"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   18.3s] step  14 generate click: submit "Go" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   18.4s] step  14 execute  ok page.get_by_role("button", name="Go", exact=True).click()
+[   18.7s] step  14 evaluate as-expected (rules): No errors; now on /parabank/activity.htm ("ParaBank | Account Activity"). — The application responded with no problems detected.
+[   18.7s] step  15 analyse  http://localhost:8080/parabank/activity.htm?id=12567 — Untested input on /parabank/activity.htm ("month", "transaction type"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   18.7s] step  15 generate click: visit unexplored link "Find Transactions" — expected: Opens /parabank/findtrans.htm without errors.
+[   18.9s] step  15 execute  ok page.get_by_role("link", name="Find Transactions", exact=True).click()
+[   19.7s] step  15 evaluate as-expected (rules): Opened /parabank/findtrans.htm. — The link led where it said, with no errors.
+[   19.7s] step  16 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount")
+[   19.7s] step  16 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction id", "transaction date"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   19.7s] step  16 generate click: visit unexplored link "Services" — expected: Opens /parabank/services.htm without errors.
+[   19.9s] step  16 execute  ok page.locator("a >> nth=20").click()
+[   21.0s] step  16 evaluate as-expected (rules): Opened /parabank/services.htm. — The link led where it said, with no errors.
+[   21.0s] step  17 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   21.0s] step  17 analyse  http://localhost:8080/parabank/services.htm — 13 page(s) not yet visited from /parabank/services.htm, such as "Products", "Locations", "home": widen coverage of opening an account.
+[   21.0s] step  17 generate click: visit unexplored link "home" — expected: Opens /parabank/index.htm without errors.
+[   21.2s] step  17 execute  ok page.get_by_role("link", name="home", exact=True).click()
+[   22.1s] step  17 evaluate as-expected (rules): Opened /parabank/index.htm. — The link led where it said, with no errors.
+[   22.1s] step  18 risks    payment control: test mode only, duplicate charges ("Bill Pay"); payment control: test mode only, duplicate charges ("New! Online Bill Pay")
+[   22.1s] step  18 analyse  http://localhost:8080/parabank/index.htm — 11 page(s) not yet visited from /parabank/index.htm, such as "Products", "Locations", "Request Loan": widen coverage of opening an account.
+[   22.1s] step  18 generate click: visit unexplored link "New! Online Account Transfers" — expected: Opens /parabank/news.htm without errors.
+[   22.5s] step  18 execute  ok page.get_by_role("link", name="New! Online Account Transfers", exact=True).click()
+[   23.3s] step  18 evaluate as-expected (rules): Opened /parabank/news.htm. — The link led where it said, with no errors.
+[   23.3s] step  19 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   23.3s] step  19 analyse  http://localhost:8080/parabank/news.htm#4 — 7 page(s) not yet visited from /parabank/news.htm, such as "Products", "Locations", "Request Loan": widen coverage of opening an account.
+[   23.3s] step  19 generate click: visit unexplored link "Site Map" — expected: Opens /parabank/sitemap.htm without errors.
+[   23.5s] step  19 execute  ok page.get_by_role("link", name="Site Map", exact=True).click()
+[   24.4s] step  19 evaluate as-expected (rules): Opened /parabank/sitemap.htm. — The link led where it said, with no errors.
+[   24.4s] step  20 analyse  http://localhost:8080/parabank/sitemap.htm — 9 page(s) not yet visited from /parabank/sitemap.htm, such as "Products", "Locations", "Request Loan": widen coverage of opening an account.
+[   24.4s] step  20 generate click: visit unexplored link "Request Loan" — expected: Opens /parabank/requestloan.htm without errors.
+[   24.7s] step  20 execute  ok page.locator("a >> nth=16").click()
+[   25.5s] step  20 evaluate as-expected (rules): Opened /parabank/requestloan.htm. — The link led where it said, with no errors.
+[   25.5s] step  21 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("down payment")
+[   25.5s] step  21 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("amount", "down payment", "from account id"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   25.5s] step  21 generate click: revisit "Transfer Funds" — expected: Opens /parabank/transfer.htm without errors.
+[   25.8s] step  21 execute  ok page.get_by_role("link", name="Transfer Funds", exact=True).click()
+[   26.7s] step  21 evaluate as-expected (rules): Opened /parabank/transfer.htm. — The link led where it said, with no errors.
+[   26.7s] step  22 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   26.7s] step  22 analyse  http://localhost:8080/parabank/transfer.htm — Investigate unusual behaviour on /parabank/transfer.htm (POST /parabank/services_proxy/bank/transfer answered 400): repeat the action and see if it happens again.
+[   26.7s] step  22 generate fill: state transitions / soap opera: try "Test" in "input" — expected: The field accepts "Test", or rejects it with a clear message.
+[   26.7s] step  22 execute  ok page.locator("#amount").fill("Test")
+[   27.1s] step  22 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   27.1s] step  23 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   27.1s] step  23 generate fill: choose a different "to account id" from "from account id" — expected: "54321" is selected.
+[   27.1s] step  23 execute  ok page.locator("#toAccountId").select_option(label="54321")
+[   27.5s] step  23 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   27.5s] step  24 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   27.5s] step  24 generate click: submit "Transfer" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   27.5s] step  24 execute  ok page.get_by_role("button", name="Transfer", exact=True).click()
+[   28.1s] step  24 evaluate unclear (rules): POST /parabank/services_proxy/bank/transfer answered 400 — Unusual behaviour that no check counts as a bug: worth investigating.
+[   28.1s] step  24 unusual  POST /parabank/services_proxy/bank/transfer answered 400 → lead: investigate /parabank/transfer.htm
+[   28.1s] step  25 analyse  http://localhost:8080/parabank/transfer.htm — Investigate unusual behaviour on /parabank/transfer.htm (POST /parabank/services_proxy/bank/transfer answered 400): repeat the action and see if it happens again.
+[   28.1s] step  25 generate goto: return to a charter start page — expected: /parabank/overview.htm loads without errors.
+[   28.4s] step  25 execute  ok page.goto("/parabank/overview.htm")
+[   29.5s] step  25 evaluate as-expected (rules): No errors; now on /parabank/overview.htm ("ParaBank | Accounts Overview"). — The application responded with no problems detected.
+[   29.5s] step  26 analyse  http://localhost:8080/parabank/overview.htm — 5 page(s) not yet visited from /parabank/overview.htm, such as "Products", "Locations", "Products": widen coverage of opening an account.
+[   29.5s] step  26 generate click: visit unexplored link "12345" — expected: Opens /parabank/activity.htm without errors.
+[   29.8s] step  26 execute  ok page.get_by_role("link", name="12345", exact=True).click()
+[   30.8s] step  26 evaluate as-expected (rules): Opened /parabank/activity.htm. — The link led where it said, with no errors.
+[   30.8s] step  27 risks    payment control: test mode only, duplicate charges ("Bill Pay"); payment control: test mode only, duplicate charges ("Bill Payment to Bank of America Visa")
+[   30.8s] step  27 analyse  http://localhost:8080/parabank/activity.htm?id=12345 — Untested input on /parabank/activity.htm ("month", "transaction type"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   30.8s] step  27 generate click: visit unexplored link "Check # 1211" — expected: Opens /parabank/transaction.htm without errors.
+[   31.0s] step  27 execute  ok page.get_by_role("link", name="Check # 1211", exact=True).click()
+[   31.8s] step  27 evaluate as-expected (rules): Opened /parabank/transaction.htm. — The link led where it said, with no errors.
+[   31.8s] step  28 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   31.8s] step  28 analyse  http://localhost:8080/parabank/transaction.htm?id=12256 — 5 page(s) not yet visited from /parabank/transaction.htm, such as "Products", "Locations", "Products": widen coverage of opening an account.
+[   31.8s] step  28 generate click: revisit "Services" — expected: Opens /parabank/services.htm without errors.
+[   32.1s] step  28 execute  ok page.locator("a >> nth=20").click()
+[   33.1s] step  28 evaluate as-expected (rules): Opened /parabank/services.htm. — The link led where it said, with no errors.
+[   33.1s] step  29 analyse  http://localhost:8080/parabank/services.htm — 9 page(s) not yet visited from /parabank/services.htm, such as "Products", "Locations", "soatest.pfx": widen coverage of opening an account.
+[   33.1s] step  29 generate click: visit unexplored link "soatest.pfx" — expected: Opens /parabank/soatest.pfx without errors.
+[   33.2s] step  29 execute  ok page.locator("a >> nth=23").click()
+[   33.8s] step  29 evaluate unclear (rules): Expected /parabank/soatest.pfx, now on /parabank/services.htm ("ParaBank | Services"). — The link led elsewhere, possibly a redirect.
+[   33.8s] step  29 unusual  unclear: Expected /parabank/soatest.pfx, now on /parabank/services.htm ("ParaBank | Services"). → lead: investigate /parabank/services.htm
+[   33.8s] step  30 analyse  http://localhost:8080/parabank/services.htm — Investigate unusual behaviour on /parabank/services.htm (unclear: Expected /parabank/soatest.pfx, now on /parabank/services.htm ("ParaBank | Services").): repeat the action and see if it happens again.
+[   33.8s] step  30 generate click: visit unexplored link "http://localhost:8080/parabank/api-docs/index.html" — expected: Opens /parabank/api-docs/index.html without errors.
+[   34.5s] step  30 execute  ok page.get_by_role("link", name="http://localhost:8080/parabank/api-docs/index.html", exact=True).click()
+[   35.4s] step  30 evaluate as-expected (rules): Opened /parabank/api-docs/index.html. — The link led where it said, with no errors.
+[   35.4s] step  31 analyse  http://localhost:8080/parabank/api-docs/index.html — Untested input on /parabank/api-docs/index.html ("download url input"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   35.4s] step  31 generate click: revisit "Skip to operations" — expected: Opens /parabank/api-docs/index.html without errors.
+[   40.5s] step  31 execute  FAILED page.get_by_role("link", name="Skip to operations", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   40.7s] step  31 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   40.7s] step  32 analyse  http://localhost:8080/parabank/api-docs/index.html — Untested input on /parabank/api-docs/index.html ("download url input"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   40.7s] step  32 generate click: revisit "Skip to operations" — expected: Opens /parabank/api-docs/index.html without errors.
+[   45.7s] step  32 execute  FAILED page.get_by_role("link", name="Skip to operations", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   45.9s] step  32 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   45.9s] step  33 analyse  http://localhost:8080/parabank/api-docs/index.html — Untested input on /parabank/api-docs/index.html ("download url input"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   45.9s] step  33 recover  /parabank/api-docs/index.html: actions are being blocked: load the page again to clear what is in the way
+[   46.2s] step  33 execute  ok page.goto("/parabank/api-docs/index.html")
+[   46.9s] step  33 evaluate as-expected (rules): No errors; now on /parabank/api-docs/index.html ("Swagger UI"). — The application responded with no problems detected.
+[   46.9s] step  34 analyse  http://localhost:8080/parabank/api-docs/index.html — Untested input on /parabank/api-docs/index.html ("download url input"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   46.9s] step  34 generate click: revisit "Skip to operations" — expected: Opens /parabank/api-docs/index.html without errors.
+[   51.9s] step  34 execute  FAILED page.get_by_role("link", name="Skip to operations", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   52.1s] step  34 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   52.1s] step  35 analyse  http://localhost:8080/parabank/api-docs/index.html — Untested input on /parabank/api-docs/index.html ("download url input"): use state transitions / soap opera with boundary, invalid and unusual values.
+[   52.1s] step  35 generate fill: valid value so the flow can continue — expected: The field accepts "http://localhost:8080/parabank/services/bank/openapi.yaml", or rejects it with a clear message.
+[   52.1s] step  35 execute  ok page.locator("#download-url-input").fill("http://localhost:8080/parabank/services/bank/openapi.yaml")
+[   52.3s] step  35 evaluate as-expected (rules): No errors; now on /parabank/api-docs/index.html ("Swagger UI"). — The application responded with no problems detected.
+[   52.3s] step  36 analyse  http://localhost:8080/parabank/api-docs/index.html — Everything on /parabank/api-docs/index.html has been tried: change state (go back, repeat, change amounts) to discover accounts or opening balances that are missing or wrong.
+[   52.3s] step  36 generate click: submit "Explore" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   52.3s] step  36 execute  ok page.get_by_role("banner").get_by_role("button", name="Explore", exact=True).click()
+[   52.5s] step  36 evaluate as-expected (rules): No errors; now on /parabank/api-docs/index.html ("Swagger UI"). — The application responded with no problems detected.
+[   52.5s] step  37 analyse  http://localhost:8080/parabank/api-docs/index.html — Everything on /parabank/api-docs/index.html has been tried: change state (go back, repeat, change amounts) to discover accounts or opening balances that are missing or wrong.
+[   52.5s] step  37 generate click: revisit "Skip to operations" — expected: Opens /parabank/api-docs/index.html without errors.
+[   57.6s] step  37 execute  FAILED page.get_by_role("link", name="Skip to operations", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   57.7s] step  37 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   57.7s] step  38 analyse  http://localhost:8080/parabank/api-docs/index.html — Everything on /parabank/api-docs/index.html has been tried: change state (go back, repeat, change amounts) to discover accounts or opening balances that are missing or wrong.
+[   57.7s] step  38 generate click: revisit "Skip to operations" — expected: Opens /parabank/api-docs/index.html without errors.
+[   62.8s] step  38 execute  FAILED page.get_by_role("link", name="Skip to operations", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   63.0s] step  38 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   63.0s] step  39 analyse  http://localhost:8080/parabank/api-docs/index.html — Everything on /parabank/api-docs/index.html has been tried: change state (go back, repeat, change amounts) to discover accounts or opening balances that are missing or wrong.
+[   63.0s] step  39 recover  /parabank/api-docs/index.html: actions are being blocked: load the page again to clear what is in the way
+[   63.2s] step  39 execute  ok page.goto("/parabank/api-docs/index.html")
+[   63.9s] step  39 evaluate as-expected (rules): No errors; now on /parabank/api-docs/index.html ("Swagger UI"). — The application responded with no problems detected.
+[   63.9s] step  40 analyse  http://localhost:8080/parabank/api-docs/index.html — Everything on /parabank/api-docs/index.html has been tried: change state (go back, repeat, change amounts) to discover accounts or opening balances that are missing or wrong.
+[   63.9s] step  40 generate fill: state transitions / soap opera: try "http://localhost:8080/parabank/services/bank/openapi.yaml" in "download url input" — expected: The field accepts "http://localhost:8080/parabank/services/bank/openapi.yaml", or rejects it with a clear message.
+[   64.0s] step  40 execute  ok page.locator("#download-url-input").fill("http://localhost:8080/parabank/services/bank/openapi.yaml")
+[   64.2s] step  40 evaluate as-expected (rules): No errors; now on /parabank/api-docs/index.html ("Swagger UI"). — The application responded with no problems detected.
+[   64.2s] step  40 stop     Step budget used (40 steps).

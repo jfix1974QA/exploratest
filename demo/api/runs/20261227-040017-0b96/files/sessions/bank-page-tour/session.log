@@ -1,0 +1,167 @@
+[    2.6s] step   0 reset    the local copy's sample data was put back
+[    4.1s] step   0 start    bank-page-tour on http://localhost:8080/parabank/overview.htm; budget 40 steps, 15 min
+[    5.5s] step   1 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[    5.5s] step   1 analyse  http://localhost:8080/parabank/overview.htm — 31 page(s) not yet visited from /parabank/overview.htm, such as "About Us", "Services", "Products": widen coverage of every reachable page and link.
+[    5.5s] step   1 generate click: visit unexplored link "Bill Pay" — expected: Opens /parabank/billpay.htm without errors.
+[    5.7s] step   1 execute  ok page.get_by_role("link", name="Bill Pay", exact=True).click()
+[    6.2s] step   1 evaluate as-expected (rules): Opened /parabank/billpay.htm. — The link led where it said, with no errors.
+[    6.4s] step   2 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[    6.4s] step   2 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee name", "payee address street", "payee address city"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    6.4s] step   2 generate fill: valid value so the flow can continue — expected: The field accepts "Test Buyer", or rejects it with a clear message.
+[    6.4s] step   2 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+[    6.7s] step   2 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    7.0s] step   3 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address street", "payee address city", "payee address state"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    7.0s] step   3 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[    7.0s] step   3 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("Test")
+[    7.3s] step   3 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    7.3s] step   4 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address city", "payee address state", "payee address zip code"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    7.3s] step   4 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[    7.3s] step   4 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("Test")
+[    7.7s] step   4 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    7.7s] step   5 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address state", "payee address zip code", "payee phone number"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    7.7s] step   5 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[    7.7s] step   5 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("Test")
+[    8.0s] step   5 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    8.0s] step   6 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address zip code", "payee phone number", "payee account number"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    8.0s] step   6 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[    8.0s] step   6 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("Test")
+[    8.4s] step   6 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    8.4s] step   7 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee phone number", "payee account number", "verify account"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    8.4s] step   7 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[    8.4s] step   7 execute  ok page.locator("#a3cdfacb-760d-45c3-bf3c-4a00f1acaaf1").fill("Test")
+[    8.7s] step   7 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    8.7s] step   8 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee account number", "verify account", "amount"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    8.7s] step   8 generate fill: landmark / garbage collector's tour: try "Test" in "payee account number" — expected: The field accepts "Test", or rejects it with a clear message.
+[    8.7s] step   8 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("Test")
+[    9.0s] step   8 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    9.0s] step   9 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("verify account", "amount", "from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    9.0s] step   9 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[    9.0s] step   9 execute  ok page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("Test")
+[    9.3s] step   9 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    9.3s] step  10 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("amount", "from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    9.3s] step  10 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[    9.4s] step  10 execute  ok page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("Test")
+[    9.6s] step  10 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    9.7s] step  11 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[    9.7s] step  11 generate click: submit "Send Payment" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    9.7s] step  11 execute  ok page.get_by_role("button", name="Send Payment", exact=True).click()
+[   10.0s] step  11 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   10.0s] step  12 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   10.0s] step  12 generate fill: valid value so the flow can continue — expected: The field accepts "Test Buyer", or rejects it with a clear message.
+[   10.0s] step  12 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+[   10.3s] step  12 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   10.3s] step  13 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   10.3s] step  13 generate fill: landmark / garbage collector's tour: try "Test" in "payee address street" — expected: The field accepts "Test", or rejects it with a clear message.
+[   10.4s] step  13 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("Test")
+[   10.7s] step  13 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   10.7s] step  14 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   10.7s] step  14 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   10.7s] step  14 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("Test")
+[   11.0s] step  14 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   11.0s] step  15 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   11.0s] step  15 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   11.0s] step  15 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("Test")
+[   11.3s] step  15 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   11.3s] step  16 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   11.3s] step  16 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   11.3s] step  16 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("Test")
+[   11.6s] step  16 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   11.6s] step  17 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   11.6s] step  17 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   11.6s] step  17 execute  ok page.locator("#a3cdfacb-760d-45c3-bf3c-4a00f1acaaf1").fill("Test")
+[   11.9s] step  17 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   11.9s] step  18 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   11.9s] step  18 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   11.9s] step  18 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("Test")
+[   12.2s] step  18 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   12.2s] step  19 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   12.2s] step  19 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   12.2s] step  19 execute  ok page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("Test")
+[   12.5s] step  19 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   12.5s] step  20 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   12.5s] step  20 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   12.6s] step  20 execute  ok page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("Test")
+[   12.8s] step  20 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   12.8s] step  21 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   12.8s] step  21 generate click: submit "Send Payment" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   12.9s] step  21 execute  ok page.get_by_role("button", name="Send Payment", exact=True).click()
+[   13.2s] step  21 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   13.2s] step  22 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   13.2s] step  22 generate fill: landmark / garbage collector's tour: try "Test Buyer" in "payee name" — expected: The field accepts "Test Buyer", or rejects it with a clear message.
+[   13.2s] step  22 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+[   13.5s] step  22 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   13.5s] step  23 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   13.5s] step  23 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   13.5s] step  23 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("Test")
+[   13.8s] step  23 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   13.8s] step  24 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   13.8s] step  24 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   13.8s] step  24 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("Test")
+[   14.1s] step  24 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   14.1s] step  25 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   14.1s] step  25 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   14.1s] step  25 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("Test")
+[   14.4s] step  25 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   14.4s] step  26 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   14.4s] step  26 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   14.5s] step  26 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("Test")
+[   14.7s] step  26 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   14.7s] step  27 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   14.7s] step  27 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   14.8s] step  27 execute  ok page.locator("#a3cdfacb-760d-45c3-bf3c-4a00f1acaaf1").fill("Test")
+[   15.0s] step  27 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   15.0s] step  28 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   15.0s] step  28 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   15.1s] step  28 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("Test")
+[   15.4s] step  28 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   15.4s] step  29 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   15.4s] step  29 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   15.4s] step  29 execute  ok page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("Test")
+[   15.7s] step  29 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   15.7s] step  30 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   15.7s] step  30 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   15.7s] step  30 execute  ok page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("Test")
+[   16.0s] step  30 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   16.0s] step  31 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   16.0s] step  31 generate click: submit "Send Payment" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   16.0s] step  31 execute  ok page.get_by_role("button", name="Send Payment", exact=True).click()
+[   16.3s] step  31 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   16.3s] step  32 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   16.3s] step  32 generate click: visit unexplored link "Accounts Overview" — expected: Opens /parabank/overview.htm without errors.
+[   16.7s] step  32 execute  ok page.get_by_role("link", name="Accounts Overview", exact=True).click()
+[   17.2s] step  32 evaluate as-expected (rules): Opened /parabank/overview.htm. — The link led where it said, with no errors.
+[   17.2s] step  33 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   17.2s] step  33 analyse  http://localhost:8080/parabank/overview.htm — 30 page(s) not yet visited from /parabank/overview.htm, such as "About Us", "Services", "Products": widen coverage of every reachable page and link.
+[   17.2s] step  33 generate click: visit unexplored link "About Us" — expected: Opens /parabank/about.htm without errors.
+[   17.4s] step  33 execute  ok page.locator("a >> nth=30").click()
+[   17.7s] step  33 evaluate as-expected (rules): Opened /parabank/about.htm. — The link led where it said, with no errors.
+[   17.7s] step  34 analyse  http://localhost:8080/parabank/about.htm — 17 page(s) not yet visited from /parabank/about.htm, such as "Services", "Products", "Locations": widen coverage of every reachable page and link.
+[   17.7s] step  34 generate click: visit unexplored link "Services" — expected: Opens /parabank/services.htm without errors.
+[   18.0s] step  34 execute  ok page.locator("a >> nth=3").click()
+[   18.7s] step  34 evaluate as-expected (rules): Opened /parabank/services.htm. — The link led where it said, with no errors.
+[   18.7s] step  35 analyse  http://localhost:8080/parabank/services.htm — 18 page(s) not yet visited from /parabank/services.htm, such as "Products", "Locations", "home": widen coverage of every reachable page and link.
+[   18.7s] step  35 generate goto: return to a charter start page — expected: /parabank/overview.htm loads without errors.
+[   18.9s] step  35 execute  ok page.goto("/parabank/overview.htm")
+[   19.6s] step  35 evaluate as-expected (rules): No errors; now on /parabank/overview.htm ("ParaBank | Accounts Overview"). — The application responded with no problems detected.
+[   19.6s] step  36 analyse  http://localhost:8080/parabank/overview.htm — 25 page(s) not yet visited from /parabank/overview.htm, such as "Products", "Locations", "home": widen coverage of every reachable page and link.
+[   19.6s] step  36 generate click: visit unexplored link "Contact Us" — expected: Opens /parabank/contact.htm without errors.
+[   19.9s] step  36 execute  ok page.get_by_role("link", name="Contact Us", exact=True).click()
+[   20.2s] step  36 evaluate as-expected (rules): Opened /parabank/contact.htm. — The link led where it said, with no errors.
+[   20.2s] step  37 risks    payment control: test mode only, duplicate charges ("Bill Pay"); email input: validation and injection ("email")
+[   20.2s] step  37 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("name", "email", "phone"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   20.2s] step  37 generate fill: valid value so the flow can continue — expected: The field accepts "Test Buyer", or rejects it with a clear message.
+[   20.3s] step  37 execute  ok page.locator("#name").fill("Test Buyer")
+[   20.6s] step  37 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   20.6s] step  38 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("email", "phone", "message"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   20.6s] step  38 generate fill: valid value so the flow can continue — expected: The field accepts "buyer@example.test", or rejects it with a clear message.
+[   20.6s] step  38 execute  ok page.locator("#email").fill("buyer@example.test")
+[   20.9s] step  38 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   20.9s] step  39 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("phone", "message"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   20.9s] step  39 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   20.9s] step  39 execute  ok page.locator("#phone").fill("Test")
+[   21.3s] step  39 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   21.3s] step  40 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("message"): use landmark / garbage collector's tour with boundary, invalid and unusual values.
+[   21.3s] step  40 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   21.3s] step  40 execute  ok page.locator("#message").fill("Test")
+[   21.6s] step  40 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   21.6s] step  40 stop     Step budget used (40 steps).

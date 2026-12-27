@@ -1,0 +1,6 @@
+/* Only for the read-only demo and its instructions; the rest is the app's own styles.css. */
+.demo-banner { background: var(--section); border-bottom: 1px solid var(--border); }
+.demo-banner p { margin-top: 0; margin-bottom: 0; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.demo-note { color: var(--muted); font-size: 0.9375rem; margin: 0.5rem 0 0; }
+.guide p, .guide li { max-width: 46rem; }
+.guide li { margin-bottom: 0.5rem; }

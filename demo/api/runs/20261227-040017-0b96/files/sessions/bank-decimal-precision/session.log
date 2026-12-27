@@ -1,0 +1,179 @@
+[    2.9s] step   0 reset    the local copy's sample data was put back
+[    4.0s] step   0 start    bank-decimal-precision on http://localhost:8080/parabank/transfer.htm; budget 40 steps, 15 min
+[    5.2s] step   1 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[    5.2s] step   1 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("input", "from account id", "to account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[    5.2s] step   1 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[    5.2s] step   1 execute  ok page.locator("#amount").fill("10.10")
+[    5.6s] step   1 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[    5.6s] step   1 state    accounts changed: nothing → 12345 -$2300.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1351.12; transactions since the start changed: nothing → none
+[    5.8s] step   2 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id", "to account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[    5.8s] step   2 generate fill: choose a different "to account id" from "from account id" — expected: "54321" is selected.
+[    5.8s] step   2 execute  ok page.locator("#toAccountId").select_option(label="54321")
+[    6.1s] step   2 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[    6.4s] step   3 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[    6.4s] step   3 generate click: submit "Transfer" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    6.4s] step   3 execute  ok page.get_by_role("button", name="Transfer", exact=True).click()
+[    6.9s] step   3 evaluate unexpected (rules): Overdrawn: Transfer of $10.10 was accepted from account 12345, which held -$2300.00 — Breaks the business rule: A transfer or payment larger than the available balance is refused.
+[    6.9s] step   3 state    accounts changed: 12345 -$2300.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1351.12 → 12345 -$2310.10; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1361.22
+[    7.1s] step   3 record   defect candidate fp-447d5fb3 sev-high Overdrawn: Transfer of $10.10 was accepted from account 12345, which held -$2300.00; breaks: A transfer or payment larger than the available balance is refused; sessions/bank-decimal-precision/defects/fp-447d5fb3.md
+[    7.1s] step   4 analyse  http://localhost:8080/parabank/transfer.htm — 20 page(s) not yet visited from /parabank/transfer.htm, such as "About Us", "Services", "Products": widen coverage of transfers and payments.
+[    7.1s] step   4 generate click: visit unexplored link "contact" — expected: Opens /parabank/contact.htm without errors.
+[    7.3s] step   4 execute  ok page.get_by_role("link", name="contact", exact=True).click()
+[    8.1s] step   4 evaluate as-expected (rules): Opened /parabank/contact.htm. — The link led where it said, with no errors.
+[    8.1s] step   5 risks    payment control: test mode only, duplicate charges ("Bill Pay"); email input: validation and injection ("email")
+[    8.1s] step   5 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("name", "email", "phone"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[    8.1s] step   5 generate click: visit unexplored link "Bill Pay" — expected: Opens /parabank/billpay.htm without errors.
+[    8.4s] step   5 execute  ok page.get_by_role("link", name="Bill Pay", exact=True).click()
+[    9.2s] step   5 evaluate as-expected (rules): Opened /parabank/billpay.htm. — The link led where it said, with no errors.
+[    9.2s] step   6 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[    9.2s] step   6 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee name", "payee address street", "payee address city"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[    9.2s] step   6 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[    9.2s] step   6 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("10.10")
+[    9.6s] step   6 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    9.6s] step   7 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address street", "payee address city", "payee address state"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[    9.6s] step   7 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[    9.6s] step   7 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10.10")
+[    9.9s] step   7 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[    9.9s] step   8 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address city", "payee address state", "payee address zip code"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[    9.9s] step   8 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[    9.9s] step   8 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10.10")
+[   10.3s] step   8 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   10.3s] step   9 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address state", "payee address zip code", "payee phone number"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   10.3s] step   9 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   10.4s] step   9 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10.10")
+[   10.7s] step   9 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   10.7s] step  10 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address zip code", "payee phone number", "payee account number"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   10.7s] step  10 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   10.7s] step  10 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10.10")
+[   11.0s] step  10 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   11.1s] step  11 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee phone number", "payee account number", "verify account"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   11.1s] step  11 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   11.1s] step  11 execute  ok page.locator("#\\38 5bff524-9830-4c3b-a5f7-a38e14e8c97d").fill("10.10")
+[   11.4s] step  11 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   11.4s] step  12 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee account number", "verify account", "amount"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   11.4s] step  12 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   11.4s] step  12 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("10.10")
+[   11.8s] step  12 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   11.8s] step  13 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("verify account", "amount", "from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   11.8s] step  13 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   11.8s] step  13 execute  ok page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("10.10")
+[   12.1s] step  13 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   12.1s] step  14 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("amount", "from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   12.1s] step  14 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   12.1s] step  14 execute  ok page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10.10")
+[   12.5s] step  14 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   12.5s] step  15 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   12.5s] step  15 generate click: submit "Send Payment" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   12.5s] step  15 execute  ok page.get_by_role("button", name="Send Payment", exact=True).click()
+[   13.1s] step  15 evaluate unexpected (rules): Console error: Server returned timeout: Server timeout — Breaks the business rule: Pages work without script errors.
+[   13.1s] step  15 unusual  POST /parabank/services_proxy/bank/billpay answered 400 → lead: investigate /parabank/billpay.htm
+[   13.2s] step  15 record   defect candidate fp-3b7d0666 sev-low Console error: Server returned timeout: Server timeout; breaks: Pages work without script errors; sessions/bank-decimal-precision/defects/fp-3b7d0666.md
+[   13.2s] step  16 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   13.2s] step  16 analyse  http://localhost:8080/parabank/billpay.htm — Investigate unusual behaviour on /parabank/billpay.htm (POST /parabank/services_proxy/bank/billpay answered 400): repeat the action and see if it happens again.
+[   13.2s] step  16 generate click: visit unexplored link "Transfer Funds" — expected: Opens /parabank/transfer.htm without errors.
+[   13.5s] step  16 execute  ok page.get_by_role("link", name="Transfer Funds", exact=True).click()
+[   14.4s] step  16 evaluate as-expected (rules): Opened /parabank/transfer.htm. — The link led where it said, with no errors.
+[   14.4s] step  17 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   14.4s] step  17 generate click: visit unexplored link "home" — expected: Opens /parabank/index.htm without errors.
+[   14.6s] step  17 execute  ok page.get_by_role("link", name="home", exact=True).click()
+[   15.4s] step  17 evaluate as-expected (rules): Opened /parabank/index.htm. — The link led where it said, with no errors.
+[   15.4s] step  18 risks    payment control: test mode only, duplicate charges ("Bill Pay"); payment control: test mode only, duplicate charges ("New! Online Bill Pay")
+[   15.4s] step  18 analyse  http://localhost:8080/parabank/index.htm — 20 page(s) not yet visited from /parabank/index.htm, such as "About Us", "Services", "Products": widen coverage of transfers and payments.
+[   15.4s] step  18 generate click: visit unexplored link "Find Transactions" — expected: Opens /parabank/findtrans.htm without errors.
+[   15.6s] step  18 execute  ok page.get_by_role("link", name="Find Transactions", exact=True).click()
+[   16.5s] step  18 evaluate as-expected (rules): Opened /parabank/findtrans.htm. — The link led where it said, with no errors.
+[   16.5s] step  19 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount")
+[   16.5s] step  19 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction id", "transaction date"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   16.5s] step  19 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   16.5s] step  19 execute  ok page.locator("#transactionId").fill("10.10")
+[   16.8s] step  19 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   16.8s] step  20 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction date", "from date"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   16.8s] step  20 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   16.9s] step  20 execute  ok page.locator("#transactionDate").fill("10.10")
+[   17.2s] step  20 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   17.2s] step  21 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "from date", "to date"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   17.2s] step  21 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   17.2s] step  21 execute  ok page.locator("#fromDate").fill("10.10")
+[   17.5s] step  21 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   17.5s] step  22 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "to date", "amount"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   17.5s] step  22 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   17.6s] step  22 execute  ok page.locator("#toDate").fill("10.10")
+[   17.9s] step  22 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   17.9s] step  23 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "amount"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   17.9s] step  23 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   17.9s] step  23 execute  ok page.locator("#amount").fill("10.10")
+[   18.2s] step  23 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   18.2s] step  24 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   18.2s] step  24 generate click: submit "Find Transactions" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   18.3s] step  24 execute  ok page.locator("#findByAmount").click()
+[   18.6s] step  24 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   18.6s] step  25 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   18.6s] step  25 analyse  http://localhost:8080/parabank/findtrans.htm — 14 page(s) not yet visited from /parabank/findtrans.htm, such as "About Us", "Services", "Products": widen coverage of transfers and payments.
+[   18.6s] step  25 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/billpay.htm loads without errors.
+[   18.9s] step  25 execute  ok page.goto("/parabank/billpay.htm")
+[   19.7s] step  25 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   19.7s] step  26 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[   19.7s] step  26 analyse  http://localhost:8080/parabank/billpay.htm — Investigate unusual behaviour on /parabank/billpay.htm (POST /parabank/services_proxy/bank/billpay answered 400): repeat the action and see if it happens again.
+[   19.7s] step  26 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   19.7s] step  26 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("10.10")
+[   20.1s] step  26 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   20.1s] step  27 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   20.1s] step  27 generate fill: boundary values / financial invariants: try "10.005" in "payee address street" — expected: The field accepts "10.005", or rejects it with a clear message.
+[   20.1s] step  27 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10.005")
+[   20.4s] step  27 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   20.4s] step  28 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   20.4s] step  28 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   20.4s] step  28 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10.10")
+[   20.8s] step  28 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   20.8s] step  29 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   20.8s] step  29 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   20.8s] step  29 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10.10")
+[   21.1s] step  29 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   21.1s] step  30 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   21.1s] step  30 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   21.1s] step  30 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10.10")
+[   21.4s] step  30 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   21.4s] step  31 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   21.4s] step  31 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   21.4s] step  31 execute  ok page.locator("#\\34 752bcd6-6caa-494a-9611-c18bdfabcb9a").fill("10.10")
+[   21.8s] step  31 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   21.8s] step  32 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   21.8s] step  32 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   21.8s] step  32 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("10.10")
+[   22.1s] step  32 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   22.1s] step  33 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   22.1s] step  33 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   22.1s] step  33 execute  ok page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("10.10")
+[   22.5s] step  33 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   22.5s] step  34 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   22.5s] step  34 generate fill: valid value so the flow can continue — expected: The field accepts "10.10", or rejects it with a clear message.
+[   22.5s] step  34 execute  ok page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10.10")
+[   22.8s] step  34 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   22.8s] step  35 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   22.8s] step  35 generate click: submit "Send Payment" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   22.9s] step  35 execute  ok page.get_by_role("button", name="Send Payment", exact=True).click()
+[   23.4s] step  35 evaluate unclear (rules): POST /parabank/services_proxy/bank/billpay answered 400 — Unusual behaviour that no check counts as a bug: worth investigating.
+[   23.4s] step  35 unusual  POST /parabank/services_proxy/bank/billpay answered 400 → lead: investigate /parabank/billpay.htm
+[   23.4s] step  36 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   23.4s] step  36 analyse  http://localhost:8080/parabank/billpay.htm — Investigate unusual behaviour on /parabank/billpay.htm (POST /parabank/services_proxy/bank/billpay answered 400): repeat the action and see if it happens again.
+[   23.4s] step  36 generate click: visit unexplored link "Open New Account" — expected: Opens /parabank/openaccount.htm without errors.
+[   23.6s] step  36 execute  ok page.get_by_role("link", name="Open New Account", exact=True).click()
+[   24.4s] step  36 evaluate as-expected (rules): Opened /parabank/openaccount.htm. — The link led where it said, with no errors.
+[   24.4s] step  37 analyse  http://localhost:8080/parabank/openaccount.htm — Untested input on /parabank/openaccount.htm ("type", "from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   24.4s] step  37 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/transfer.htm loads without errors.
+[   24.6s] step  37 execute  ok page.goto("/parabank/transfer.htm")
+[   25.4s] step  37 evaluate as-expected (rules): No errors; now on /parabank/transfer.htm ("ParaBank | Transfer Funds"). — The application responded with no problems detected.
+[   25.4s] step  38 analyse  http://localhost:8080/parabank/transfer.htm — Untested input on /parabank/transfer.htm ("from account id"): use boundary values / financial invariants with boundary, invalid and unusual values.
+[   25.4s] step  38 generate click: visit unexplored link "Site Map" — expected: Opens /parabank/sitemap.htm without errors.
+[   25.6s] step  38 execute  ok page.get_by_role("link", name="Site Map", exact=True).click()
+[   26.5s] step  38 evaluate as-expected (rules): Opened /parabank/sitemap.htm. — The link led where it said, with no errors.
+[   26.5s] step  39 analyse  http://localhost:8080/parabank/sitemap.htm — 18 page(s) not yet visited from /parabank/sitemap.htm, such as "About Us", "Services", "Products": widen coverage of transfers and payments.
+[   26.5s] step  39 generate click: visit unexplored link "Services" — expected: Opens /parabank/services.htm without errors.
+[   26.6s] step  39 execute  ok page.locator("a >> nth=3").click()
+[   27.6s] step  39 evaluate as-expected (rules): Opened /parabank/services.htm. — The link led where it said, with no errors.
+[   27.6s] step  40 analyse  http://localhost:8080/parabank/services.htm — 14 page(s) not yet visited from /parabank/services.htm, such as "About Us", "Products", "Locations": widen coverage of transfers and payments.
+[   27.6s] step  40 generate click: visit unexplored link "soatest.pfx" — expected: Opens /parabank/soatest.pfx without errors.
+[   27.7s] step  40 execute  ok page.locator("a >> nth=21").click()
+[   28.2s] step  40 evaluate unclear (rules): Expected /parabank/soatest.pfx, now on /parabank/services.htm ("ParaBank | Services"). — The link led elsewhere, possibly a redirect.
+[   28.2s] step  40 unusual  unclear: Expected /parabank/soatest.pfx, now on /parabank/services.htm ("ParaBank | Services"). → lead: investigate /parabank/services.htm
+[   28.2s] step  40 stop     Step budget used (40 steps).

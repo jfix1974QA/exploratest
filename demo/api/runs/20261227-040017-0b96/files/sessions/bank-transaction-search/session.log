@@ -1,0 +1,178 @@
+[    2.9s] step   0 reset    the local copy's sample data was put back
+[    4.2s] step   0 start    bank-transaction-search on http://localhost:8080/parabank/findtrans.htm; budget 40 steps, 15 min
+[    5.1s] step   1 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount")
+[    5.1s] step   1 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction id", "transaction date"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[    5.1s] step   1 generate click: visit unexplored link "About Us" — expected: Opens /parabank/about.htm without errors.
+[    5.4s] step   1 execute  ok page.locator("a >> nth=2").click()
+[    6.1s] step   1 evaluate as-expected (rules): Opened /parabank/about.htm. — The link led where it said, with no errors.
+[    6.4s] step   2 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[    6.4s] step   2 analyse  http://localhost:8080/parabank/about.htm — 19 page(s) not yet visited from /parabank/about.htm, such as "Services", "Products", "Locations": widen coverage of finding transactions.
+[    6.4s] step   2 generate click: visit unexplored link "Request Loan" — expected: Opens /parabank/requestloan.htm without errors.
+[    6.6s] step   2 execute  ok page.get_by_role("link", name="Request Loan", exact=True).click()
+[    7.5s] step   2 evaluate as-expected (rules): Opened /parabank/requestloan.htm. — The link led where it said, with no errors.
+[    7.7s] step   3 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("down payment")
+[    7.7s] step   3 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("amount", "down payment", "from account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[    7.7s] step   3 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    7.8s] step   3 execute  ok page.locator("#amount").fill("10")
+[    8.1s] step   3 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[    8.1s] step   4 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("down payment", "from account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[    8.1s] step   4 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[    8.1s] step   4 execute  ok page.locator("#downPayment").fill("10")
+[    8.4s] step   4 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[    8.4s] step   5 analyse  http://localhost:8080/parabank/requestloan.htm — Untested input on /parabank/requestloan.htm ("from account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[    8.4s] step   5 generate click: submit "Apply Now" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[    8.5s] step   5 execute  ok page.get_by_role("button", name="Apply Now", exact=True).click()
+[    9.5s] step   5 evaluate as-expected (rules): No errors; now on /parabank/requestloan.htm ("ParaBank | Loan Request"). — The application responded with no problems detected.
+[    9.5s] step   6 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[    9.5s] step   6 analyse  http://localhost:8080/parabank/requestloan.htm — 18 page(s) not yet visited from /parabank/requestloan.htm, such as "Services", "Products", "Locations": widen coverage of finding transactions.
+[    9.5s] step   6 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/findtrans.htm loads without errors.
+[    9.8s] step   6 execute  ok page.goto("/parabank/findtrans.htm")
+[   10.6s] step   6 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   10.6s] step   7 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount")
+[   10.6s] step   7 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction id", "transaction date"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   10.6s] step   7 generate click: visit unexplored link "Services" — expected: Opens /parabank/services.htm without errors.
+[   10.9s] step   7 execute  ok page.locator("a >> nth=3").click()
+[   12.0s] step   7 evaluate as-expected (rules): Opened /parabank/services.htm. — The link led where it said, with no errors.
+[   12.0s] step   8 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   12.0s] step   8 analyse  http://localhost:8080/parabank/services.htm — 18 page(s) not yet visited from /parabank/services.htm, such as "Products", "Locations", "home": widen coverage of finding transactions.
+[   12.0s] step   8 generate click: visit unexplored link "http://localhost:8080/parabank/api-docs/index.html" — expected: Opens /parabank/api-docs/index.html without errors.
+[   12.4s] step   8 execute  ok page.get_by_role("link", name="http://localhost:8080/parabank/api-docs/index.html", exact=True).click()
+[   13.2s] step   8 evaluate as-expected (rules): Opened /parabank/api-docs/index.html. — The link led where it said, with no errors.
+[   13.2s] step   9 analyse  http://localhost:8080/parabank/api-docs/index.html — Untested input on /parabank/api-docs/index.html ("download url input"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   13.2s] step   9 generate goto: nothing relevant here; return to a charter start page — expected: /parabank/findtrans.htm loads without errors.
+[   13.4s] step   9 execute  ok page.goto("/parabank/findtrans.htm")
+[   14.3s] step   9 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   14.3s] step  10 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount")
+[   14.3s] step  10 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction id", "transaction date"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   14.3s] step  10 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   14.3s] step  10 execute  ok page.locator("#transactionId").fill("10")
+[   14.7s] step  10 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   14.7s] step  11 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "transaction date", "from date"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   14.7s] step  11 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   14.7s] step  11 execute  ok page.locator("#transactionDate").fill("10")
+[   15.0s] step  11 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   15.0s] step  12 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "from date", "to date"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   15.0s] step  12 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   15.1s] step  12 execute  ok page.locator("#fromDate").fill("10")
+[   15.4s] step  12 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   15.4s] step  13 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "to date", "amount"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   15.4s] step  13 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   15.5s] step  13 execute  ok page.locator("#toDate").fill("10")
+[   15.8s] step  13 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   15.8s] step  14 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id", "amount"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   15.8s] step  14 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   15.8s] step  14 execute  ok page.locator("#amount").fill("10")
+[   16.1s] step  14 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   16.1s] step  15 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   16.1s] step  15 generate click: submit "Find Transactions" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   16.1s] step  15 execute  ok page.locator("#findByDateRange").click()
+[   16.5s] step  15 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   16.5s] step  16 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   16.5s] step  16 generate click: visit unexplored link "Accounts Overview" — expected: Opens /parabank/overview.htm without errors.
+[   16.9s] step  16 execute  ok page.get_by_role("link", name="Accounts Overview", exact=True).click()
+[   18.1s] step  16 evaluate as-expected (rules): Opened /parabank/overview.htm. — The link led where it said, with no errors.
+[   18.1s] step  16 state    accounts changed: nothing → 12345 -$2310.00; 12456 $10.45; 12567 $100.00; 12678 -$100.00; 12789 $100.00; 12900 $0.00; 13011 $100.00; 13122 $1100.00; 13233 $100.00; 13344 $1231.10; 54321 $1351.12; transactions since the start changed: nothing → none
+[   18.1s] step  17 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   18.1s] step  17 analyse  http://localhost:8080/parabank/overview.htm — 25 page(s) not yet visited from /parabank/overview.htm, such as "Products", "Locations", "home": widen coverage of finding transactions.
+[   18.1s] step  17 generate click: visit unexplored link "contact" — expected: Opens /parabank/contact.htm without errors.
+[   18.3s] step  17 execute  ok page.get_by_role("link", name="contact", exact=True).click()
+[   19.1s] step  17 evaluate as-expected (rules): Opened /parabank/contact.htm. — The link led where it said, with no errors.
+[   19.1s] step  18 risks    payment control: test mode only, duplicate charges ("Bill Pay"); email input: validation and injection ("email")
+[   19.1s] step  18 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("name", "email", "phone"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   19.1s] step  18 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   19.2s] step  18 execute  ok page.locator("#name").fill("10")
+[   19.5s] step  18 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   19.5s] step  19 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("email", "phone", "message"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   19.5s] step  19 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   19.5s] step  19 execute  ok page.locator("#email").fill("10")
+[   19.8s] step  19 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   19.8s] step  20 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("phone", "message"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   19.8s] step  20 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   19.8s] step  20 execute  ok page.locator("#phone").fill("10")
+[   20.1s] step  20 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   20.1s] step  21 analyse  http://localhost:8080/parabank/contact.htm — Untested input on /parabank/contact.htm ("message"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   20.1s] step  21 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   20.1s] step  21 execute  ok page.locator("#message").fill("10")
+[   20.5s] step  21 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   20.5s] step  22 analyse  http://localhost:8080/parabank/contact.htm — 11 page(s) not yet visited from /parabank/contact.htm, such as "Products", "Locations", "home": widen coverage of finding transactions.
+[   20.5s] step  22 generate click: submit "Send to Customer Care" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   20.7s] step  22 execute  ok page.get_by_role("button", name="Send to Customer Care", exact=True).click()
+[   21.4s] step  22 evaluate as-expected (rules): No errors; now on /parabank/contact.htm ("ParaBank | Customer Care"). — The application responded with no problems detected.
+[   21.4s] step  23 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   21.4s] step  23 analyse  http://localhost:8080/parabank/contact.htm — 11 page(s) not yet visited from /parabank/contact.htm, such as "Products", "Locations", "home": widen coverage of finding transactions.
+[   21.4s] step  23 generate click: visit unexplored link "Find Transactions" — expected: Opens /parabank/findtrans.htm without errors.
+[   21.7s] step  23 execute  ok page.get_by_role("link", name="Find Transactions", exact=True).click()
+[   22.6s] step  23 evaluate as-expected (rules): Opened /parabank/findtrans.htm. — The link led where it said, with no errors.
+[   22.6s] step  24 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount")
+[   22.6s] step  24 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   22.6s] step  24 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   22.6s] step  24 execute  ok page.locator("#transactionId").fill("10")
+[   22.9s] step  24 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   22.9s] step  25 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   22.9s] step  25 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   22.9s] step  25 execute  ok page.locator("#transactionDate").fill("10")
+[   23.3s] step  25 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   23.3s] step  26 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   23.3s] step  26 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   23.3s] step  26 execute  ok page.locator("#fromDate").fill("10")
+[   23.6s] step  26 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   23.6s] step  27 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   23.6s] step  27 generate fill: back-alley tour / data variety: try "0" in "to date" — expected: The field accepts "0", or rejects it with a clear message.
+[   23.7s] step  27 execute  ok page.locator("#toDate").fill("0")
+[   24.0s] step  27 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   24.0s] step  28 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   24.0s] step  28 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   24.0s] step  28 execute  ok page.locator("#amount").fill("10")
+[   24.4s] step  28 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   24.4s] step  29 analyse  http://localhost:8080/parabank/findtrans.htm — Untested input on /parabank/findtrans.htm ("account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   24.4s] step  29 generate click: submit "Find Transactions" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   24.4s] step  29 execute  ok page.locator("#findByAmount").click()
+[   24.8s] step  29 evaluate as-expected (rules): No errors; now on /parabank/findtrans.htm ("ParaBank | Find Transactions"). — The application responded with no problems detected.
+[   24.8s] step  30 risks    payment control: test mode only, duplicate charges ("Bill Pay")
+[   24.8s] step  30 analyse  http://localhost:8080/parabank/findtrans.htm — 11 page(s) not yet visited from /parabank/findtrans.htm, such as "Products", "Locations", "home": widen coverage of finding transactions.
+[   24.8s] step  30 generate click: visit unexplored link "Home" — expected: Opens /parabank/index.htm without errors.
+[   25.0s] step  30 execute  ok page.get_by_role("link", name="Home", exact=True).click()
+[   25.8s] step  30 evaluate as-expected (rules): Opened /parabank/index.htm. — The link led where it said, with no errors.
+[   25.8s] step  31 risks    payment control: test mode only, duplicate charges ("Bill Pay"); payment control: test mode only, duplicate charges ("New! Online Bill Pay")
+[   25.8s] step  31 analyse  http://localhost:8080/parabank/index.htm — 13 page(s) not yet visited from /parabank/index.htm, such as "Products", "Locations", "Open New Account": widen coverage of finding transactions.
+[   25.8s] step  31 generate click: visit unexplored link "Bill Pay" — expected: Opens /parabank/billpay.htm without errors.
+[   26.1s] step  31 execute  ok page.locator("a >> nth=13").click()
+[   26.9s] step  31 evaluate as-expected (rules): Opened /parabank/billpay.htm. — The link led where it said, with no errors.
+[   26.9s] step  32 risks    payment control: test mode only, duplicate charges ("Bill Pay"); quantity or amount input: boundary values and totals ("amount"); payment control: test mode only, duplicate charges ("Send Payment")
+[   26.9s] step  32 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee name", "payee address street", "payee address city"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   26.9s] step  32 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   26.9s] step  32 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("10")
+[   27.3s] step  32 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   27.3s] step  33 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address street", "payee address city", "payee address state"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   27.3s] step  33 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   27.3s] step  33 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+[   27.6s] step  33 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   27.6s] step  34 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address city", "payee address state", "payee address zip code"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   27.6s] step  34 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   27.6s] step  34 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+[   28.0s] step  34 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   28.0s] step  35 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address state", "payee address zip code", "payee phone number"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   28.0s] step  35 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   28.0s] step  35 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+[   28.3s] step  35 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   28.3s] step  36 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee address zip code", "payee phone number", "payee account number"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   28.3s] step  36 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   28.4s] step  36 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+[   28.7s] step  36 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   28.7s] step  37 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee phone number", "payee account number", "verify account"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   28.7s] step  37 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   28.7s] step  37 execute  ok page.locator("#\\39 6f50753-3fce-464f-ad98-813668f12c00").fill("Test")
+[   29.0s] step  37 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   29.0s] step  38 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("payee account number", "verify account", "amount"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   29.0s] step  38 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[   29.1s] step  38 execute  ok page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("Test")
+[   29.4s] step  38 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   29.4s] step  39 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("verify account", "amount", "from account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   29.4s] step  39 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   29.4s] step  39 execute  ok page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("10")
+[   29.7s] step  39 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   29.7s] step  40 analyse  http://localhost:8080/parabank/billpay.htm — Untested input on /parabank/billpay.htm ("amount", "from account id"): use back-alley tour / data variety with boundary, invalid and unusual values.
+[   29.7s] step  40 generate fill: valid value so the flow can continue — expected: The field accepts "10", or rejects it with a clear message.
+[   29.7s] step  40 execute  ok page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+[   30.1s] step  40 evaluate as-expected (rules): No errors; now on /parabank/billpay.htm ("ParaBank | Bill Pay"). — The application responded with no problems detected.
+[   30.1s] step  40 stop     Step budget used (40 steps).

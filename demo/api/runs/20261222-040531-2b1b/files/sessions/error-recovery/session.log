@@ -1,0 +1,87 @@
+[    4.5s] step   0 start    error-recovery on https://james-qa-shop.myshopify.com/checkout; budget 50 steps, 20 min
+[    5.6s] step   0 record   defect candidate fp-c6ed047c sev-high Server error 503 on GET /checkout; breaks: Customers never meet a server error: invalid input gets a clear message instead; sessions/error-recovery/defects/fp-c6ed047c.md
+[    5.6s] step   1 observe  state: cart: 0 item(s) in 0 line(s), subtotal 0.00, total 0.00
+[    5.6s] step   1 analyse  https://james-qa-shop.myshopify.com/checkout — Everything on /checkout has been tried: change state (go back, repeat, change amounts) to discover dead ends, lost data or unclear messages.
+[    5.6s] step   1 generate click: visit unexplored link "Refresh Page" — expected: Opens /checkout without errors.
+[    6.1s] step   1 execute  ok page.get_by_role("link", name="Refresh Page", exact=True).click()
+[    6.3s] step   1 evaluate as-expected (rules): Opened /checkout. — The link led where it said, with no errors.
+[    6.3s] step   2 analyse  https://james-qa-shop.myshopify.com/checkout — Everything on /checkout has been tried: change state (go back, repeat, change amounts) to discover dead ends, lost data or unclear messages.
+[    6.3s] step   2 generate click: revisit "Refresh Page" — expected: Opens /checkout without errors.
+[   19.0s] step   2 execute  ok page.get_by_role("link", name="Refresh Page", exact=True).click()
+[   22.0s] step   2 evaluate unexpected (rules): Accessibility (serious): Elements must meet minimum color contrast ratio thresholds — Breaks the business rule: Every page and form meets WCAG 2.2 AA.
+[   22.0s] step   2 state    cookies set: cart
+[   22.0s] step   2 unusual  GET /cdn/shop/t/2/assets/pubsub.js was slow (5.2 s); GET /cdn/shop/t/2/assets/global.js was slow (5.2 s); GET /checkouts/internal/preloads.js was slow (5.2 s); POST /.well-known/shopify/monorail/unstable/produce_batch was slow (4.7 s); GET /cdn/shop/t/2/compiled_assets/scripts.js was slow (5.2 s); GET /cdn/shop/t/2/assets/cart-drawer.js was slow (5.5 s); GET /cdn/shop/t/2/assets/cart.js was slow (5.5 s); GET /cdn/shop/t/2/assets/details-modal.js was slow (5.6 s); GET /cdn/shop/t/2/assets/search-form.js was slow (5.6 s); GET /cdn/shop/t/2/assets/cart-notification.js was slow (5.6 s); GET /cdn/shop/t/2/assets/predictive-search.js was slow (5.6 s); GET /cdn/shop/t/2/assets/localization-form.js was slow (5.6 s); GET /cdn/shop/files/theme_cover_image.jpg was slow (5.4 s); GET /cdn/shop/files/Main_b13ad453-477c-4ed1-9b43-81f3345adfd6.jpg was slow (5.4 s); GET /cdn/shopifycloud/storefront/assets/storefront/load_feature-ed94c51f.js was slow (5.9 s); GET /cdn/shopifycloud/storefront/assets/storefront/product_model_events-c7e69db1.js was slow (6.0 s); GET /cdn/shop/t/2/assets/details-disclosure.js was slow (6.1 s); GET /cdn/shopifycloud/perf-kit/shopify-perf-kit-3.19.1.min.js was slow (6.1 s); GET /cdn/shopifycloud/storefront/assets/shop_events_listener-819172a8.js was slow (5.8 s); GET /cdn/wpm/bc0586973w354ce1fape7e61db6m37432854m.js was slow (5.9 s); GET /cdn/shop/files/Main_0a40b01b-5021-48c1-80d1-aa8ab4876d3d.jpg was slow (5.9 s); GET /cdn/shop/files/snowboard_sky.jpg was slow (5.9 s); GET /cdn/shop/files/Main_589fc064-24a2-4236-9eaf-13b2bd35d21d.jpg was slow (5.9 s); GET /cdn/shop/files/Main_b13ad453-477c-4ed1-9b43-81f3345adfd6.jpg was slow (5.9 s); GET /cdn/shop/files/Main_9129b69a-0c7b-4f66-b6cf-c4222f18028a.jpg was slow (5.9 s); GET /cdn/shop/files/theme_cover_image.jpg was slow (5.9 s); GET /cdn/shop/files/Main_0a4e9096-021a-4c1e-8750-24b233166a12.jpg was slow (5.9 s); GET /cdn/shop/t/2/assets/component-predictive-search.css was slow (6.5 s); GET /cdn/shop/t/2/assets/component-search.css was slow (6.0 s); GET /cdn/shop/t/2/assets/component-menu-drawer.css was slow (6.0 s); GET /cdn/shop/t/2/assets/component-cart-notification.css was slow (6.0 s); GET /cdn/shop/t/2/assets/component-cart-items.css was slow (6.0 s); POST /.well-known/shopify/monorail/unstable/produce_batch was slow (6.0 s) → lead: investigate /checkout
+[   23.1s] step   2 record   defect candidate fp-c98fe6ca sev-medium Accessibility (serious): Elements must meet minimum color contrast ratio thresholds; breaks: Every page and form meets WCAG 2.2 AA; sessions/error-recovery/defects/fp-c98fe6ca.md
+[   23.1s] step   3 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[   23.1s] step   3 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use saboteur tour / error handling with boundary, invalid and unusual values.
+[   23.1s] step   3 generate goto: nothing relevant here; return to a charter start page — expected: /checkout loads without errors.
+[   27.1s] step   3 execute  ok page.goto("/checkout")
+[   30.9s] step   3 evaluate unclear (rules): Expected /checkout, now on / ("James QA Shop"). — The page redirected.
+[   30.9s] step   3 unusual  unclear: Expected /checkout, now on / ("James QA Shop"). → lead: investigate /
+[   30.9s] step   4 analyse  https://james-qa-shop.myshopify.com/ — Investigate unusual behaviour on / (unclear: Expected /checkout, now on / ("James QA Shop").): repeat the action and see if it happens again.
+[   30.9s] step   4 generate click: visit unexplored link "Refund policy" — expected: Opens /policies/refund-policy without errors.
+[   33.0s] step   4 execute  ok page.get_by_role("contentinfo").get_by_role("link", name="Refund policy", exact=True).click()
+[   35.7s] step   4 evaluate as-expected (rules): Opened /policies/refund-policy. — The link led where it said, with no errors.
+[   35.7s] step   5 risks    search: unusual queries, empty results ("Search")
+[   35.7s] step   5 analyse  https://james-qa-shop.myshopify.com/policies/refund-policy — Untested input on /policies/refund-policy ("Search"): use saboteur tour / error handling with boundary, invalid and unusual values.
+[   35.7s] step   5 generate fill: saboteur tour / error handling: try "Zalgo T̸̢͎e̵̡s̷t" in "Search" — expected: The field accepts "Zalgo T̸̢͎e̵̡s̷t", or rejects it with a clear message.
+[   40.7s] step   5 execute  FAILED page.locator("#Search-In-Modal").fill("Zalgo T\u0338\u0322\u034ee\u0335\u0321s\u0337t") (Locator.fill: Timeout 5000ms exceeded.)
+[   42.0s] step   5 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   42.1s] step   6 analyse  https://james-qa-shop.myshopify.com/policies/refund-policy — 11 page(s) not yet visited from /policies/refund-policy, such as "Catalog", "Contact", "Log in": widen coverage of forms and checkout.
+[   42.1s] step   6 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   47.1s] step   6 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   48.0s] step   6 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   48.0s] step   7 analyse  https://james-qa-shop.myshopify.com/policies/refund-policy — 11 page(s) not yet visited from /policies/refund-policy, such as "Catalog", "Contact", "Log in": widen coverage of forms and checkout.
+[   48.0s] step   7 generate fill: saboteur tour / error handling: try "' OR '1'='1" in "Search" — expected: The field accepts "' OR '1'='1", or rejects it with a clear message.
+[   53.0s] step   7 execute  FAILED page.locator("#Search-In-Modal").fill("' OR '1'='1") (Locator.fill: Timeout 5000ms exceeded.)
+[   53.8s] step   7 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   53.8s] step   8 analyse  https://james-qa-shop.myshopify.com/policies/refund-policy — 11 page(s) not yet visited from /policies/refund-policy, such as "Catalog", "Contact", "Log in": widen coverage of forms and checkout.
+[   53.8s] step   8 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   58.8s] step   8 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   60.4s] step   8 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   60.4s] step   9 analyse  https://james-qa-shop.myshopify.com/policies/refund-policy — 11 page(s) not yet visited from /policies/refund-policy, such as "Catalog", "Contact", "Log in": widen coverage of forms and checkout.
+[   60.4s] step   9 generate click: visit unexplored link "Shipping policy" — expected: Opens /policies/shipping-policy without errors.
+[   62.4s] step   9 execute  ok page.get_by_role("contentinfo").get_by_role("link", name="Shipping policy", exact=True).click()
+[   64.4s] step   9 evaluate as-expected (rules): Opened /policies/shipping-policy. — The link led where it said, with no errors.
+[   64.4s] step  10 analyse  https://james-qa-shop.myshopify.com/policies/shipping-policy — Untested input on /policies/shipping-policy ("Search"): use saboteur tour / error handling with boundary, invalid and unusual values.
+[   64.4s] step  10 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   67.5s] step  10 execute  ok page.goto("/")
+[   68.8s] step  10 evaluate as-expected (rules): No errors; now on / ("James QA Shop"). — The application responded with no problems detected.
+[   68.8s] step  11 risks    search: unusual queries, empty results ("Search"); prices shown next to editable inputs: calculation integrity
+[   68.8s] step  11 analyse  https://james-qa-shop.myshopify.com/ — Investigate unusual behaviour on / (unclear: Expected /checkout, now on / ("James QA Shop").): repeat the action and see if it happens again.
+[   68.8s] step  11 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   71.6s] step  11 execute  ok page.goto("/")
+[   73.4s] step  11 evaluate as-expected (rules): No errors; now on / ("James QA Shop"). — The application responded with no problems detected.
+[   73.4s] step  12 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use saboteur tour / error handling with boundary, invalid and unusual values.
+[   73.4s] step  12 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   75.1s] step  12 execute  ok page.goto("/")
+[   76.6s] step  12 evaluate as-expected (rules): No errors; now on / ("James QA Shop"). — The application responded with no problems detected.
+[   76.6s] step  13 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use saboteur tour / error handling with boundary, invalid and unusual values.
+[   76.6s] step  13 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   78.0s] step  13 execute  ok page.goto("/")
+[   80.1s] step  13 evaluate as-expected (rules): No errors; now on / ("James QA Shop"). — The application responded with no problems detected.
+[   80.1s] step  14 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use saboteur tour / error handling with boundary, invalid and unusual values.
+[   80.1s] step  14 generate goto: nothing relevant here; return to a charter start page — expected: / loads without errors.
+[   82.4s] step  14 execute  ok page.goto("/")
+[   84.1s] step  14 evaluate as-expected (rules): No errors; now on / ("James QA Shop"). — The application responded with no problems detected.
+[   84.1s] step  15 analyse  https://james-qa-shop.myshopify.com/ — Untested input on / ("Search"): use saboteur tour / error handling with boundary, invalid and unusual values.
+[   84.1s] step  15 generate fill: saboteur tour / error handling: try "a@b" in "Search" — expected: The field accepts "a@b", or rejects it with a clear message.
+[   89.1s] step  15 execute  FAILED page.locator("#Search-In-Modal").fill("a@b") (Locator.fill: Timeout 5000ms exceeded.)
+[   90.8s] step  15 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   90.8s] step  16 analyse  https://james-qa-shop.myshopify.com/ — 20 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of forms and checkout.
+[   90.8s] step  16 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[   95.8s] step  16 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[   97.5s] step  16 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[   97.5s] step  17 analyse  https://james-qa-shop.myshopify.com/ — 20 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of forms and checkout.
+[   97.5s] step  17 generate fill: valid value so the flow can continue — expected: The field accepts "Test", or rejects it with a clear message.
+[  102.6s] step  17 execute  FAILED page.locator("#Search-In-Modal").fill("Test") (Locator.fill: Timeout 5000ms exceeded.)
+[  104.5s] step  17 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  104.5s] step  18 analyse  https://james-qa-shop.myshopify.com/ — 20 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of forms and checkout.
+[  104.5s] step  18 generate click: submit "Search" — expected: The form is submitted: the page shows the result, or a clear message if the input is not valid, with no errors.
+[  109.5s] step  18 execute  FAILED page.get_by_role("banner").get_by_role("button", name="Search", exact=True).click() (Locator.click: Timeout 5000ms exceeded.)
+[  111.0s] step  18 evaluate unclear (rules): The action could not be done: Locator.click: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  111.0s] step  19 analyse  https://james-qa-shop.myshopify.com/ — 20 page(s) not yet visited from /, such as "Catalog", "Contact", "Log in": widen coverage of forms and checkout.
+[  111.0s] step  19 generate fill: saboteur tour / error handling: try " buyer@example.test " in "Search" — expected: The field accepts " buyer@example.test ", or rejects it with a clear message.
+[  116.0s] step  19 execute  FAILED page.locator("#Search-In-Modal").fill(" buyer@example.test ") (Locator.fill: Timeout 5000ms exceeded.)
+[  117.3s] step  19 evaluate unclear (rules): The action could not be done: Locator.fill: Timeout 5000ms exceeded. — Nothing was learnt about the application.
+[  117.3s] step  19 stop     5 actions in a row could not be done.

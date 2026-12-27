@@ -1,0 +1,4 @@
+[
+  {"id": 1, "name": "Daily Exploratory Test Pack", "enabled": true, "run": {"kind": "explore", "target": "parabank", "mode": "short", "decider": "auto"}, "days": [0, 2, 4, 6], "times": ["02:00"], "when": "Monday, Wednesday, Friday, Sunday at 02:00", "queued": false},
+  {"id": 2, "name": "Parabank Regression Pack", "enabled": true, "run": {"kind": "regression", "target": "parabank"}, "days": [6], "times": ["02:00"], "when": "Sunday at 02:00", "queued": false}
+]

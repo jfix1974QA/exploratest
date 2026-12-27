@@ -1,0 +1,52 @@
+<h1>How to use this demo</h1>
+<p>Exploratest is an AI agent that explores a web application like a tester. It records evidence for every bug it finds, and turns confirmed bugs into regression tests.</p>
+<p class="notice">This demo shows real results saved from finished runs. You can open everything, but you cannot start, change or delete anything. Nothing here connects to a live test site or an AI account.</p>
+
+<h2>Take a five-minute tour</h2>
+<ol>
+  <li><a href="index.html#/runs/20261227-120533-9b57">Open a run explored by Claude</a>. The AI chose what to test on ParaBank, a practice bank, and picked every step itself. The <strong>Plan</strong> table gives its reasons.</li>
+  <li><a href="index.html#/runs/20261227-120533-9b57/finding/fp-5bff4dfb">See its critical finding</a>: a loan with a negative down payment was approved, and added $100 to the customer's account. Read the steps, what was expected, what happened, and the screenshot.</li>
+  <li><a href="index.html#/runs/20261227-040017-0b96">Compare a full run by the offline rules</a>: 14 testing approaches and no AI. Automatic checks found these bugs.</li>
+  <li><a href="index.html#/regression">Look at the regression pack</a>. Every bug the checks confirm becomes a test that fails until the bug is fixed.</li>
+  <li><a href="qa-reports/parabank/4-defect-and-qa-summary.html">Read the defect and QA summary</a>, with its quality gates and verdict.</li>
+</ol>
+
+<h2>What each page is for</h2>
+<div class="table-wrap" role="region" aria-label="Pages table" tabindex="0">
+<table>
+  <caption>The pages, and what to try in this demo</caption>
+  <thead><tr><th scope="col">Page</th><th scope="col">What it does in the full app</th><th scope="col">Try this here</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><a href="index.html#/new">New run</a></th><td>Starts an exploration of a site</td><td>Choose each target to see the tests written for it. Open <strong>Steps</strong> under a category.</td></tr>
+    <tr><th scope="row"><a href="index.html#/regression">Regression pack</a></th><td>Runs the tests made from bugs</td><td>Choose a target. Open <strong>History and test files</strong> under an approach.</td></tr>
+    <tr><th scope="row"><a href="index.html#/schedules">Schedules</a></th><td>Runs tests automatically at set times</td><td>See two example schedules. Nothing runs from this demo.</td></tr>
+    <tr><th scope="row"><a href="index.html#/runs">Runs</a></th><td>Lists every run and its evidence</td><td>Open a run, then choose a finding to see its evidence and log.</td></tr>
+    <tr><th scope="row"><a href="qa-reports/index.html">Reports</a></th><td>Builds QA reports for each target</td><td>Compare ParaBank, the Shopify store and the Demo Shop.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>How to read the results</h2>
+<ul>
+  <li><strong>Deterministic check</strong>: an automatic rule found the bug, such as a server error or a balance that does not add up.</li>
+  <li><strong>AI judgement, needs review</strong>: the AI thinks this is a bug. A person must confirm it, and it never becomes a regression test by itself.</li>
+  <li><strong>Decision maker</strong>: who chose the steps, either Claude or the offline rules.</li>
+  <li><strong>Not ready to release</strong>: a verdict on the site that was tested, not on Exploratest.</li>
+</ul>
+
+<h2>Run the full app on your own computer</h2>
+<p>You need <a href="https://git-scm.com/downloads">Git</a> and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, which installs Python for you. The Demo Shop comes with the project, so you can test it free, with no account or key.</p>
+<ol>
+  <li>Download and set up the project:
+<pre>git clone https://github.com/jfix1974QA/exploratest.git
+cd exploratest
+uv sync
+uv run playwright install chromium</pre></li>
+  <li>Start the web app, then open <strong>http://127.0.0.1:4500</strong> in your browser:
+<pre>uv run exploratest serve</pre></li>
+  <li>On <strong>New run</strong>, choose <strong>Demo Shop (local)</strong> and <strong>Short</strong>, then select <strong>Start run</strong>.</li>
+  <li>Watch the log. When the run finishes, its findings appear on the same page.</li>
+</ol>
+<p>ParaBank needs a sign-in, and exploring with Claude needs an Anthropic API key, which is charged for. The <a href="https://github.com/jfix1974QA/exploratest/blob/main/docs/user-guide.md">user guide</a> explains both. Only test sites you have permission to test.</p>
+
+<p><a href="https://github.com/jfix1974QA/exploratest">See the code and documentation on GitHub</a></p>
