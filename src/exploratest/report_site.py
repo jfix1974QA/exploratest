@@ -57,10 +57,10 @@ LONG_FIELDS = {
 
 CSS = """:root{
   --ink:#0b0b0b; --ink-2:#52514e; --good:#0a7d0a; --critical:#c62f2f; --blocked:#b04a14; --flaky:#8a5300;
-  --s1:#1f6fcf; --bg:#f4f4f2; --header:#fbdce6; --card:#ffffff; --line:#e4e3df; --tab:#ffffff; --tab-line:#1d4ed8; --edge:#6b7280; --target:#edf5ff; --button-text:#ffffff}
+  --s1:#1f6fcf; --bg:#f4f4f2; --header:#fbdce6; --card:#ffffff; --line:#e4e3df; --tab:#ffffff; --tab-line:#1d4ed8; --edge:#6b7280; --target:#edf5ff; --kpi:#e1eeff; --button-text:#ffffff}
 @media (prefers-color-scheme:dark){:root{
   --ink:#f0efec; --ink-2:#c3c2b7; --good:#3fc93f; --critical:#f06b6b; --blocked:#f0915c; --flaky:#f2b84b;
-  --s1:#6aa8f0; --bg:#121211; --header:#4a2030; --card:#1a1a19; --line:#2e2e2b; --tab:#111318; --tab-line:#8ab4f8; --edge:#8b93a1; --target:#172233; --button-text:#0b1020}}
+  --s1:#6aa8f0; --bg:#121211; --header:#4a2030; --card:#1a1a19; --line:#2e2e2b; --tab:#111318; --tab-line:#8ab4f8; --edge:#8b93a1; --target:#172233; --kpi:#182d4a; --button-text:#0b1020}}
 *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 header.site{background:var(--header);border-bottom:1px solid var(--line)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:64px;max-width:1080px;margin:0 auto;padding:0 16px}
@@ -77,7 +77,7 @@ h2{font-size:19px;margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--
 .sub{font-size:1rem;line-height:1.5;overflow-wrap:anywhere} nav{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:13px}
 .target{margin:16px 0;padding:12px 16px;background:var(--target);border:1px solid var(--edge);border-left:6px solid var(--tab-line);border-radius:4px;font-size:1.125rem;overflow-wrap:anywhere}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0;padding:0;list-style:none}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi{background:var(--kpi);border:1px solid var(--line);border-radius:10px;padding:14px}
 .kpi b{display:block;font-size:26px;line-height:1.2} .kpi b.word{font-size:17px;padding-top:6px} .kpi span{color:var(--ink-2);font-size:12px;display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
 .links{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0;padding:0;list-style:none} nav.links{font-size:14px}
