@@ -5,16 +5,16 @@
 <text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Execution time by category (seconds)</text>
 <text x="240" y="66" font-size="12" text-anchor="end" fill="#efefef">Boundary and negative testing</text>
 <line x1="250" x2="250" y1="52" y2="72" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,53.0 H539.8 Q543.8,53.0 543.8,57.0 V67.0 Q543.8,71.0 539.8,71.0 H250.0 Z" fill="#338ced"/>
-<text x="551.8" y="66" font-size="12" fill="#efefef">307</text>
+<path d="M250.0,53.0 H548.4 Q552.4,53.0 552.4,57.0 V67.0 Q552.4,71.0 548.4,71.0 H250.0 Z" fill="#338ced"/>
+<text x="560.4" y="66" font-size="12" fill="#efefef">316</text>
 <text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">Functional exploration</text>
 <line x1="250" x2="250" y1="82" y2="102" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,83.0 H540.7 Q544.7,83.0 544.7,87.0 V97.0 Q544.7,101.0 540.7,101.0 H250.0 Z" fill="#338ced"/>
-<text x="552.7" y="96" font-size="12" fill="#efefef">308</text>
+<path d="M250.0,83.0 H545.5 Q549.5,83.0 549.5,87.0 V97.0 Q549.5,101.0 545.5,101.0 H250.0 Z" fill="#338ced"/>
+<text x="557.5" y="96" font-size="12" fill="#efefef">313</text>
 <text x="240" y="126" font-size="12" text-anchor="end" fill="#efefef">Navigation and usability</text>
 <line x1="250" x2="250" y1="112" y2="132" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,113.0 H525.4 Q529.4,113.0 529.4,117.0 V127.0 Q529.4,131.0 525.4,131.0 H250.0 Z" fill="#338ced"/>
-<text x="537.4" y="126" font-size="12" fill="#efefef">292</text>
+<path d="M250.0,113.0 H529.3 Q533.3,113.0 533.3,117.0 V127.0 Q533.3,131.0 529.3,131.0 H250.0 Z" fill="#338ced"/>
+<text x="541.3" y="126" font-size="12" fill="#efefef">296</text>
 <text x="240" y="156" font-size="12" text-anchor="end" fill="#efefef">Resilience and integration</text>
 <line x1="250" x2="250" y1="142" y2="162" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,143.0 H646.0 Q650.0,143.0 650.0,147.0 V157.0 Q650.0,161.0 646.0,161.0 H250.0 Z" fill="#338ced"/>
