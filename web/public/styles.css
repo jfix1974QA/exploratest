@@ -131,7 +131,7 @@ th { background: var(--surface); }
 
 .log { max-height: 22rem; overflow-y: auto; }
 .finding { border: 1px solid var(--border); border-radius: 4px; padding: 0 1rem; margin: 0 0 0.75rem; }
-.finding summary { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.finding summary { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; overflow-wrap: anywhere; }
 .finding img { max-width: 100%; height: auto; border: 1px solid var(--border); }
 .steps code { display: block; overflow-wrap: anywhere; }
 dd code { overflow-wrap: anywhere; }

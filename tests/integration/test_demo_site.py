@@ -15,6 +15,7 @@ from playwright.sync_api import Page, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 CLAUDE_RUN = "20261227-120533-9b57"
+REGRESSION_RUN = "20261227-123618-e048"
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -73,7 +74,7 @@ def test_runs_open_with_their_evidence(site: tuple[Path, str], page: Page) -> No
     page.reload()
     page.locator("tbody a").first.wait_for()
     links = [a.get_attribute("href") for a in page.locator("tbody a").all()]
-    assert f"#/runs/{CLAUDE_RUN}" in links
+    assert f"#/runs/{CLAUDE_RUN}" in links and f"#/runs/{REGRESSION_RUN}" in links
     for link in links:
         page.goto(f"{site[1]}index.html{link}")
         page.get_by_role("heading", level=1, name=(link or "").split("/")[-1]).wait_for()
