@@ -6,41 +6,41 @@
 <text x="240" y="66" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="52" y2="72" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#338ced"/>
-<text x="658.0" y="66" font-size="12" fill="#efefef">5.7</text>
-<text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
+<text x="658.0" y="66" font-size="12" fill="#efefef">5.8</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Total is negative: -10.…</text>
 <line x1="250" x2="250" y1="82" y2="102" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,83.0 H582.8 Q586.8,83.0 586.8,87.0 V97.0 Q586.8,101.0 582.8,101.0 H250.0 Z" fill="#338ced"/>
-<text x="594.8" y="96" font-size="12" fill="#efefef">4.8</text>
-<text x="240" y="126" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Total is negative: -10.…</text>
+<path d="M250.0,83.0 H583.9 Q587.9,83.0 587.9,87.0 V97.0 Q587.9,101.0 583.9,101.0 H250.0 Z" fill="#338ced"/>
+<text x="595.9" y="96" font-size="12" fill="#efefef">4.9</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
 <line x1="250" x2="250" y1="112" y2="132" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,113.0 H582.8 Q586.8,113.0 586.8,117.0 V127.0 Q586.8,131.0 582.8,131.0 H250.0 Z" fill="#338ced"/>
-<text x="594.8" y="126" font-size="12" fill="#efefef">4.8</text>
+<path d="M250.0,113.0 H583.9 Q587.9,113.0 587.9,117.0 V127.0 Q587.9,131.0 583.9,131.0 H250.0 Z" fill="#338ced"/>
+<text x="595.9" y="126" font-size="12" fill="#efefef">4.9</text>
 <text x="240" y="156" font-size="12" text-anchor="end" fill="#efefef">Server error 500 on POST /cart/upda…</text>
 <line x1="250" x2="250" y1="142" y2="162" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,143.0 H547.8 Q551.8,143.0 551.8,147.0 V157.0 Q551.8,161.0 547.8,161.0 H250.0 Z" fill="#338ced"/>
-<text x="559.8" y="156" font-size="12" fill="#efefef">4.3</text>
+<path d="M250.0,143.0 H542.6 Q546.6,143.0 546.6,147.0 V157.0 Q546.6,161.0 542.6,161.0 H250.0 Z" fill="#338ced"/>
+<text x="554.6" y="156" font-size="12" fill="#efefef">4.3</text>
 <text x="240" y="186" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="172" y2="192" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,173.0 H498.6 Q502.6,173.0 502.6,177.0 V187.0 Q502.6,191.0 498.6,191.0 H250.0 Z" fill="#338ced"/>
-<text x="510.6" y="186" font-size="12" fill="#efefef">3.6</text>
+<path d="M250.0,173.0 H494.3 Q498.3,173.0 498.3,177.0 V187.0 Q498.3,191.0 494.3,191.0 H250.0 Z" fill="#338ced"/>
+<text x="506.3" y="186" font-size="12" fill="#efefef">3.6</text>
 <text x="240" y="216" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="202" y2="222" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,203.0 H470.6 Q474.6,203.0 474.6,207.0 V217.0 Q474.6,221.0 470.6,221.0 H250.0 Z" fill="#338ced"/>
-<text x="482.6" y="216" font-size="12" fill="#efefef">3.2</text>
+<path d="M250.0,203.0 H466.7 Q470.7,203.0 470.7,207.0 V217.0 Q470.7,221.0 466.7,221.0 H250.0 Z" fill="#338ced"/>
+<text x="478.7" y="216" font-size="12" fill="#efefef">3.2</text>
 <text x="240" y="246" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="232" y2="252" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,233.0 H470.6 Q474.6,233.0 474.6,237.0 V247.0 Q474.6,251.0 470.6,251.0 H250.0 Z" fill="#338ced"/>
-<text x="482.6" y="246" font-size="12" fill="#efefef">3.2</text>
+<path d="M250.0,233.0 H466.7 Q470.7,233.0 470.7,237.0 V247.0 Q470.7,251.0 466.7,251.0 H250.0 Z" fill="#338ced"/>
+<text x="478.7" y="246" font-size="12" fill="#efefef">3.2</text>
 <text x="240" y="276" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="262" y2="282" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,263.0 H463.5 Q467.5,263.0 467.5,267.0 V277.0 Q467.5,281.0 463.5,281.0 H250.0 Z" fill="#338ced"/>
-<text x="475.5" y="276" font-size="12" fill="#efefef">3.1</text>
+<path d="M250.0,263.0 H466.7 Q470.7,263.0 470.7,267.0 V277.0 Q470.7,281.0 466.7,281.0 H250.0 Z" fill="#338ced"/>
+<text x="478.7" y="276" font-size="12" fill="#efefef">3.2</text>
 <text x="240" y="306" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="292" y2="312" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,293.0 H463.5 Q467.5,293.0 467.5,297.0 V307.0 Q467.5,311.0 463.5,311.0 H250.0 Z" fill="#338ced"/>
-<text x="475.5" y="306" font-size="12" fill="#efefef">3.1</text>
+<path d="M250.0,293.0 H466.7 Q470.7,293.0 470.7,297.0 V307.0 Q470.7,311.0 466.7,311.0 H250.0 Z" fill="#338ced"/>
+<text x="478.7" y="306" font-size="12" fill="#efefef">3.2</text>
 <text x="240" y="336" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="322" y2="342" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,323.0 H456.5 Q460.5,323.0 460.5,327.0 V337.0 Q460.5,341.0 456.5,341.0 H250.0 Z" fill="#338ced"/>
-<text x="468.5" y="336" font-size="12" fill="#efefef">3</text>
+<path d="M250.0,323.0 H459.8 Q463.8,323.0 463.8,327.0 V337.0 Q463.8,341.0 459.8,341.0 H250.0 Z" fill="#338ced"/>
+<text x="471.8" y="336" font-size="12" fill="#efefef">3.1</text>
 </svg>
