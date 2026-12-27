@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "regression",
-  "message": "pack empty",
-  "color": "lightgrey"
+  "message": "37/37 passed",
+  "color": "brightgreen"
 }
