@@ -5,15 +5,15 @@
 <text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Test step results: actual compared with expected</text>
 <rect x="20.0" y="48" width="610.7" height="28" rx="4" fill="#0aac23"/>
 <text x="28.0" y="66" font-size="12" font-weight="600" fill="#ffffff">90%</text>
-<rect x="632.7" y="48" width="13.6" height="28" rx="4" fill="#dc3c3d"/>
-<rect x="648.3" y="48" width="51.7" height="28" rx="4" fill="#fbb315"/>
-<text x="656.3" y="66" font-size="12" font-weight="600" fill="#0b0b0b">8%</text>
+<rect x="632.7" y="48" width="13.2" height="28" rx="4" fill="#dc3c3d"/>
+<rect x="647.9" y="48" width="52.1" height="28" rx="4" fill="#fbb315"/>
+<text x="655.9" y="66" font-size="12" font-weight="600" fill="#0b0b0b">8%</text>
 <rect x="20" y="95" width="10" height="10" rx="2" fill="#0aac23"/>
-<text x="35" y="104" font-size="12" fill="#9c9c9c">As expected: 5,370</text>
+<text x="35" y="104" font-size="12" fill="#9c9c9c">As expected: 6,235</text>
 <rect x="183" y="95" width="10" height="10" rx="2" fill="#dc3c3d"/>
-<text x="198" y="104" font-size="12" fill="#9c9c9c">Unexpected: 137</text>
+<text x="198" y="104" font-size="12" fill="#9c9c9c">Unexpected: 155</text>
 <rect x="325" y="95" width="10" height="10" rx="2" fill="#fbb315"/>
-<text x="340" y="104" font-size="12" fill="#9c9c9c">Unclear: 453</text>
+<text x="340" y="104" font-size="12" fill="#9c9c9c">Unclear: 530</text>
 <rect x="446" y="95" width="10" height="10" rx="2" fill="#9c9c9c"/>
 <text x="461" y="104" font-size="12" fill="#9c9c9c">Not evaluated: 0</text>
 </svg>

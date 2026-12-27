@@ -5,22 +5,22 @@
 <text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Execution time by category (seconds)</text>
 <text x="240" y="66" font-size="12" text-anchor="end" fill="#efefef">Boundary and negative testing</text>
 <line x1="250" x2="250" y1="52" y2="72" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,53.0 H530.6 Q534.6,53.0 534.6,57.0 V67.0 Q534.6,71.0 530.6,71.0 H250.0 Z" fill="#338ced"/>
-<text x="542.6" y="66" font-size="12" fill="#efefef">254</text>
+<path d="M250.0,53.0 H509.2 Q513.2,53.0 513.2,57.0 V67.0 Q513.2,71.0 509.2,71.0 H250.0 Z" fill="#338ced"/>
+<text x="521.2" y="66" font-size="12" fill="#efefef">275</text>
 <text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">Functional exploration</text>
 <line x1="250" x2="250" y1="82" y2="102" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,83.0 H537.3 Q541.3,83.0 541.3,87.0 V97.0 Q541.3,101.0 537.3,101.0 H250.0 Z" fill="#338ced"/>
-<text x="549.3" y="96" font-size="12" fill="#efefef">260</text>
+<path d="M250.0,83.0 H524.5 Q528.5,83.0 528.5,87.0 V97.0 Q528.5,101.0 524.5,101.0 H250.0 Z" fill="#338ced"/>
+<text x="536.5" y="96" font-size="12" fill="#efefef">291</text>
 <text x="240" y="126" font-size="12" text-anchor="end" fill="#efefef">Navigation and usability</text>
 <line x1="250" x2="250" y1="112" y2="132" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,113.0 H520.5 Q524.5,113.0 524.5,117.0 V127.0 Q524.5,131.0 520.5,131.0 H250.0 Z" fill="#338ced"/>
-<text x="532.5" y="126" font-size="12" fill="#efefef">245</text>
+<path d="M250.0,113.0 H510.1 Q514.1,113.0 514.1,117.0 V127.0 Q514.1,131.0 510.1,131.0 H250.0 Z" fill="#338ced"/>
+<text x="522.1" y="126" font-size="12" fill="#efefef">276</text>
 <text x="240" y="156" font-size="12" text-anchor="end" fill="#efefef">Resilience and integration</text>
 <line x1="250" x2="250" y1="142" y2="162" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,143.0 H646.0 Q650.0,143.0 650.0,147.0 V157.0 Q650.0,161.0 646.0,161.0 H250.0 Z" fill="#338ced"/>
-<text x="658.0" y="156" font-size="12" fill="#efefef">357</text>
+<text x="658.0" y="156" font-size="12" fill="#efefef">418</text>
 <text x="240" y="186" font-size="12" text-anchor="end" fill="#efefef">Security and data integrity</text>
 <line x1="250" x2="250" y1="172" y2="192" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,173.0 H428.6 Q432.6,173.0 432.6,177.0 V187.0 Q432.6,191.0 428.6,191.0 H250.0 Z" fill="#338ced"/>
-<text x="440.6" y="186" font-size="12" fill="#efefef">163</text>
+<path d="M250.0,173.0 H421.1 Q425.1,173.0 425.1,177.0 V187.0 Q425.1,191.0 421.1,191.0 H250.0 Z" fill="#338ced"/>
+<text x="433.1" y="186" font-size="12" fill="#efefef">183</text>
 </svg>
