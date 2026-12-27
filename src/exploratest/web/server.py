@@ -254,6 +254,7 @@ class WebApp:
 
     def list_targets(self) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
+        names = target_names(self.root)
         for target in list_targets(self.root):
             try:
                 p = load_profile(target, self.root, self.env)
@@ -272,7 +273,7 @@ class WebApp:
                     }
                 )
             except ConfigError as err:
-                out.append({"id": target, "name": target, "error": str(err)})
+                out.append({"id": target, "name": names[target], "error": str(err)})  # still listed: a target never disappears
         return out
 
     def test_pack(self, target: str) -> dict[str, Any]:

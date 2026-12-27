@@ -15,6 +15,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from exploratest.models import Detection, fingerprint_of
+from exploratest.regression import run_regression
 from exploratest.reports import describe_step
 from exploratest.run import RunResult, run_exploration
 
@@ -45,6 +47,8 @@ LOGIN = '<form action="login.htm" method="POST"><input name="username"><input ty
 
 class Bank(ThreadingHTTPServer):
     bug = ""
+    resets = 0
+    moved: set[str]  # accounts that money moved in or out of, kept when the data is reset
 
     def open(self) -> None:
         self.lock, self.ids = threading.Lock(), itertools.count(1)
@@ -53,6 +57,7 @@ class Bank(ThreadingHTTPServer):
         self.sent: set[str] = set()
 
     def book(self, account: str, kind: str, amount: int) -> None:
+        self.moved.add(account)
         self.lines[account].append({"id": next(self.ids), "accountId": int(account), "type": kind, "amount": amount / 100})
 
     def move(self, kind: str, source: str, target: str | None, typed: str) -> int:
@@ -101,6 +106,10 @@ class Handler(BaseHTTPRequestHandler):
         page = url.path.removeprefix("/parabank/").removesuffix(".htm")
         if page == "login" and form.get("password") == [SECRET]:
             return self.reply("", 302, Location="overview.htm", Set_Cookie="JSESSIONID=signed-in; HttpOnly")
+        if self.command == "POST" and page == "services/bank/initializeDB":
+            bank.resets += 1
+            bank.open()
+            return self.reply("", 204)
         if page == "favicon.ico" or url.path == "/favicon.ico":
             return self.reply("", 204)
         if "signed-in" not in self.headers.get("Cookie", ""):
@@ -133,6 +142,7 @@ class Handler(BaseHTTPRequestHandler):
 @pytest.fixture(scope="module")
 def bank() -> Iterator[Bank]:
     server = Bank(("127.0.0.1", 0), Handler)
+    server.moved = set()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield server
     server.shutdown()
@@ -140,7 +150,7 @@ def bank() -> Iterator[Bank]:
 
 
 def explore(bank: Bank, tmp_path: Path, bug: str, *charters: str) -> RunResult:
-    bank.bug = bug
+    bank.bug, bank.moved = bug, set()
     bank.open()
     env = {k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY")}
     env |= {"PARABANK_BASE_URL": f"http://127.0.0.1:{bank.server_address[1]}", "PARABANK_USERNAME": USER, "PARABANK_PASSWORD": SECRET}
@@ -158,7 +168,7 @@ def broken(result: RunResult) -> set[str]:
 def test_a_correct_bank_breaks_no_invariant(bank: Bank, tmp_path: Path) -> None:
     result = explore(bank, tmp_path, "", "bank-transfer-boundaries", "bank-repeated-payments", "bank-multiple-reconciliation")
     assert all(s.status == "completed" for s in result.sessions) and broken(result) == set()
-    assert bank.lines["501"] and bank.lines["503"]  # money really moved, between two different accounts
+    assert {"501", "503"} <= bank.moved  # money really moved, between two different accounts
     steps = [s for session in result.sessions for s in session.steps]
     assert any(".select_option(label=" in s.code and s.ok for s in steps)
     double = next(s for s in steps if s.code.endswith(".dblclick()"))
@@ -189,3 +199,55 @@ def test_each_planted_money_bug_is_found_by_its_invariant(bank: Bank, tmp_path: 
     assert finding.state and "; 502 $" in finding.state.data["accounts"]
     test = next(t for t in result.regression_tests if t.fingerprint == finding.fingerprint)
     assert (tmp_path / "pack" / test.file).is_file()
+
+
+REPLAY = """
+import pytest
+from exploratest.regression_runtime import Bug, around_replay, bug_replay
+
+BUG = Bug(fingerprint={fp!r}, title="Transfer of 0", target="parabank", oracle="ledger", rule="zero-moves-nothing", severity="sev-medium",
+          start="/parabank/transfer.htm", charter="bank-balance-integrity")
+
+
+def transfer(page, amount):
+    page.locator("#amount").fill(amount)
+    page.locator("#t").select_option(label="502")
+    page.get_by_role("button", name="Transfer", exact=True).click()
+
+
+@pytest.mark.bug(fingerprint={fp!r}, severity="sev-medium", oracle="ledger", target="parabank")
+def test_bug():
+    with bug_replay(BUG) as page:
+        transfer(page, "10")
+        transfer(page, "0")
+        transfer(page, "20")  # a later transfer must not hide the one of zero
+
+
+@pytest.mark.bug(fingerprint={fp!r}, severity="sev-medium", oracle="ledger", target="parabank", around="then a step that is not there")
+def test_around():
+    with around_replay(BUG, "then a step that is not there") as page:
+        transfer(page, "0")
+        page.locator("#not-there").click()
+"""
+
+
+def test_a_replay_checks_after_every_step_on_fresh_data(bank: Bank, tmp_path: Path) -> None:
+    fp = fingerprint_of(Detection(oracle="ledger", rule="zero-moves-nothing", severity="sev-medium", title="t", detail="d",
+                                  url="http://127.0.0.1/parabank/transfer.htm"))  # fmt: skip
+    file = tmp_path / "pack" / "found" / "parabank" / "test_zero.py"
+    file.parent.mkdir(parents=True)
+    file.write_text(REPLAY.format(fp=fp), encoding="utf-8")
+    env = {**os.environ, "PARABANK_BASE_URL": f"http://127.0.0.1:{bank.server_address[1]}", "PARABANK_USERNAME": USER}
+    env |= {"PARABANK_PASSWORD": SECRET, "EXPLORATEST_DB": str(tmp_path / "h.db"), "EXPLORATEST_REGRESSION_DIR": str(tmp_path / "pack")}
+    ids = [f"found/parabank/test_zero.py::{name}" for name in ("test_bug", "test_around")]
+    outcomes = {}
+    for bug in ("records-zero", ""):
+        bank.bug, bank.resets = bug, 0
+        bank.open()
+        bank.balances["501"] = 0  # left empty by an earlier test: nothing could be transferred without a reset
+        result = run_regression(ids=ids, out_dir=tmp_path / f"out-{bug}", root=ROOT, env=env, log=lambda _: None)
+        outcomes[bug] = [t.outcome for t in result.tests]
+        assert bank.resets == 2
+        assert any(e["amount"] == 0 for e in bank.lines["501"]) == (bug == "records-zero")
+    # with the bug both fail, even though the last step of the second is not on the page; without it, that step skips the test
+    assert outcomes == {"records-zero": ["failed", "failed"], "": ["passed", "skipped"]}

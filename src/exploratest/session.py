@@ -42,6 +42,7 @@ from .investigation import (
     write_candidate,
 )
 from .ledger import LedgerOracle
+from .local_reset import reset_local_data
 from .models import Action, AppState, Detection, Done, Finding, Goto, Hypothesis, Model, Observation, Step, fingerprint_of
 from .oracles import OracleContext, create_oracles, is_platform_noise
 
@@ -375,6 +376,8 @@ def run_session(
     final: dict = {"steps": [], "findings": [], "status": "running", "stop_reason": ""}
     error: str | None = None
     try:
+        if reset_local_data(profile, env):
+            note(0, "reset", "the local copy's sample data was put back")
         sign_in(context, profile, env)
         page.goto(urljoin(profile.base_url, charter.start_paths[0] if charter.start_paths else profile.start_path))
         note(0, "start", f"{charter.id} on {page.url}; budget {charter.max_steps} steps, {charter.max_minutes:g} min")

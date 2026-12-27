@@ -97,6 +97,8 @@ class Profile(_Model):
     auth: Annotated[NoAuth | StorefrontPasswordAuth | FormLoginAuth, Field(discriminator="type")] = NoAuth(type="none")
     blocked_paths: list[Annotated[str, Field(pattern=r"^/([^/]|$)")]] = []
     """Pages the agent must never open, with everything below them: sign-out, administration, other customers' data."""
+    local_reset: Annotated[str, Field(pattern=r"^/([^/]|$)")] | None = None
+    """A path that puts the sample data back when it is sent a POST. Only used on a copy that runs on this computer."""
     areas: list[str] = Field(min_length=1)
     security_tests: Literal["none", "passive_only", "active"]
     load_tests: bool
