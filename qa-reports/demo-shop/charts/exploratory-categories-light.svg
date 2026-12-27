@@ -21,17 +21,17 @@
 <text x="48" y="121.5" font-size="11" text-anchor="end" fill="#666666">30</text>
 <line x1="56" x2="700" y1="70.0" y2="70.0" stroke="#e7e7e7" stroke-width="1"/>
 <text x="48" y="74.0" font-size="11" text-anchor="end" fill="#666666">40</text>
-<path d="M108.4,184.0 h24.0 v74.0 h-24.0 Z" fill="#0aac23"/>
-<path d="M108.4,184.0 V112.0 Q108.4,108.0 112.4,108.0 H128.4 Q132.4,108.0 132.4,112.0 V184.0 Z" fill="#dc3c3d"/>
-<text x="120.4" y="102.0" font-size="11" text-anchor="middle" fill="#191919">32</text>
+<path d="M108.4,179.2 h24.0 v78.8 h-24.0 Z" fill="#0aac23"/>
+<path d="M108.4,179.2 V102.5 Q108.4,98.5 112.4,98.5 H128.4 Q132.4,98.5 132.4,102.5 V179.2 Z" fill="#dc3c3d"/>
+<text x="120.4" y="92.5" font-size="11" text-anchor="middle" fill="#191919">34</text>
 <text x="120.4" y="278" font-size="11" text-anchor="middle" fill="#666666">Boundary</text>
 <path d="M237.2,169.8 h24.0 v88.2 h-24.0 Z" fill="#0aac23"/>
-<path d="M237.2,169.8 V126.2 Q237.2,122.2 241.2,122.2 H257.2 Q261.2,122.2 261.2,126.2 V169.8 Z" fill="#dc3c3d"/>
-<text x="249.2" y="116.2" font-size="11" text-anchor="middle" fill="#191919">29</text>
+<path d="M237.2,169.8 V121.5 Q237.2,117.5 241.2,117.5 H257.2 Q261.2,117.5 261.2,121.5 V169.8 Z" fill="#dc3c3d"/>
+<text x="249.2" y="111.5" font-size="11" text-anchor="middle" fill="#191919">30</text>
 <text x="249.2" y="278" font-size="11" text-anchor="middle" fill="#666666">Functional</text>
 <path d="M366.0,231.5 h24.0 v26.5 h-24.0 Z" fill="#0aac23"/>
-<path d="M366.0,231.5 V135.8 Q366.0,131.8 370.0,131.8 H386.0 Q390.0,131.8 390.0,135.8 V231.5 Z" fill="#dc3c3d"/>
-<text x="378.0" y="125.8" font-size="11" text-anchor="middle" fill="#191919">27</text>
+<path d="M366.0,231.5 V131.0 Q366.0,127.0 370.0,127.0 H386.0 Q390.0,127.0 390.0,131.0 V231.5 Z" fill="#dc3c3d"/>
+<text x="378.0" y="121.0" font-size="11" text-anchor="middle" fill="#191919">28</text>
 <text x="378.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Navigation</text>
 <path d="M494.8,260.0 V93.0 Q494.8,89.0 498.8,89.0 H514.8 Q518.8,89.0 518.8,93.0 V260.0 Z" fill="#0aac23"/>
 <text x="506.8" y="83.0" font-size="11" text-anchor="middle" fill="#191919">36</text>

@@ -18,8 +18,8 @@ BUG = Bug(
     severity='sev-high',
     start='/',
     charter='accessibility-sweep',
-    run='demo-explore-3',
-    found_at='2026-12-19T16:27:06+00:00',
+    run='20261222-140010-7873',
+    found_at='2026-12-22T14:21:51+00:00',
 )
 
 
