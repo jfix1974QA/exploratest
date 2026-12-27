@@ -56,7 +56,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--s1);outline-offset
 @media(min-width:640.1px) and (max-width:1200px){.bar,main{padding-left:72px}}
 @supports selector(:has(a)){
 .for-target{display:none}
-main:has(#target-demo-shop:checked) .for-demo-shop{display:block}
 main:has(#target-parabank:checked) .for-parabank{display:block}
+main:has(#target-demo-shop:checked) .for-demo-shop{display:block}
 main:has(#target-shopify-store:checked) .for-shopify-store{display:block}
 }

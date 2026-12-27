@@ -362,6 +362,7 @@ def compact_exploration(run: dict[str, Any], run_dir: Path | None = None) -> dic
         "target": run.get("target"),
         "mode": run.get("mode"),
         "decider": run.get("decider"),
+        **({"aiSteps": ai_steps(run.get("sessions", []))} if run.get("decider") in AI_NAMES else {}),
         "seed": run.get("seed"),
         "startedAt": run.get("startedAt"),
         "finishedAt": run.get("finishedAt"),
@@ -392,7 +393,7 @@ def compact_regression(result: dict[str, Any], run_dir: Path | None = None) -> d
 
 
 def load_history(paths: list[Path], previous: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Every run found in the folders, merged with an earlier history by run id; the newest HISTORY_LIMIT of each kind."""
+    """Every run found in the folders, merged with an earlier history by run id; the newest HISTORY_LIMIT of each kind for each target."""
     runs: dict[str, dict[str, Any]] = {}
     for r in (previous or {}).get("explorations", []) + (previous or {}).get("regressions", []):
         runs[f"{r['kind']}:{r['id']}"] = r
@@ -404,7 +405,14 @@ def load_history(paths: list[Path], previous: dict[str, Any] | None = None) -> d
         runs[f"{r['kind']}:{r['id']}"] = r
 
     def newest(kind: str) -> list[dict[str, Any]]:
-        return sorted((r for r in runs.values() if r["kind"] == kind), key=lambda r: _ts(r.get("startedAt")))[-HISTORY_LIMIT:]
+        """A target that runs often must not push out the runs of the others."""
+        kept, count = [], Counter[str]()
+        for r in sorted((r for r in runs.values() if r["kind"] == kind), key=lambda r: _ts(r.get("startedAt")), reverse=True):
+            targets = _run_target_list(r)
+            if any(count[t] < HISTORY_LIMIT for t in targets):
+                kept.append(r)
+            count.update(targets)
+        return kept[::-1]
 
     return {"version": 1, "explorations": newest("explore"), "regressions": newest("regression")}
 
@@ -424,9 +432,32 @@ def _chart(name: str, kind: str, title: str, desc: str, columns: list[str], data
     }
 
 
+AI_NAMES = {"claude": "Claude", "llm": "OpenAI"}
+
+
+def ai_steps(sessions: Iterable[Mapping[str, Any]]) -> int:
+    """How many steps an AI really chose or judged: when it cannot be reached, the offline rules do them instead."""
+    return sum(1 for s in sessions for x in s.get("steps", []) if x.get("hypothesis") or (x.get("evaluation") or {}).get("by") == "ai")
+
+
+def explored_by(run: Mapping[str, Any]) -> str:
+    """Who really chose the steps of a run in the history, whatever decision maker it was started with."""
+    ai = AI_NAMES.get(run.get("decider") or "")
+    if ai is None:
+        return "Offline rules"
+    by_ai, steps = run.get("aiSteps"), sum(s["steps"] for s in run["sessions"])
+    if by_ai is None or (steps and by_ai == steps):  # None: recorded before this was counted
+        return ai
+    if not steps:
+        return "Nobody: no session could start"
+    return f"{ai} ({by_ai} of {steps} steps) and offline rules" if by_ai else f"Offline rules ({ai} was not available)"
+
+
 def _explorers(runs: list[dict[str, Any]]) -> str:
     """Who chose the steps of these runs: only an AI that was really used is named."""
-    used = {r.get("decider") for r in runs}
+    by = [explored_by(r) for r in runs]
+    used = {k for k, name in AI_NAMES.items() if any(b.startswith(name) for b in by)}
+    used |= {"heuristic"} if any("ffline rules" in b for b in by) else set()
     names = [name for key, name in (("claude", "Claude API"), ("llm", "OpenAI API"), ("heuristic", "offline rules (no AI)")) if key in used]
     return " and ".join(names) or "no explorations yet"
 
@@ -837,7 +868,7 @@ def _exploratory(
                 "Started",
                 "Target",
                 "Depth",
-                "Decision maker",
+                "Explored by",
                 "Sessions (passed / failed / incomplete)",
                 "Steps",
                 "Bugs found",
@@ -849,7 +880,7 @@ def _exploratory(
                     _date(r["startedAt"]),
                     _target(r["target"]),
                     r["mode"],
-                    r["decider"],
+                    explored_by(r),
                     f"{c['passed']} / {c['failed']} / {c['incomplete']}" + (f" ({c['error']} errors)" if c["error"] else ""),
                     sum(s["steps"] for s in r["sessions"]),
                     len(r["findings"]),
@@ -996,7 +1027,7 @@ def _exploratory(
                 [
                     ", ".join(map(_target, targets)) or "—",
                     f"{len(runs)} run(s): depth {', '.join(sorted({r['mode'] for r in runs if r.get('mode')})) or '—'}; "
-                    f"decision maker {', '.join(sorted({r['decider'] for r in runs if r.get('decider')})) or '—'}",
+                    f"explored by {_explorers(runs)}",
                     f"Python, Playwright, LangGraph, {_explorers(runs)}, pytest, SQLite, Allure",
                     "Chromium (Playwright), desktop viewport",
                 ]

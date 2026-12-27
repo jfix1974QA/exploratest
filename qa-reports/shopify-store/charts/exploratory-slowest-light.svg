@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="366" viewBox="0 0 720 366" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Slowest 10 sessions (seconds)</title>
+<desc id="d">The ten longest sessions, across all runs.</desc>
+<rect width="720" height="366" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Slowest 10 sessions (seconds)</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">16. Error recovery</text>
+<line x1="250" x2="250" y1="52" y2="72" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#257de0"/>
+<text x="658.0" y="66" font-size="12" fill="#191919">285.6</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">8. Multiple browser sessions</text>
+<line x1="250" x2="250" y1="82" y2="102" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,83.0 H617.7 Q621.7,83.0 621.7,87.0 V97.0 Q621.7,101.0 617.7,101.0 H250.0 Z" fill="#257de0"/>
+<text x="629.7" y="96" font-size="12" fill="#191919">265.4</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">1. Cart quantity boundaries</text>
+<line x1="250" x2="250" y1="112" y2="132" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,113.0 H563.4 Q567.4,113.0 567.4,117.0 V127.0 Q567.4,131.0 563.4,131.0 H250.0 Z" fill="#257de0"/>
+<text x="575.4" y="126" font-size="12" fill="#191919">226.6</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">4. Landmark tour of every page</text>
+<line x1="250" x2="250" y1="142" y2="162" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,143.0 H521.6 Q525.6,143.0 525.6,147.0 V157.0 Q525.6,161.0 521.6,161.0 H250.0 Z" fill="#257de0"/>
+<text x="533.6" y="156" font-size="12" fill="#191919">196.8</text>
+<text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">5. Accessibility sweep</text>
+<line x1="250" x2="250" y1="172" y2="192" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,173.0 H502.9 Q506.9,173.0 506.9,177.0 V187.0 Q506.9,191.0 502.9,191.0 H250.0 Z" fill="#257de0"/>
+<text x="514.9" y="186" font-size="12" fill="#191919">183.4</text>
+<text x="240" y="216" font-size="12" text-anchor="end" fill="#191919">18. Privacy and consent</text>
+<line x1="250" x2="250" y1="202" y2="222" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,203.0 H481.4 Q485.4,203.0 485.4,207.0 V217.0 Q485.4,221.0 481.4,221.0 H250.0 Z" fill="#257de0"/>
+<text x="493.4" y="216" font-size="12" fill="#191919">168.1</text>
+<text x="240" y="246" font-size="12" text-anchor="end" fill="#191919">7. Basket persistence</text>
+<line x1="250" x2="250" y1="232" y2="252" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,233.0 H480.2 Q484.2,233.0 484.2,237.0 V247.0 Q484.2,251.0 480.2,251.0 H250.0 Z" fill="#257de0"/>
+<text x="492.2" y="246" font-size="12" fill="#191919">167.2</text>
+<text x="240" y="276" font-size="12" text-anchor="end" fill="#191919">1. Cart quantity boundaries</text>
+<line x1="250" x2="250" y1="262" y2="282" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,263.0 H426.8 Q430.8,263.0 430.8,267.0 V277.0 Q430.8,281.0 426.8,281.0 H250.0 Z" fill="#257de0"/>
+<text x="438.8" y="276" font-size="12" fill="#191919">129.1</text>
+<text x="240" y="306" font-size="12" text-anchor="end" fill="#191919">1. Cart quantity boundaries</text>
+<line x1="250" x2="250" y1="292" y2="312" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,293.0 H423.9 Q427.9,293.0 427.9,297.0 V307.0 Q427.9,311.0 423.9,311.0 H250.0 Z" fill="#257de0"/>
+<text x="435.9" y="306" font-size="12" fill="#191919">127</text>
+<text x="240" y="336" font-size="12" text-anchor="end" fill="#191919">6. Newsletter sign-up</text>
+<line x1="250" x2="250" y1="322" y2="342" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,323.0 H402.4 Q406.4,323.0 406.4,327.0 V337.0 Q406.4,341.0 402.4,341.0 H250.0 Z" fill="#257de0"/>
+<text x="414.4" y="336" font-size="12" fill="#191919">111.7</text>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Bugs found and regression tests added per run</title>
+<desc id="d">Grouped columns per run: bugs found, new regression tests for them, and new tests around them.</desc>
+<rect width="720" height="320" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Bugs found and regression tests added per run</text>
+<rect x="20" y="45" width="10" height="10" rx="2" fill="#257de0"/>
+<text x="35" y="54" font-size="12" fill="#666666">Bugs found</text>
+<rect x="127" y="45" width="10" height="10" rx="2" fill="#f47230"/>
+<text x="142" y="54" font-size="12" fill="#666666">Regression tests added</text>
+<rect x="318" y="45" width="10" height="10" rx="2" fill="#00b894"/>
+<text x="333" y="54" font-size="12" fill="#666666">Tests around the bugs</text>
+<line x1="56" x2="700" y1="260.0" y2="260.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="48" y="264.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="56" x2="700" y1="212.5" y2="212.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="216.5" font-size="11" text-anchor="end" fill="#666666">10</text>
+<line x1="56" x2="700" y1="165.0" y2="165.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="169.0" font-size="11" text-anchor="end" fill="#666666">20</text>
+<line x1="56" x2="700" y1="117.5" y2="117.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="121.5" font-size="11" text-anchor="end" fill="#666666">30</text>
+<line x1="56" x2="700" y1="70.0" y2="70.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="74.0" font-size="11" text-anchor="end" fill="#666666">40</text>
+<path d="M125.3,260.0 V254.5 Q125.3,250.5 129.3,250.5 H145.3 Q149.3,250.5 149.3,254.5 V260.0 Z" fill="#257de0"/>
+<text x="137.3" y="244.5" font-size="11" text-anchor="middle" fill="#191919">2</text>
+<path d="M151.3,260.0 V226.0 Q151.3,222.0 155.3,222.0 H171.3 Q175.3,222.0 175.3,226.0 V260.0 Z" fill="#f47230"/>
+<text x="163.3" y="216.0" font-size="11" text-anchor="middle" fill="#191919">8</text>
+<path d="M177.3,260.0 V154.8 Q177.3,150.8 181.3,150.8 H197.3 Q201.3,150.8 201.3,154.8 V260.0 Z" fill="#00b894"/>
+<text x="189.3" y="144.8" font-size="11" text-anchor="middle" fill="#191919">23</text>
+<text x="163.3" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 1</text>
+<text x="352.0" y="254.0" font-size="11" text-anchor="middle" fill="#191919">0</text>
+<text x="378.0" y="254.0" font-size="11" text-anchor="middle" fill="#191919">0</text>
+<text x="404.0" y="254.0" font-size="11" text-anchor="middle" fill="#191919">0</text>
+<text x="378.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 2</text>
+<path d="M554.7,260.0 V249.8 Q554.7,245.8 558.7,245.8 H574.7 Q578.7,245.8 578.7,249.8 V260.0 Z" fill="#257de0"/>
+<text x="566.7" y="239.8" font-size="11" text-anchor="middle" fill="#191919">3</text>
+<path d="M580.7,260.0 V259.2 Q580.7,255.2 584.7,255.2 H600.7 Q604.7,255.2 604.7,259.2 V260.0 Z" fill="#f47230"/>
+<text x="592.7" y="249.2" font-size="11" text-anchor="middle" fill="#191919">1</text>
+<path d="M606.7,260.0 V254.5 Q606.7,250.5 610.7,250.5 H626.7 Q630.7,250.5 630.7,254.5 V260.0 Z" fill="#00b894"/>
+<text x="618.7" y="244.5" font-size="11" text-anchor="middle" fill="#191919">2</text>
+<text x="592.7" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 3</text>
+</svg>

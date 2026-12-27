@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="230" viewBox="0 0 720 230" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Session results</title>
+<desc id="d">Every exploratory session: passed (finished, no bug found), failed (bugs found), incomplete (stuck or blocked) or stopped with an error.</desc>
+<rect width="720" height="230" rx="8" fill="#191919"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Session results</text>
+<circle cx="130" cy="130" r="78" fill="none" stroke="#303030" stroke-width="26"/>
+<path d="M130.00,52.00 A78,78 0 0 1 145.08,206.53" fill="none" stroke="#0aac23" stroke-width="26"/>
+<line x1="142.38" y1="192.79" x2="147.79" y2="220.26" stroke="#191919" stroke-width="2"/>
+<path d="M145.08,206.53 A78,78 0 1 1 130.00,52.00" fill="none" stroke="#dc3c3d" stroke-width="26"/>
+<line x1="130.00" y1="66.00" x2="130.00" y2="38.00" stroke="#191919" stroke-width="2"/>
+<text x="130" y="136" font-size="26" font-weight="700" text-anchor="middle" fill="#efefef">46.9%</text>
+<text x="130" y="156" font-size="12" text-anchor="middle" fill="#9c9c9c">pass rate</text>
+<rect x="270" y="68" width="12" height="12" rx="2" fill="#0aac23"/>
+<text x="290" y="78" font-size="13" fill="#efefef">Passed</text>
+<text x="520" y="78" font-size="13" font-weight="600" text-anchor="end" fill="#efefef">53<tspan font-weight="400" fill="#9c9c9c"> (47%)</tspan></text>
+<rect x="270" y="96" width="12" height="12" rx="2" fill="#dc3c3d"/>
+<text x="290" y="106" font-size="13" fill="#efefef">Failed</text>
+<text x="520" y="106" font-size="13" font-weight="600" text-anchor="end" fill="#efefef">60<tspan font-weight="400" fill="#9c9c9c"> (53%)</tspan></text>
+<rect x="270" y="124" width="12" height="12" rx="2" fill="#fbb315"/>
+<text x="290" y="134" font-size="13" fill="#efefef">Incomplete</text>
+<text x="520" y="134" font-size="13" font-weight="600" text-anchor="end" fill="#efefef">0<tspan font-weight="400" fill="#9c9c9c"> (0%)</tspan></text>
+<rect x="270" y="152" width="12" height="12" rx="2" fill="#9c9c9c"/>
+<text x="290" y="162" font-size="13" fill="#efefef">Error</text>
+<text x="520" y="162" font-size="13" font-weight="600" text-anchor="end" fill="#efefef">0<tspan font-weight="400" fill="#9c9c9c"> (0%)</tspan></text>
+</svg>

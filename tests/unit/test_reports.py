@@ -393,3 +393,28 @@ def test_the_platforms_own_script_errors_are_observations_not_defects() -> None:
     # an error that involves the store's own theme script stays a defect
     run["findings"][0]["detail"] += " at https://x.myshopify.com/cdn/shop/t/1/assets/theme.js:3:4"
     assert figures(store_report([run], [])["defects"])["Defects raised"] == "1"
+
+
+def test_a_run_is_credited_to_an_ai_only_for_the_steps_it_did() -> None:
+    from exploratest.reports import compact_exploration, explored_by
+
+    def ran(by: list[str]) -> str:
+        run = {**exploration("e", "2026-12-01T10:00:00Z", bug=False), "decider": "claude"}
+        steps = [{**step(n), "evaluation": {**step(n)["evaluation"], "by": b}} for n, b in enumerate(by, 1)]
+        run["sessions"] = [{"charterId": "cart", "status": "completed", "steps": steps}]
+        return explored_by(compact_exploration(run))
+
+    assert ran(["ai", "ai"]) == "Claude"
+    assert ran(["ai", "rules", "rules"]) == "Claude (1 of 3 steps) and offline rules"
+    assert ran(["rules", "rules"]) == "Offline rules (Claude was not available)"  # no credit, or no connection
+    assert ran([]) == "Nobody: no session could start"
+    assert explored_by(compact_exploration(exploration("e", "2026-12-01T10:00:00Z", bug=False))) == "Offline rules"
+
+
+def test_a_target_that_runs_often_does_not_push_out_the_others() -> None:
+    from exploratest.reports import HISTORY_LIMIT, compact_exploration, load_history
+
+    bank = compact_exploration({**exploration("bank", "2026-01-01T00:00:00Z", bug=False), "target": "parabank"})
+    shop = [compact_exploration(exploration(f"s{n}", f"2026-02-01T00:{n:02d}:00Z", bug=False)) for n in range(HISTORY_LIMIT + 5)]
+    kept = [r["id"] for r in load_history([], {"explorations": [*shop, bank], "regressions": []})["explorations"]]
+    assert kept[0] == "bank" and len(kept) == HISTORY_LIMIT + 1 and kept[-1] == f"s{HISTORY_LIMIT + 4}" and "s4" not in kept

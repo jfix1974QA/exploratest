@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="96" viewBox="0 0 720 96" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Slowest 10 tests (seconds, latest run)</title>
+<desc id="d">The ten longest tests of the latest regression run.</desc>
+<rect width="720" height="96" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Slowest 10 tests (seconds, latest run)</text>
+<text x="360.0" y="66" font-size="13" text-anchor="middle" fill="#666666">No data yet</text>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="126" viewBox="0 0 720 126" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Exploratory test coverage</title>
+<desc id="d">Share of the approaches that apply to the target (finished at least once) and the targets&#x27; areas that the runs covered.</desc>
+<rect width="720" height="126" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Exploratory test coverage</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">Approaches (charters) finished</text>
+<rect x="250" y="57" width="330" height="10" rx="5" fill="#e7e7e7"/>
+<rect x="250" y="57" width="330.0" height="10" rx="5" fill="#257de0"/>
+<text x="590" y="66" font-size="12" fill="#191919">14 of 14 (100%)</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">Target areas explored</text>
+<rect x="250" y="87" width="330" height="10" rx="5" fill="#e7e7e7"/>
+<rect x="250" y="87" width="330.0" height="10" rx="5" fill="#257de0"/>
+<text x="590" y="96" font-size="12" fill="#191919">6 of 6 (100%)</text>
+</svg>

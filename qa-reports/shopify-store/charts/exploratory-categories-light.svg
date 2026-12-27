@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Results by approach category</title>
+<desc id="d">Stacked columns per category of approaches: sessions passed, failed (bugs found), incomplete and stopped with an error.</desc>
+<rect width="720" height="320" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Results by approach category</text>
+<rect x="20" y="45" width="10" height="10" rx="2" fill="#0aac23"/>
+<text x="35" y="54" font-size="12" fill="#666666">Passed</text>
+<rect x="99" y="45" width="10" height="10" rx="2" fill="#dc3c3d"/>
+<text x="114" y="54" font-size="12" fill="#666666">Failed</text>
+<rect x="178" y="45" width="10" height="10" rx="2" fill="#fbb315"/>
+<text x="193" y="54" font-size="12" fill="#666666">Incomplete</text>
+<rect x="285" y="45" width="10" height="10" rx="2" fill="#9c9c9c"/>
+<text x="300" y="54" font-size="12" fill="#666666">Error</text>
+<line x1="56" x2="700" y1="260.0" y2="260.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="48" y="264.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="56" x2="700" y1="212.5" y2="212.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="216.5" font-size="11" text-anchor="end" fill="#666666">5</text>
+<line x1="56" x2="700" y1="165.0" y2="165.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="169.0" font-size="11" text-anchor="end" fill="#666666">10</text>
+<line x1="56" x2="700" y1="117.5" y2="117.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="121.5" font-size="11" text-anchor="end" fill="#666666">15</text>
+<line x1="56" x2="700" y1="70.0" y2="70.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="74.0" font-size="11" text-anchor="end" fill="#666666">20</text>
+<path d="M108.4,250.5 h24.0 v7.5 h-24.0 Z" fill="#0aac23"/>
+<path d="M108.4,250.5 V216.5 Q108.4,212.5 112.4,212.5 H128.4 Q132.4,212.5 132.4,216.5 V250.5 Z" fill="#fbb315"/>
+<text x="120.4" y="206.5" font-size="11" text-anchor="middle" fill="#191919">5</text>
+<text x="120.4" y="278" font-size="11" text-anchor="middle" fill="#666666">Boundary</text>
+<path d="M237.2,260.0 V178.5 Q237.2,174.5 241.2,174.5 H257.2 Q261.2,174.5 261.2,178.5 V260.0 Z" fill="#fbb315"/>
+<text x="249.2" y="168.5" font-size="11" text-anchor="middle" fill="#191919">9</text>
+<text x="249.2" y="278" font-size="11" text-anchor="middle" fill="#666666">Functional</text>
+<path d="M366.0,241.0 h24.0 v17.0 h-24.0 Z" fill="#dc3c3d"/>
+<path d="M366.0,241.0 V207.0 Q366.0,203.0 370.0,203.0 H386.0 Q390.0,203.0 390.0,207.0 V241.0 Z" fill="#fbb315"/>
+<text x="378.0" y="197.0" font-size="11" text-anchor="middle" fill="#191919">6</text>
+<text x="378.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Navigation</text>
+<path d="M494.8,241.0 h24.0 v17.0 h-24.0 Z" fill="#0aac23"/>
+<path d="M494.8,231.5 h24.0 v7.5 h-24.0 Z" fill="#dc3c3d"/>
+<path d="M494.8,231.5 V207.0 Q494.8,203.0 498.8,203.0 H514.8 Q518.8,203.0 518.8,207.0 V231.5 Z" fill="#fbb315"/>
+<text x="506.8" y="197.0" font-size="11" text-anchor="middle" fill="#191919">6</text>
+<text x="506.8" y="278" font-size="11" text-anchor="middle" fill="#666666">Resilience</text>
+<path d="M623.6,260.0 V226.0 Q623.6,222.0 627.6,222.0 H643.6 Q647.6,222.0 647.6,226.0 V260.0 Z" fill="#fbb315"/>
+<text x="635.6" y="216.0" font-size="11" text-anchor="middle" fill="#191919">4</text>
+<text x="635.6" y="278" font-size="11" text-anchor="middle" fill="#666666">Security</text>
+</svg>

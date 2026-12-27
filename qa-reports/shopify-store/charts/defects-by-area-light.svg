@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Defects by area and severity</title>
+<desc id="d">Stacked columns per area of the application: defects at each severity.</desc>
+<rect width="720" height="320" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Defects by area and severity</text>
+<rect x="20" y="45" width="10" height="10" rx="2" fill="#dc3c3d"/>
+<text x="35" y="54" font-size="12" fill="#666666">Critical</text>
+<rect x="113" y="45" width="10" height="10" rx="2" fill="#f18a59"/>
+<text x="128" y="54" font-size="12" fill="#666666">High</text>
+<rect x="178" y="45" width="10" height="10" rx="2" fill="#fbb315"/>
+<text x="193" y="54" font-size="12" fill="#666666">Medium</text>
+<rect x="257" y="45" width="10" height="10" rx="2" fill="#9c9c9c"/>
+<text x="272" y="54" font-size="12" fill="#666666">Low</text>
+<line x1="56" x2="700" y1="260.0" y2="260.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="48" y="264.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="56" x2="700" y1="212.5" y2="212.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="216.5" font-size="11" text-anchor="end" fill="#666666">1</text>
+<line x1="56" x2="700" y1="165.0" y2="165.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="169.0" font-size="11" text-anchor="end" fill="#666666">2</text>
+<line x1="56" x2="700" y1="117.5" y2="117.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="121.5" font-size="11" text-anchor="end" fill="#666666">3</text>
+<line x1="56" x2="700" y1="70.0" y2="70.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="74.0" font-size="11" text-anchor="end" fill="#666666">4</text>
+<path d="M205.0,260.0 V216.5 Q205.0,212.5 209.0,212.5 H225.0 Q229.0,212.5 229.0,216.5 V260.0 Z" fill="#f18a59"/>
+<text x="217.0" y="206.5" font-size="11" text-anchor="middle" fill="#191919">1</text>
+<text x="217.0" y="278" font-size="11" text-anchor="middle" fill="#666666">forms</text>
+<path d="M527.0,260.0 V169.0 Q527.0,165.0 531.0,165.0 H547.0 Q551.0,165.0 551.0,169.0 V260.0 Z" fill="#fbb315"/>
+<text x="539.0" y="159.0" font-size="11" text-anchor="middle" fill="#191919">2</text>
+<text x="539.0" y="278" font-size="11" text-anchor="middle" fill="#666666">accessibility</text>
+</svg>

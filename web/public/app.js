@@ -1252,6 +1252,18 @@ function findingDetails(runId, f, regressionTest) {
   );
 }
 
+/** Who really chose the steps: when an AI cannot be reached, the offline rules do them instead. */
+function exploredBy(result) {
+  if (!result) return null;
+  const ai = { claude: 'Claude', llm: 'OpenAI' }[result.decider];
+  if (!ai) return result.decider;
+  const steps = result.sessions.flatMap((s) => s.steps);
+  const byAi = steps.filter((s) => s.hypothesis || s.evaluation?.by === 'ai').length;
+  if (!steps.length) return `${ai} (no session could start)`;
+  if (byAi === steps.length) return ai;
+  return byAi ? `${ai} (${byAi} of ${steps.length} steps), then offline rules` : `Offline rules: ${ai} was not available (see the log)`;
+}
+
 async function runView(id) {
   render(`Run ${id}`, h('h1', {}, `Run ${id}`), h('p', {}, 'Loading run…'));
   let data;
@@ -1341,7 +1353,7 @@ async function runView(id) {
       h('dt', {}, 'Depth'),
       h('dd', {}, meta.options.mode),
       h('dt', {}, 'Decision maker'),
-      h('dd', {}, result?.decider ?? meta.options.decider),
+      h('dd', { id: 'run-explored-by' }, exploredBy(result) ?? meta.options.decider),
       h('dt', {}, 'Started'),
       h('dd', {}, formatDate(meta.startedAt)),
       h('dt', {}, 'Finished'),

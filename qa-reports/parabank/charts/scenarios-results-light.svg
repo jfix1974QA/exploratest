@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="230" viewBox="0 0 720 230" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Test case outcomes</title>
+<desc id="d">Every test case&#x27;s latest result: regression scripts at their latest regression run, exploratory scenarios at their latest session.</desc>
+<rect width="720" height="230" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Test case outcomes</text>
+<circle cx="130" cy="130" r="78" fill="none" stroke="#e7e7e7" stroke-width="26"/>
+<path d="M130.00,52.00 A78,78 0 0 1 174.74,66.11" fill="none" stroke="#0aac23" stroke-width="26"/>
+<line x1="166.71" y1="77.57" x2="182.77" y2="54.64" stroke="#ffffff" stroke-width="2"/>
+<path d="M174.74,66.11 A78,78 0 0 1 203.30,103.32" fill="none" stroke="#dc3c3d" stroke-width="26"/>
+<line x1="190.14" y1="108.11" x2="216.45" y2="98.53" stroke="#ffffff" stroke-width="2"/>
+<path d="M203.30,103.32 A78,78 0 1 1 130.00,52.00" fill="none" stroke="#9c9c9c" stroke-width="26"/>
+<line x1="130.00" y1="66.00" x2="130.00" y2="38.00" stroke="#ffffff" stroke-width="2"/>
+<text x="130" y="136" font-size="26" font-weight="700" text-anchor="middle" fill="#191919">50.0%</text>
+<text x="130" y="156" font-size="12" text-anchor="middle" fill="#666666">pass rate</text>
+<rect x="270" y="68" width="12" height="12" rx="2" fill="#0aac23"/>
+<text x="290" y="78" font-size="13" fill="#191919">Passed</text>
+<text x="520" y="78" font-size="13" font-weight="600" text-anchor="end" fill="#191919">7<tspan font-weight="400" fill="#666666"> (10%)</tspan></text>
+<rect x="270" y="96" width="12" height="12" rx="2" fill="#dc3c3d"/>
+<text x="290" y="106" font-size="13" fill="#191919">Failed</text>
+<text x="520" y="106" font-size="13" font-weight="600" text-anchor="end" fill="#191919">7<tspan font-weight="400" fill="#666666"> (10%)</tspan></text>
+<rect x="270" y="124" width="12" height="12" rx="2" fill="#fbb315"/>
+<text x="290" y="134" font-size="13" fill="#191919">Incomplete</text>
+<text x="520" y="134" font-size="13" font-weight="600" text-anchor="end" fill="#191919">0<tspan font-weight="400" fill="#666666"> (0%)</tspan></text>
+<rect x="270" y="152" width="12" height="12" rx="2" fill="#f18a59"/>
+<text x="290" y="162" font-size="13" fill="#191919">Error</text>
+<text x="520" y="162" font-size="13" font-weight="600" text-anchor="end" fill="#191919">0<tspan font-weight="400" fill="#666666"> (0%)</tspan></text>
+<rect x="270" y="180" width="12" height="12" rx="2" fill="#9c9c9c"/>
+<text x="290" y="190" font-size="13" fill="#191919">Not run</text>
+<text x="520" y="190" font-size="13" font-weight="600" text-anchor="end" fill="#191919">58<tspan font-weight="400" fill="#666666"> (81%)</tspan></text>
+</svg>

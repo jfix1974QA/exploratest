@@ -95,7 +95,15 @@ def main() -> None:
     duration = round(sum(t.get("durationMs", 0) for t in reg.get("tests", [])) / 1000)
     summary = read_json(PATHS["summary"]) or {}
     showcase = read_json(PATHS["showcase"])
-    decider = (read_json(PATHS["explore"]) or {}).get("decider")
+    explored = read_json(PATHS["explore"]) or {}
+    decider = explored.get("decider")
+    steps = [x for s in explored.get("sessions", []) for x in s.get("steps", [])]
+    if (
+        decider in ("claude", "llm")
+        and steps
+        and not any(x.get("hypothesis") or (x.get("evaluation") or {}).get("by") == "ai" for x in steps)
+    ):
+        decider = "heuristic"  # the AI could not be reached, so the offline rules did every step
 
     record = {
         "run": run,

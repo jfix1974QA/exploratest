@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="216" viewBox="0 0 720 216" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Execution time by category (seconds)</title>
+<desc id="d">Total time the sessions of each category took.</desc>
+<rect width="720" height="216" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Execution time by category (seconds)</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">Boundary and negative testing</text>
+<line x1="250" x2="250" y1="52" y2="72" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#257de0"/>
+<text x="658.0" y="66" font-size="12" fill="#191919">1,617</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">Security and data integrity</text>
+<line x1="250" x2="250" y1="82" y2="102" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,83.0 H453.8 Q457.8,83.0 457.8,87.0 V97.0 Q457.8,101.0 453.8,101.0 H250.0 Z" fill="#257de0"/>
+<text x="465.8" y="96" font-size="12" fill="#191919">840</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">Functional exploration</text>
+<line x1="250" x2="250" y1="112" y2="132" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,113.0 H461.2 Q465.2,113.0 465.2,117.0 V127.0 Q465.2,131.0 461.2,131.0 H250.0 Z" fill="#257de0"/>
+<text x="473.2" y="126" font-size="12" fill="#191919">870</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">Navigation and usability</text>
+<line x1="250" x2="250" y1="142" y2="162" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,143.0 H390.5 Q394.5,143.0 394.5,147.0 V157.0 Q394.5,161.0 390.5,161.0 H250.0 Z" fill="#257de0"/>
+<text x="402.5" y="156" font-size="12" fill="#191919">584</text>
+<text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">Resilience and integration</text>
+<line x1="250" x2="250" y1="172" y2="192" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,173.0 H299.9 Q303.9,173.0 303.9,177.0 V187.0 Q303.9,191.0 299.9,191.0 H250.0 Z" fill="#257de0"/>
+<text x="311.9" y="186" font-size="12" fill="#191919">218</text>
+</svg>

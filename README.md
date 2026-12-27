@@ -41,8 +41,8 @@ with QA reports for every target.
 > **About the results.** Exploratest explores in one of two modes, and every run says which one it used:
 >
 > - **AI mode:** a model (Claude for ParaBank, OpenAI for the other targets) decides what to test, acts, and judges the outcome. It needs an API key.
-> - **Offline rules:** no key and no AI. A seeded, repeatable explorer goes through the same loop. The builds, the benchmark and the reports in this
->   repository use this mode, so they are free and give the same result every time.
+> - **Offline rules:** no key and no AI. A seeded, repeatable explorer goes through the same loop. The builds and the
+>   benchmark use this mode, so they are free and give the same result every time. Most runs in the [reports](#metrics) do too: each run says who explored it.
 >
 > The two have been [compared on the same planted bugs](#claude-against-the-offline-rules).
 >
@@ -78,21 +78,27 @@ manual, hard to repeat, and its findings rarely become automated tests. Explorat
 - **Reports like a QA team**: exploratory and regression execution reports, test scripts and scenarios, and a defect and QA summary, for each target.
 - **Runs from an accessible web app**: start or schedule runs, follow them live and review the evidence.
 
+**Exploratest testing ParaBank, a demo bank**
+
 | Start a run | Review the findings |
 |---|---|
-| ![New run page: choose a target, depth and testing approaches](docs/screenshots/web-new-run.png) | ![Run page: findings with evidence and steps to reproduce](docs/screenshots/web-run.png) |
+| ![New run page with the ParaBank demo bank selected and the depth to choose](docs/screenshots/parabank-new-run.png) | ![A ParaBank run explored by Claude, with six findings about money transfers, the most severe first](docs/screenshots/parabank-run.png) |
+
+| Test scripts | Defects and quality gates |
+|---|---|
+| ![A ParaBank test script: preconditions, numbered steps, expected and actual results](docs/screenshots/parabank-test-scripts.png) | ![ParaBank defect and QA summary with the quality gates and the verdict](docs/screenshots/parabank-defects.png) |
 
 **Targets**
 
 | Target | What it is | What is tested |
 |---|---|---|
-| **Shopify QA store** | A development store, password protected | Basket, discounts, products, search, forms, privacy, accessibility |
 | **ParaBank demo bank** | [Parasoft's public practice bank](https://parabank.parasoft.com/parabank/index.htm) | Transfers, bill payments, balances, loans, transaction search, accessibility |
+| **Shopify QA store** | A development store, password protected | Basket, discounts, products, search, forms, privacy, accessibility |
 | **Demo Shop** | Built in, runs on your computer | Practice target with 5 planted bugs, used for the benchmark |
 
 **Known limitations**
 
-- **The AI has a short track record.** It has completed three real sessions, all with Claude: one on ParaBank ([example](#a-real-ai-session)) and two on the Demo Shop ([comparison](#claude-against-the-offline-rules)). The reports in this repository come from the offline rules, and the OpenAI mode has been tested only with a stand-in for the API.
+- **The AI has a short track record.** Claude has explored in four sessions, 86 steps in all: two on ParaBank ([example](#a-real-ai-session)) and two on the Demo Shop ([comparison](#claude-against-the-offline-rules)). When the API account had no credit left, the offline rules took over, so most ParaBank runs in the reports are theirs. The OpenAI mode has been tested only with a stand-in for the API.
 - **Planning and memory are new.** Claude has planned one real run, and in it the second session was told what the first had found. Learning from *earlier runs* is covered by automated tests, but has not been measured in a paid run yet.
 - **The AI can report one cause several times.** In the comparison, four of its findings came from one discount bug. A person has to group them.
 - **One desktop browser.** Sessions run in Chromium with one customer. Approaches that need a second customer, a phone-sized screen or a forced session expiry explore as far as one browser allows ([details](docs/test-strategy.md#exploratory-testing-approaches)).
@@ -328,14 +334,19 @@ Full document: **[docs/test-strategy.md](docs/test-strategy.md)**.
 
 **Reports** (for each target; start at the [index](qa-reports/README.md))
 
-These come from offline-rule runs of the Demo Shop, a practice target, so they give no release verdict.
+| Report | ParaBank | Shopify QA store | Demo Shop |
+|---|---|---|---|
+| Exploratory automation execution report | [view](qa-reports/parabank/exploratory-execution-report.md) | [view](qa-reports/shopify-store/exploratory-execution-report.md) | [view](qa-reports/demo-shop/exploratory-execution-report.md) |
+| Regression automation execution report | [view](qa-reports/parabank/regression-execution-report.md) | [view](qa-reports/shopify-store/regression-execution-report.md) | [view](qa-reports/demo-shop/regression-execution-report.md) |
+| Test scripts and scenarios | [view](qa-reports/parabank/test-scripts-and-scenarios.md) | [view](qa-reports/shopify-store/test-scripts-and-scenarios.md) | [view](qa-reports/demo-shop/test-scripts-and-scenarios.md) |
+| Defect and QA summary | [view](qa-reports/parabank/defect-and-qa-summary.md) | [view](qa-reports/shopify-store/defect-and-qa-summary.md) | [view](qa-reports/demo-shop/defect-and-qa-summary.md) |
 
-| Report | Demo Shop |
-|---|---|
-| Exploratory automation execution report | [view](qa-reports/demo-shop/exploratory-execution-report.md) |
-| Regression automation execution report | [view](qa-reports/demo-shop/regression-execution-report.md) |
-| Test scripts and scenarios | [view](qa-reports/demo-shop/test-scripts-and-scenarios.md) |
-| Defect and QA summary | [view](qa-reports/demo-shop/defect-and-qa-summary.md) |
+![ParaBank exploratory execution report: sessions, steps, coverage and bugs found](docs/screenshots/parabank-exploratory-report.png)
+
+- **The verdicts are about the sites under test, not about Exploratest.** *Not ready to release* means that the checks found open high-severity defects there.
+- **One fault can be counted more than once**, when it shows up on several pages or in several checks. A person has to group them.
+- **Where the runs come from.** CI explores the Demo Shop after every build. The ParaBank and Shopify runs were made on a local computer and added by hand,
+  most of them against a local copy of ParaBank. Its regression pack has no completed run to report yet.
 
 ---
 

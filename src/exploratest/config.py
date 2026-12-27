@@ -241,9 +241,10 @@ def list_targets(root: Path | str = ".") -> list[str]:
 
 
 def target_names(root: Path | str = ".") -> dict[str, str]:
-    """Each target's display name from its profile, such as "Demo Shop (local)" (no secrets are read)."""
+    """Each target's display name from its profile, such as "Demo Shop (local)", the bank first (no secrets are read)."""
     names: dict[str, str] = {}
-    for target in list_targets(root) if (Path(root) / "targets").is_dir() else []:
+    found = list_targets(root) if (Path(root) / "targets").is_dir() else []
+    for target in sorted(found, key=lambda t: t != "parabank"):
         try:
             data = yaml.safe_load((Path(root) / "targets" / target / "profile.yaml").read_text(encoding="utf-8")) or {}
             names[target] = str(data.get("name") or target)

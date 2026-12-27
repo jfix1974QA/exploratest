@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="t">Results by the severity of the bug they guard (latest run)</title>
+<desc id="d">Stacked columns per severity: tests passed, failed and skipped.</desc>
+<rect width="720" height="320" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Results by the severity of the bug they guard (latest run)</text>
+<rect x="20" y="45" width="10" height="10" rx="2" fill="#0aac23"/>
+<text x="35" y="54" font-size="12" fill="#666666">Passed</text>
+<rect x="99" y="45" width="10" height="10" rx="2" fill="#dc3c3d"/>
+<text x="114" y="54" font-size="12" fill="#666666">Failed</text>
+<rect x="178" y="45" width="10" height="10" rx="2" fill="#9c9c9c"/>
+<text x="193" y="54" font-size="12" fill="#666666">Skipped</text>
+<line x1="56" x2="700" y1="260.0" y2="260.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="48" y="264.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="56" x2="700" y1="212.5" y2="212.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="216.5" font-size="11" text-anchor="end" fill="#666666">10</text>
+<line x1="56" x2="700" y1="165.0" y2="165.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="169.0" font-size="11" text-anchor="end" fill="#666666">20</text>
+<line x1="56" x2="700" y1="117.5" y2="117.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="121.5" font-size="11" text-anchor="end" fill="#666666">30</text>
+<line x1="56" x2="700" y1="70.0" y2="70.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="48" y="74.0" font-size="11" text-anchor="end" fill="#666666">40</text>
+<path d="M151.3,250.5 h24.0 v7.5 h-24.0 Z" fill="#0aac23"/>
+<path d="M151.3,250.5 V249.8 Q151.3,245.8 155.3,245.8 H171.3 Q175.3,245.8 175.3,249.8 V250.5 Z" fill="#dc3c3d"/>
+<text x="163.3" y="239.8" font-size="11" text-anchor="middle" fill="#191919">3</text>
+<text x="163.3" y="278" font-size="11" text-anchor="middle" fill="#666666">High</text>
+<path d="M366.0,260.0 V230.8 Q366.0,226.8 370.0,226.8 H386.0 Q390.0,226.8 390.0,230.8 V260.0 Z" fill="#dc3c3d"/>
+<text x="378.0" y="220.8" font-size="11" text-anchor="middle" fill="#191919">7</text>
+<text x="378.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Medium</text>
+<path d="M580.7,207.8 h24.0 v50.2 h-24.0 Z" fill="#0aac23"/>
+<path d="M580.7,165.0 h24.0 v40.8 h-24.0 Z" fill="#dc3c3d"/>
+<path d="M580.7,165.0 V150.0 Q580.7,146.0 584.7,146.0 H600.7 Q604.7,146.0 604.7,150.0 V165.0 Z" fill="#9c9c9c"/>
+<text x="592.7" y="140.0" font-size="11" text-anchor="middle" fill="#191919">24</text>
+<text x="592.7" y="278" font-size="11" text-anchor="middle" fill="#666666">Unknown</text>
+</svg>
