@@ -7,40 +7,40 @@
 <line x1="250" x2="250" y1="52" y2="72" stroke="#c2c2c2" stroke-width="1"/>
 <path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#257de0"/>
 <text x="658.0" y="66" font-size="12" fill="#191919">276.9</text>
-<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">21. Money transfer boundaries</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">22. Account balance integrity</text>
 <line x1="250" x2="250" y1="82" y2="102" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,83.0 H415.0 Q419.0,83.0 419.0,87.0 V97.0 Q419.0,101.0 415.0,101.0 H250.0 Z" fill="#257de0"/>
-<text x="427.0" y="96" font-size="12" fill="#191919">117</text>
-<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">25. Opening a new account</text>
+<path d="M250.0,83.0 H433.9 Q437.9,83.0 437.9,87.0 V97.0 Q437.9,101.0 433.9,101.0 H250.0 Z" fill="#257de0"/>
+<text x="445.9" y="96" font-size="12" fill="#191919">130.1</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">24. Loan request limits</text>
 <line x1="250" x2="250" y1="112" y2="132" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,113.0 H363.0 Q367.0,113.0 367.0,117.0 V127.0 Q367.0,131.0 363.0,131.0 H250.0 Z" fill="#257de0"/>
-<text x="375.0" y="126" font-size="12" fill="#191919">81</text>
-<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">27. Landmark tour of the bank</text>
+<path d="M250.0,113.0 H432.9 Q436.9,113.0 436.9,117.0 V127.0 Q436.9,131.0 432.9,131.0 H250.0 Z" fill="#257de0"/>
+<text x="444.9" y="126" font-size="12" fill="#191919">129.4</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">21. Money transfer boundaries</text>
 <line x1="250" x2="250" y1="142" y2="162" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,143.0 H348.1 Q352.1,143.0 352.1,147.0 V157.0 Q352.1,161.0 348.1,161.0 H250.0 Z" fill="#257de0"/>
-<text x="360.1" y="156" font-size="12" fill="#191919">70.7</text>
+<path d="M250.0,143.0 H415.0 Q419.0,143.0 419.0,147.0 V157.0 Q419.0,161.0 415.0,161.0 H250.0 Z" fill="#257de0"/>
+<text x="427.0" y="156" font-size="12" fill="#191919">117</text>
 <text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">25. Opening a new account</text>
 <line x1="250" x2="250" y1="172" y2="192" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,173.0 H341.9 Q345.9,173.0 345.9,177.0 V187.0 Q345.9,191.0 341.9,191.0 H250.0 Z" fill="#257de0"/>
-<text x="353.9" y="186" font-size="12" fill="#191919">66.4</text>
-<text x="240" y="216" font-size="12" text-anchor="end" fill="#191919">28. Bank accessibility sweep</text>
+<path d="M250.0,173.0 H363.0 Q367.0,173.0 367.0,177.0 V187.0 Q367.0,191.0 363.0,191.0 H250.0 Z" fill="#257de0"/>
+<text x="375.0" y="186" font-size="12" fill="#191919">81</text>
+<text x="240" y="216" font-size="12" text-anchor="end" fill="#191919">27. Landmark tour of the bank</text>
 <line x1="250" x2="250" y1="202" y2="222" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,203.0 H336.0 Q340.0,203.0 340.0,207.0 V217.0 Q340.0,221.0 336.0,221.0 H250.0 Z" fill="#257de0"/>
-<text x="348.0" y="216" font-size="12" fill="#191919">62.3</text>
-<text x="240" y="246" font-size="12" text-anchor="end" fill="#191919">32. Transaction ordering and date i…</text>
+<path d="M250.0,203.0 H348.1 Q352.1,203.0 352.1,207.0 V217.0 Q352.1,221.0 348.1,221.0 H250.0 Z" fill="#257de0"/>
+<text x="360.1" y="216" font-size="12" fill="#191919">70.7</text>
+<text x="240" y="246" font-size="12" text-anchor="end" fill="#191919">25. Opening a new account</text>
 <line x1="250" x2="250" y1="232" y2="252" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,233.0 H327.5 Q331.5,233.0 331.5,237.0 V247.0 Q331.5,251.0 327.5,251.0 H250.0 Z" fill="#257de0"/>
-<text x="339.5" y="246" font-size="12" fill="#191919">56.4</text>
+<path d="M250.0,233.0 H341.9 Q345.9,233.0 345.9,237.0 V247.0 Q345.9,251.0 341.9,251.0 H250.0 Z" fill="#257de0"/>
+<text x="353.9" y="246" font-size="12" fill="#191919">66.4</text>
 <text x="240" y="276" font-size="12" text-anchor="end" fill="#191919">28. Bank accessibility sweep</text>
 <line x1="250" x2="250" y1="262" y2="282" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,263.0 H320.8 Q324.8,263.0 324.8,267.0 V277.0 Q324.8,281.0 320.8,281.0 H250.0 Z" fill="#257de0"/>
-<text x="332.8" y="276" font-size="12" fill="#191919">51.8</text>
-<text x="240" y="306" font-size="12" text-anchor="end" fill="#191919">25. Opening a new account</text>
+<path d="M250.0,263.0 H336.0 Q340.0,263.0 340.0,267.0 V277.0 Q340.0,281.0 336.0,281.0 H250.0 Z" fill="#257de0"/>
+<text x="348.0" y="276" font-size="12" fill="#191919">62.3</text>
+<text x="240" y="306" font-size="12" text-anchor="end" fill="#191919">32. Transaction ordering and date i…</text>
 <line x1="250" x2="250" y1="292" y2="312" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,293.0 H317.1 Q321.1,293.0 321.1,297.0 V307.0 Q321.1,311.0 317.1,311.0 H250.0 Z" fill="#257de0"/>
-<text x="329.1" y="306" font-size="12" fill="#191919">49.2</text>
-<text x="240" y="336" font-size="12" text-anchor="end" fill="#191919">22. Account balance integrity</text>
+<path d="M250.0,293.0 H327.5 Q331.5,293.0 331.5,297.0 V307.0 Q331.5,311.0 327.5,311.0 H250.0 Z" fill="#257de0"/>
+<text x="339.5" y="306" font-size="12" fill="#191919">56.4</text>
+<text x="240" y="336" font-size="12" text-anchor="end" fill="#191919">28. Bank accessibility sweep</text>
 <line x1="250" x2="250" y1="322" y2="342" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,323.0 H315.2 Q319.2,323.0 319.2,327.0 V337.0 Q319.2,341.0 315.2,341.0 H250.0 Z" fill="#257de0"/>
-<text x="327.2" y="336" font-size="12" fill="#191919">47.9</text>
+<path d="M250.0,323.0 H320.8 Q324.8,323.0 324.8,327.0 V337.0 Q324.8,341.0 320.8,341.0 H250.0 Z" fill="#257de0"/>
+<text x="332.8" y="336" font-size="12" fill="#191919">51.8</text>
 </svg>

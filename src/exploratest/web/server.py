@@ -94,7 +94,7 @@ SECURITY_HEADERS = {
 RUN_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 SLUG = r"^[a-z0-9-]+$"
 MAX_LOG_LINES = 5000
-MAX_BODY = 50_000
+MAX_BODY = 500_000
 MAX_SCHEDULES = 100
 
 

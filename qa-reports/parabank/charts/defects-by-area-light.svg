@@ -32,17 +32,19 @@
 <path d="M205.0,241.0 V240.2 Q205.0,236.2 209.0,236.2 H225.0 Q229.0,236.2 229.0,240.2 V241.0 Z" fill="#fbb315"/>
 <text x="217.0" y="230.2" font-size="11" text-anchor="middle" fill="#191919">5</text>
 <text x="217.0" y="278" font-size="11" text-anchor="middle" fill="#666666">payments</text>
-<path d="M312.3,169.8 h24.0 v88.2 h-24.0 Z" fill="#f18a59"/>
-<path d="M312.3,169.8 V88.2 Q312.3,84.2 316.3,84.2 H332.3 Q336.3,84.2 336.3,88.2 V169.8 Z" fill="#fbb315"/>
-<text x="324.3" y="78.2" font-size="11" text-anchor="middle" fill="#191919">37</text>
-<text x="324.3" y="278" font-size="11" text-anchor="middle" fill="#666666">bank-pages</text>
-<path d="M419.7,212.5 h24.0 v45.5 h-24.0 Z" fill="#f18a59"/>
-<path d="M419.7,212.5 V211.8 Q419.7,207.8 423.7,207.8 H439.7 Q443.7,207.8 443.7,211.8 V212.5 Z" fill="#fbb315"/>
-<text x="431.7" y="201.8" font-size="11" text-anchor="middle" fill="#191919">11</text>
-<text x="431.7" y="278" font-size="11" text-anchor="middle" fill="#666666">accounts</text>
-<path d="M527.0,260.0 V259.2 Q527.0,255.2 531.0,255.2 H547.0 Q551.0,255.2 551.0,259.2 V260.0 Z" fill="#f18a59"/>
-<text x="539.0" y="249.2" font-size="11" text-anchor="middle" fill="#191919">1</text>
-<text x="539.0" y="278" font-size="11" text-anchor="middle" fill="#666666">loans</text>
+<path d="M312.3,255.2 h24.0 v2.8 h-24.0 Z" fill="#dc3c3d"/>
+<path d="M312.3,250.5 h24.0 v2.8 h-24.0 Z" fill="#f18a59"/>
+<path d="M312.3,250.5 V249.8 Q312.3,245.8 316.3,245.8 H332.3 Q336.3,245.8 336.3,249.8 V250.5 Z" fill="#fbb315"/>
+<text x="324.3" y="239.8" font-size="11" text-anchor="middle" fill="#191919">3</text>
+<text x="324.3" y="278" font-size="11" text-anchor="middle" fill="#666666">loans</text>
+<path d="M419.7,169.8 h24.0 v88.2 h-24.0 Z" fill="#f18a59"/>
+<path d="M419.7,169.8 V88.2 Q419.7,84.2 423.7,84.2 H439.7 Q443.7,84.2 443.7,88.2 V169.8 Z" fill="#fbb315"/>
+<text x="431.7" y="78.2" font-size="11" text-anchor="middle" fill="#191919">37</text>
+<text x="431.7" y="278" font-size="11" text-anchor="middle" fill="#666666">bank-pages</text>
+<path d="M527.0,212.5 h24.0 v45.5 h-24.0 Z" fill="#f18a59"/>
+<path d="M527.0,212.5 V211.8 Q527.0,207.8 531.0,207.8 H547.0 Q551.0,207.8 551.0,211.8 V212.5 Z" fill="#fbb315"/>
+<text x="539.0" y="201.8" font-size="11" text-anchor="middle" fill="#191919">11</text>
+<text x="539.0" y="278" font-size="11" text-anchor="middle" fill="#666666">accounts</text>
 <path d="M634.3,260.0 V259.2 Q634.3,255.2 638.3,255.2 H654.3 Q658.3,255.2 658.3,259.2 V260.0 Z" fill="#9c9c9c"/>
 <text x="646.3" y="249.2" font-size="11" text-anchor="middle" fill="#191919">1</text>
 <text x="646.3" y="278" font-size="11" text-anchor="middle" fill="#666666">statements</text>

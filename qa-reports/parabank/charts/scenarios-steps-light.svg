@@ -3,13 +3,13 @@
 <desc id="d">For every step listed in this report, whether the actual result matched the expected result.</desc>
 <rect width="720" height="130" rx="8" fill="#ffffff"/>
 <text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Scenario steps: actual compared with expected</text>
-<rect x="20.0" y="48" width="470.2" height="28" rx="4" fill="#0aac23"/>
+<rect x="20.0" y="48" width="465.9" height="28" rx="4" fill="#0aac23"/>
 <text x="28.0" y="66" font-size="12" font-weight="600" fill="#ffffff">69%</text>
-<rect x="492.2" y="48" width="184.0" height="28" rx="4" fill="#dc3c3d"/>
-<text x="500.2" y="66" font-size="12" font-weight="600" fill="#ffffff">27%</text>
-<rect x="678.2" y="48" width="21.8" height="28" rx="4" fill="#fbb315"/>
+<rect x="487.9" y="48" width="187.8" height="28" rx="4" fill="#dc3c3d"/>
+<text x="495.9" y="66" font-size="12" font-weight="600" fill="#ffffff">28%</text>
+<rect x="677.8" y="48" width="22.2" height="28" rx="4" fill="#fbb315"/>
 <rect x="20" y="95" width="10" height="10" rx="2" fill="#0aac23"/>
-<text x="35" y="104" font-size="12" fill="#666666">As expected: 693</text>
+<text x="35" y="104" font-size="12" fill="#666666">As expected: 673</text>
 <rect x="169" y="95" width="10" height="10" rx="2" fill="#dc3c3d"/>
 <text x="184" y="104" font-size="12" fill="#666666">Unexpected: 273</text>
 <rect x="311" y="95" width="10" height="10" rx="2" fill="#fbb315"/>

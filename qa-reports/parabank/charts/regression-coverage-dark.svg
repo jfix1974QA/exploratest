@@ -5,7 +5,7 @@
 <text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Bugs guarded by a regression test, by check</text>
 <text x="240" y="66" font-size="12" text-anchor="end" fill="#efefef">AI judgement</text>
 <rect x="250" y="57" width="330" height="10" rx="5" fill="#303030"/>
-<text x="590" y="66" font-size="12" fill="#efefef">0 of 7 (0%)</text>
+<text x="590" y="66" font-size="12" fill="#efefef">0 of 9 (0%)</text>
 <text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">Accessibility (axe)</text>
 <rect x="250" y="87" width="330" height="10" rx="5" fill="#303030"/>
 <rect x="250" y="87" width="330.0" height="10" rx="5" fill="#338ced"/>

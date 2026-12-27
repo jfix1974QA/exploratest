@@ -151321,6 +151321,831 @@
   },
   {
    "kind": "explore",
+   "id": "20261227-120533-9b57",
+   "target": "parabank",
+   "mode": "short",
+   "decider": "claude",
+   "aiSteps": 30,
+   "seed": 1,
+   "startedAt": "2026-12-27T12:05:33+00:00",
+   "finishedAt": "2026-12-27T12:10:13+00:00",
+   "sessions": [
+    {
+     "charterId": "bank-loan-request-limits",
+     "status": "completed",
+     "stopReason": "Step budget used (15 steps).",
+     "durationMs": 129436,
+     "steps": 15,
+     "failedActions": 0,
+     "verdicts": {
+      "as-expected": 12,
+      "unclear": 1,
+      "unexpected": 2
+     },
+     "pages": [
+      "/parabank/overview.htm",
+      "/parabank/requestloan.htm"
+     ],
+     "stepDetail": [
+      {
+       "index": 1,
+       "description": "Enter \"-100\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"-100\")",
+       "expected": "The field takes the text, and on submission the application refuses the amount with a clear message, creates no loan account and changes no balance.",
+       "actual": "The Loan Amount field was filled with -100. The page stayed on the loan request form with no error, no reported problems and no change to any balance, account or transaction. The form has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 2,
+       "description": "Enter \"0\" in the field",
+       "code": "page.locator(\"#downPayment\").fill(\"0\")",
+       "expected": "The field accepts 0, and on submission the loan of -100 is refused with a clear message, with no loan account created and no balance changed.",
+       "actual": "The Down Payment field was filled with 0 and the page stayed on the Request Loan form. No message, error or state change appeared, and the loan request has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 3,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The request is refused with a clear message that the amount must be above zero, no loan account is created, no balance changes and there is no server error.",
+       "actual": "After clicking Apply Now, the page still shows the empty-looking loan form with the same visible text as before. There is no approval, no refusal and no error message. The application state reports no changes: no new loan account, no balance change and no new transaction. No server error or script error was reported.",
+       "verdict": "unclear",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 4,
+       "description": "Click the \"Accounts Overview\" link",
+       "code": "page.get_by_role(\"link\", name=\"Accounts Overview\", exact=True).click()",
+       "expected": "The overview lists the same 11 accounts as the loan form, with no new loan account, unchanged balances and a total equal to their sum.",
+       "actual": "The overview lists the same 11 accounts as the loan form, from 12345 to 54321, with no new loan account. The balances add up to $1692.67, which is the total shown. The application state shows the same balances and no transactions since the start.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 5,
+       "description": "Click the \"Request Loan\" link",
+       "code": "page.get_by_role(\"link\", name=\"Request Loan\", exact=True).click()",
+       "expected": "The Request Loan page opens without a server error and shows empty loan amount and down payment fields and a list of accounts to pay from.",
+       "actual": "The Request Loan page opened at /parabank/requestloan.htm with the heading \"Apply for a Loan\", Loan Amount and Down Payment fields, and a From account list of all 11 accounts (12345 to 54321). No server error was shown and no application state changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/overview.htm"
+      },
+      {
+       "index": 6,
+       "description": "Enter \"1000\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"1000\")",
+       "expected": "The field accepts 1000 and nothing is submitted; once the form is sent with a down payment of -100, the request is refused with a clear message and no balance changes.",
+       "actual": "The loan amount field was filled with 1000 without any error. The page stayed on the loan request form, nothing was submitted, and no balance or transaction changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 7,
+       "description": "Enter \"-100\" in the field",
+       "code": "page.locator(\"#downPayment\").fill(\"-100\")",
+       "expected": "The field keeps the typed value, and on submission the bank refuses the negative down payment with a clear message, opens no loan account and changes no balance.",
+       "actual": "The Down Payment field was filled with -100. The page stayed on the loan request form with no message, no error, and no change to any balance, account or transaction.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 8,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The request is refused with a clear message about the negative down payment, no loan account is opened, account 12345 stays at -$2300.00 and nothing is added to its history.",
+       "actual": "The loan request for $1,000 with a -$100 down payment was approved and new loan account 13566 was reported. Account 12345 rose from -$2300.00 to -$2200.00, and a Debit of -$100.00 was recorded in its history. No error message was shown.",
+       "verdict": "unexpected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 9,
+       "description": "Click the \"Request Loan\" link",
+       "code": "page.get_by_role(\"link\", name=\"Request Loan\", exact=True).click()",
+       "expected": "The loan request form opens with empty loan amount and down payment fields and a list of the customer's accounts, with no server error.",
+       "actual": "The Request Loan link opened the Apply for a Loan form, with Loan Amount and Down Payment fields showing no values and a From account list of 12 accounts, including the newly created loan account 13566. No server error appeared and the application state did not change.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 10,
+       "description": "Enter \"999999999\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"999999999\")",
+       "expected": "The field accepts the typed value, and once submitted the loan is refused with a clear message, with no new account and no balance change.",
+       "actual": "The Loan Amount field was filled with 999999999. The page stayed on the Request Loan form, with no message, no error, and no change to accounts or balances. The form has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 11,
+       "description": "Enter \"0\" in the field",
+       "code": "page.locator(\"#downPayment\").fill(\"0\")",
+       "expected": "The field accepts 0 and the loan amount stays 999999999; once submitted, the loan is refused with a clear message, no account is created and no balance changes.",
+       "actual": "The down payment field was filled with 0 without any error. The page stayed on the Request Loan form, the form was not submitted, and no balances or transactions changed. The visible text does not show field values, so the loan amount of 999999999 could not be read back from it.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 12,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The loan is refused with a clear message, no loan account is created, no balance changes, and there is no server error.",
+       "actual": "The page showed \"Loan Request Processed\" with Status: Denied and the message \"We cannot grant a loan in that amount with your available funds.\" No server error appeared, no new loan account was shown, and the application state reported no changes.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 13,
+       "description": "Click the \"Request Loan\" link",
+       "code": "page.get_by_role(\"link\", name=\"Request Loan\", exact=True).click()",
+       "expected": "The Request Loan form opens without errors, with an empty down payment field, and no balance changes.",
+       "actual": "The Request Loan link opened a fresh Apply for a Loan form with Loan Amount, Down Payment and From account # fields. The earlier Denied result is gone, no error is shown, and no balance changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 14,
+       "description": "Enter \"100\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"100\")",
+       "expected": "The field accepts 100 and the down payment stays blank. When submitted, the form should ask for a down payment in a clear message, keep the 100, open no loan account and change no balance.",
+       "actual": "The Loan Amount field was filled with 100 without any error. The page stayed on the Request Loan form, the visible text did not change, and no balances or transactions changed. The form has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 15,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The request is refused with a clear message that a down payment is required, the typed loan amount is kept, no loan account is created, no balance changes and no server error appears.",
+       "actual": "The form was replaced by \"Error! An internal error has occurred and has been logged.\" The request POST /parabank/services_proxy/bank/requestLoan answered 400. No message mentioned the down payment, and the loan form with the typed amount was no longer shown. No loan account was created and no balance changed.",
+       "verdict": "unexpected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      }
+     ],
+     "hypotheses": [
+      {
+       "statement": "A negative loan amount (-100) may be approved and open a loan account instead of being refused.",
+       "testId": "LOAN-04",
+       "test": "Attempt zero or negative loan amounts",
+       "expected": "Both are refused with a clear message. No loan account is created.",
+       "actual": "After clicking Apply Now, the page still shows the empty-looking loan form with the same visible text as before. There is no approval, no refusal and no error message. The application state reports no changes: no new loan account, no balance change and no new transaction. No server error or script error was reported.",
+       "result": "unclear",
+       "packTest": null
+      },
+      {
+       "statement": "The -100 loan request may have silently opened a loan account or changed a balance, although the page showed no result.",
+       "testId": "LOAN-04",
+       "test": "Attempt zero or negative loan amounts",
+       "expected": "Both are refused with a clear message. No loan account is created.",
+       "actual": "The overview lists the same 11 accounts as the loan form, from 12345 to 54321, with no new loan account. The balances add up to $1692.67, which is the total shown. The application state shows the same balances and no transactions since the start.",
+       "result": "ruled-out",
+       "packTest": null
+      },
+      {
+       "statement": "A loan request for $0 may be approved and open an empty loan account instead of being refused with a clear message.",
+       "testId": "LOAN-04",
+       "test": "Attempt zero or negative loan amounts",
+       "expected": "Both are refused with a clear message. No loan account is created.",
+       "actual": "The Request Loan page opened at /parabank/requestloan.htm with the heading \"Apply for a Loan\", Loan Amount and Down Payment fields, and a From account list of all 11 accounts (12345 to 54321). No server error was shown and no application state changed.",
+       "result": "unclear",
+       "packTest": null
+      },
+      {
+       "statement": "A negative down payment (-100) may be accepted on an otherwise valid loan and add money to the source account.",
+       "testId": "LOAN-03",
+       "test": "Explore different down-payment values",
+       "expected": "Decisions are consistent. A larger down payment never makes approval harder.",
+       "actual": "The loan request for $1,000 with a -$100 down payment was approved and new loan account 13566 was reported. Account 12345 rose from -$2300.00 to -$2200.00, and a Debit of -$100.00 was recorded in its history. No error message was shown.",
+       "result": "confirmed",
+       "packTest": null
+      },
+      {
+       "statement": "A very large loan (999999999) with 0 down may be approved or cause a server error instead of being refused with a clear message.",
+       "testId": "LOAN-02",
+       "test": "Explore different loan amounts",
+       "expected": "Each gets a sensible decision. There is never a server error.",
+       "actual": "The page showed \"Loan Request Processed\" with Status: Denied and the message \"We cannot grant a loan in that amount with your available funds.\" No server error appeared, no new loan account was shown, and the application state reported no changes.",
+       "result": "ruled-out",
+       "packTest": "met"
+      },
+      {
+       "statement": "A loan request with a blank down payment may cause a server error or be processed instead of being refused with a clear message.",
+       "testId": "LOAN-03",
+       "test": "Explore different down-payment values",
+       "expected": "Decisions are consistent. A larger down payment never makes approval harder.",
+       "actual": "The form was replaced by \"Error! An internal error has occurred and has been logged.\" The request POST /parabank/services_proxy/bank/requestLoan answered 400. No message mentioned the down payment, and the loan form with the typed amount was no longer shown. No loan account was created and no balance changed.",
+       "result": "confirmed",
+       "packTest": null
+      }
+     ]
+    },
+    {
+     "charterId": "bank-balance-integrity",
+     "status": "completed",
+     "stopReason": "Step budget used (15 steps).",
+     "durationMs": 130131,
+     "steps": 15,
+     "failedActions": 0,
+     "verdicts": {
+      "as-expected": 15
+     },
+     "pages": [
+      "/parabank/activity.htm",
+      "/parabank/billpay.htm",
+      "/parabank/openaccount.htm",
+      "/parabank/overview.htm",
+      "/parabank/transaction.htm",
+      "/parabank/transfer.htm"
+     ],
+     "stepDetail": [
+      {
+       "index": 1,
+       "description": "Click the \"Transfer Funds\" link",
+       "code": "page.get_by_role(\"link\", name=\"Transfer Funds\", exact=True).click()",
+       "expected": "The Transfer Funds page opens with an amount field and lists of source and destination accounts that include 13344 and 13233.",
+       "actual": "The Transfer Funds page opened with an amount field and From and To account lists. Both lists contain the same 11 accounts as the overview, including 13344 and 13233. No money moved: 13344 is still $1231.10, 13233 is still $100.00, and there are no transactions since the start.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/overview.htm"
+      },
+      {
+       "index": 2,
+       "description": "Enter \"25.50\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"25.50\")",
+       "expected": "The field accepts 25.50 and no money moves until the form is submitted; after the transfer 13344 should hold $1205.60, 13233 should hold $125.50, and the total should stay at $1692.67.",
+       "actual": "The Transfer Funds page stayed open with the same form and account lists after 25.50 was entered in the amount field. No error appeared, and the application state shows no balance change and no new transaction.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/transfer.htm"
+      },
+      {
+       "index": 3,
+       "description": "Choose \"13344\" in the field",
+       "code": "page.locator(\"#fromAccountId\").select_option(label=\"13344\")",
+       "expected": "13344 is selected as the source account, the amount stays 25.50, and no money moves until the form is submitted.",
+       "actual": "The page stayed on Transfer Funds with the form still displayed, no error or confirmation message appeared, and the application state shows no balance or transaction changes. The visible text does not show which option is selected or the amount typed in the field.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/transfer.htm"
+      },
+      {
+       "index": 4,
+       "description": "Choose \"13233\" in the field",
+       "code": "page.locator(\"#toAccountId\").select_option(label=\"13233\")",
+       "expected": "The destination list shows 13233, while the amount stays 25.50 and the source stays 13344; no money moves until Transfer is clicked.",
+       "actual": "The page stayed on Transfer Funds with the form still shown, 13233 is offered in the destination list, and no error appeared. The application state did not change, so no money moved. The visible text does not show the field values, so the amount of 25.50, the source 13344 and the selected destination 13233 cannot be read back from it.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/transfer.htm"
+      },
+      {
+       "index": 5,
+       "description": "Click the \"Transfer\" button",
+       "code": "page.get_by_role(\"button\", name=\"Transfer\", exact=True).click()",
+       "expected": "The transfer of $25.50 is confirmed once; 13344 falls from $1231.10 to $1205.60, 13233 rises from $100.00 to $125.50, all other accounts stay the same and the total remains $1692.67.",
+       "actual": "The page showed \"Transfer Complete! $25.50 has been transferred from account #13344 to account #13233.\" 13344 fell from $1231.10 to $1205.60 and 13233 rose from $100.00 to $125.50. The other nine accounts did not change. One $25.50 debit in 13344 and one $25.50 credit in 13233 were recorded.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/transfer.htm"
+      },
+      {
+       "index": 6,
+       "description": "Click the \"Accounts Overview\" link",
+       "code": "page.get_by_role(\"link\", name=\"Accounts Overview\", exact=True).click()",
+       "expected": "The overview lists every account once, with 13344 at $1205.60, 13233 at $125.50, all other balances unchanged, and a total of $1692.67 that equals the sum of the balances.",
+       "actual": "The overview lists 11 accounts, each once. 13344 shows $1205.60 and 13233 shows $125.50. The other balances are as expected, including 12345 at -$2300.00, 12456 at $10.45, 13122 at $1100.00 and 54321 at $1351.12. The total shown is $1692.67.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/transfer.htm"
+      },
+      {
+       "index": 7,
+       "description": "Click the \"13233\" link",
+       "code": "page.get_by_role(\"link\", name=\"13233\", exact=True).click()",
+       "expected": "The details page shows a balance and available amount of $125.50, and the history lists the $25.50 transfer once as a credit.",
+       "actual": "The details page of account 13233 shows Balance $125.50 and Available $125.50. The history lists two lines: Funds Transfer Received $100.00 on 12-19-2026 and Funds Transfer Received $25.50 on 12-27-2026, the latter exactly once.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/overview.htm"
+      },
+      {
+       "index": 8,
+       "description": "Click the \"Bill Pay\" link",
+       "code": "page.get_by_role(\"link\", name=\"Bill Pay\", exact=True).click()",
+       "expected": "The Bill Pay page opens without an error, with a payee form and a list of accounts to pay from that includes 13344, and no balance changes.",
+       "actual": "The Bill Pay page opened without an error. It shows a payee form (name, address, city, state, zip code, phone, account, verify account, amount) and a 'From account #' list of 11 accounts that includes 13344. No balance or transaction changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/activity.htm"
+      },
+      {
+       "index": 9,
+       "description": "Click the \"Open New Account\" link",
+       "code": "page.get_by_role(\"link\", name=\"Open New Account\", exact=True).click()",
+       "expected": "The Open New Account page loads without an error, with a choice of account type and of the existing account that funds the opening deposit, and no balance changes yet.",
+       "actual": "The Open New Account page loaded without an error. It offers CHECKING and SAVINGS, states the $100.00 minimum opening deposit, and lists 11 existing accounts to fund it, including 13344. No balances or transactions changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/billpay.htm"
+      },
+      {
+       "index": 10,
+       "description": "Choose \"13344\" in the field",
+       "code": "page.locator(\"#fromAccountId\").select_option(label=\"13344\")",
+       "expected": "13344 is selected as the funding account, and no balance changes until the form is submitted.",
+       "actual": "The Open New Account page stayed open with no error after 13344 was chosen as the funding account. The visible text is unchanged, no balance or transaction changed, and the checks reported no problems.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/openaccount.htm"
+      },
+      {
+       "index": 11,
+       "description": "Click the \"Open New Account\" button",
+       "code": "page.get_by_role(\"button\", name=\"Open New Account\", exact=True).click()",
+       "expected": "A confirmation shows the new account number; 13344 falls by exactly $100.00 to $1105.60, the new account holds $100.00, all other accounts are unchanged and the total stays at $1692.67.",
+       "actual": "The page confirmed \"Account Opened!\" with new account number 13566. In the application state, 13344 fell from $1205.60 to $1105.60 (exactly $100.00) and 13566 was created with $100.00. All other accounts are unchanged, and the balances add up to $1692.67 both before and after. The transactions list gained a $100.00 debit in 13344, but shows no matching $100.00 credit in 13566.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/openaccount.htm"
+      },
+      {
+       "index": 12,
+       "description": "Click the \"13566\" link",
+       "code": "page.get_by_role(\"link\", name=\"13566\", exact=True).click()",
+       "expected": "Account 13566 shows a balance and available amount of $100.00, with exactly one $100.00 credit in its history matching the debit in 13344.",
+       "actual": "The account details page for 13566 opened and shows type CHECKING, balance $100.00 and available $100.00. The history has exactly one line: 12-27-2026 Funds Transfer Received, credit $100.00.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/openaccount.htm"
+      },
+      {
+       "index": 13,
+       "description": "Click the \"Accounts Overview\" link",
+       "code": "page.get_by_role(\"link\", name=\"Accounts Overview\", exact=True).click()",
+       "expected": "13566 is listed once with $100.00, 13344 shows $1105.60, and the total is still $1692.67, equal to the sum of all listed balances.",
+       "actual": "The Accounts Overview lists 12 accounts, each once. New account 13566 shows $100.00 balance and $100.00 available, 13344 shows $1105.60, and the total is $1692.67.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/activity.htm"
+      },
+      {
+       "index": 14,
+       "description": "Click the \"13344\" link",
+       "code": "page.get_by_role(\"link\", name=\"13344\", exact=True).click()",
+       "expected": "The details page of 13344 shows a balance of $1105.60, the same as the overview, and its history lists one $25.50 debit and one $100.00 debit from this session.",
+       "actual": "The details page of 13344 shows Balance $1105.60 and Available $1105.60, the same as the overview. Its history lists one $25.50 debit and one $100.00 debit dated 12-27-2026, plus the earlier $1000.00 sent and $1000.00 received on 12-24-2026.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/overview.htm"
+      },
+      {
+       "index": 15,
+       "description": "Click the element",
+       "code": "page.locator(\"a >> nth=20\").click()",
+       "expected": "The details page opens without an error and shows a Debit named Funds Transfer Sent, dated 12-27-2026, for exactly $25.50, matching the history of account 13344.",
+       "actual": "The Transaction Details page opened without an error for transaction 14476: Date 12-27-2026, Description Funds Transfer Sent, Type Debit, Amount $25.50.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/activity.htm"
+      }
+     ],
+     "hypotheses": [
+      {
+       "statement": "A $25.50 transfer from 13344 to 13233 may debit and credit different amounts, so the overview total no longer stays at $1692.67",
+       "testId": "TRF-11",
+       "test": "Verify source and destination balances",
+       "expected": "The fall equals the rise, to the cent. The total is unchanged.",
+       "actual": "The page showed \"Transfer Complete! $25.50 has been transferred from account #13344 to account #13233.\" 13344 fell from $1231.10 to $1205.60 and 13233 rose from $100.00 to $125.50. The other nine accounts did not change. One $25.50 debit in 13344 and one $25.50 credit in 13233 were recorded.",
+       "result": "ruled-out",
+       "packTest": "met"
+      },
+      {
+       "statement": "The Accounts Overview may show stale balances for 13344 or 13233, or a total that differs from the sum of the listed accounts, after the completed $25.50 transfer",
+       "testId": "TRF-11",
+       "test": "Verify source and destination balances",
+       "expected": "The fall equals the rise, to the cent. The total is unchanged.",
+       "actual": "The overview lists 11 accounts, each once. 13344 shows $1205.60 and 13233 shows $125.50. The other balances are as expected, including 12345 at -$2300.00, 12456 at $10.45, 13122 at $1100.00 and 54321 at $1351.12. The total shown is $1692.67.",
+       "result": "ruled-out",
+       "packTest": "met"
+      },
+      {
+       "statement": "The account details page of 13233 may show a balance other than $125.50, or a history without exactly one $25.50 credit, after the completed transfer",
+       "testId": "FI-08",
+       "test": "Account balances remain consistent across pages",
+       "expected": "Every page shows the same balance. Look for: Stale or inconsistent information.",
+       "actual": "The details page of account 13233 shows Balance $125.50 and Available $125.50. The history lists two lines: Funds Transfer Received $100.00 on 12-19-2026 and Funds Transfer Received $25.50 on 12-27-2026, the latter exactly once.",
+       "result": "ruled-out",
+       "packTest": "met"
+      },
+      {
+       "statement": "A bill payment from 13344 may debit an amount other than the one paid, or leave no single matching debit in its history",
+       "testId": "PAY-11",
+       "test": "Verify account balance and transaction history",
+       "expected": "The balance falls by the amount paid, and one matching debit is recorded.",
+       "actual": "The Bill Pay page opened without an error. It shows a payee form (name, address, city, state, zip code, phone, account, verify account, amount) and a 'From account #' list of 11 accounts that includes 13344. No balance or transaction changed.",
+       "result": "unclear",
+       "packTest": null
+      },
+      {
+       "statement": "Opening a new account from 13344 may credit the new account with a different amount than it debits from 13344, so the overview total no longer stays at $1692.67",
+       "testId": "OPEN-07",
+       "test": "Verify newly created account appears in the overview",
+       "expected": "The new account is listed with the right balance, and the total is unchanged.",
+       "actual": "The page confirmed \"Account Opened!\" with new account number 13566. In the application state, 13344 fell from $1205.60 to $1105.60 (exactly $100.00) and 13566 was created with $100.00. All other accounts are unchanged, and the balances add up to $1692.67 both before and after. The transactions list gained a $100.00 debit in 13344, but shows no matching $100.00 credit in 13566.",
+       "result": "ruled-out",
+       "packTest": null
+      },
+      {
+       "statement": "The history of new account 13566 may lack the $100.00 opening credit, so its $100.00 balance cannot be explained by its transactions",
+       "testId": "ACC-08",
+       "test": "Explore account information after transactions",
+       "expected": "Each balance has changed by exactly the amount moved.",
+       "actual": "The account details page for 13566 opened and shows type CHECKING, balance $100.00 and available $100.00. The history has exactly one line: 12-27-2026 Funds Transfer Received, credit $100.00.",
+       "result": "ruled-out",
+       "packTest": null
+      },
+      {
+       "statement": "The Accounts Overview may omit or duplicate new account 13566, or show a total that is not the $1692.67 sum of the listed accounts, after the account opening",
+       "testId": "OPEN-07",
+       "test": "Verify newly created account appears in the overview",
+       "expected": "The new account is listed with the right balance, and the total is unchanged.",
+       "actual": "The Accounts Overview lists 12 accounts, each once. New account 13566 shows $100.00 balance and $100.00 available, 13344 shows $1105.60, and the total is $1692.67.",
+       "result": "ruled-out",
+       "packTest": "met"
+      },
+      {
+       "statement": "The account details page of 13344 may show a balance other than $1105.60, or a history without exactly one $25.50 debit and one $100.00 debit, after the transfer and the account opening",
+       "testId": "ACC-08",
+       "test": "Explore account information after transactions",
+       "expected": "Each balance has changed by exactly the amount moved.",
+       "actual": "The details page of 13344 shows Balance $1105.60 and Available $1105.60, the same as the overview. Its history lists one $25.50 debit and one $100.00 debit dated 12-27-2026, plus the earlier $1000.00 sent and $1000.00 received on 12-24-2026.",
+       "result": "ruled-out",
+       "packTest": "met"
+      },
+      {
+       "statement": "The transaction details page for the $25.50 'Funds Transfer Sent' line of account 13344 may drop or round the cents, or show a different type or date than the account history",
+       "testId": "REL-10",
+       "test": "Compare account balances across different screens",
+       "expected": "The same account shows the same balance everywhere.",
+       "actual": "The Transaction Details page opened without an error for transaction 14476: Date 12-27-2026, Description Funds Transfer Sent, Type Debit, Amount $25.50.",
+       "result": "ruled-out",
+       "packTest": null
+      }
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "charterId": "bank-loan-request-limits",
+     "title": "Loan request limits",
+     "by": "ai",
+     "reason": "Every approach has been run 8 to 10 times and all were last run on the same date, so risk decides: loans commit the bank's money, yet earlier runs mostly hit server errors on the loan, transfer, overview and bill payment pages, so the loan limits themselves may still be largely unproven. Running it first shows whether those errors persist and whether zero, negative or huge loans are refused, leaving the last session to follow up on what it finds, while the transfer and balance areas already have"
+    },
+    {
+     "charterId": "bank-balance-integrity",
+     "title": "Account balance integrity",
+     "by": "ai",
+     "reason": "This run found that a loan with a negative down payment is approved and credits the source account, so with one session left the most valuable follow-up is whether that money corrupts balances, totals and history. All approaches were last run on the same date, so none is overdue, and this top-priority one also lets us recheck the account pages showing internal errors that no person has reviewed yet."
+    }
+   ],
+   "findings": [
+    {
+     "fingerprint": "fp-5bff4dfb",
+     "oracle": "ai-judge",
+     "rule": "Loan request with a negative down payment is approved and credits the source account",
+     "severity": "sev-critical",
+     "title": "Loan request with a negative down payment is approved and credits the source account",
+     "detail": "On the Request Loan page, a request for a $1,000 loan with a down payment of -100 from account 12345 was approved and opened loan account 13566. The down payment was recorded as a Debit of -$100.00 in account 12345, so its balance rose from -$2300.00 to -$2200.00 instead of staying unchanged. A customer can add money to their own account by entering a negative down payment. Expected: the request is refused with a clear message, no loan account is opened, and no balance or history changes.\n\nHypothesis: A negative down payment (-100) may be accepted on an otherwise valid loan and add money to the source account.\nTest pack: LOAN-03 Explore different down-payment values. Expected result: Decisions are consistent. A larger down payment never makes approval harder.\nExpected: The request is refused with a clear message about the negative down payment, no loan account is opened, account 12345 stays at -$2300.00 and nothing is added to its history.\nActual: The loan request for $1,000 with a -$100 down payment was approved and new loan account 13566 was reported. Account 12345 rose from -$2300.00 to -$2200.00, and a Debit of -$100.00 was recorded in its history. No error message was shown.\nJudged by Claude: confirm before filing.",
+     "url": "http://localhost:8080/parabank/requestloan.htm",
+     "charterId": "bank-loan-request-limits",
+     "occurrences": 1,
+     "deterministic": false,
+     "steps": [
+      {
+       "index": 1,
+       "description": "Enter \"-100\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"-100\")",
+       "expected": "The field takes the text, and on submission the application refuses the amount with a clear message, creates no loan account and changes no balance.",
+       "actual": "The Loan Amount field was filled with -100. The page stayed on the loan request form with no error, no reported problems and no change to any balance, account or transaction. The form has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 2,
+       "description": "Enter \"0\" in the field",
+       "code": "page.locator(\"#downPayment\").fill(\"0\")",
+       "expected": "The field accepts 0, and on submission the loan of -100 is refused with a clear message, with no loan account created and no balance changed.",
+       "actual": "The Down Payment field was filled with 0 and the page stayed on the Request Loan form. No message, error or state change appeared, and the loan request has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 3,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The request is refused with a clear message that the amount must be above zero, no loan account is created, no balance changes and there is no server error.",
+       "actual": "After clicking Apply Now, the page still shows the empty-looking loan form with the same visible text as before. There is no approval, no refusal and no error message. The application state reports no changes: no new loan account, no balance change and no new transaction. No server error or script error was reported.",
+       "verdict": "unclear",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 4,
+       "description": "Click the \"Accounts Overview\" link",
+       "code": "page.get_by_role(\"link\", name=\"Accounts Overview\", exact=True).click()",
+       "expected": "The overview lists the same 11 accounts as the loan form, with no new loan account, unchanged balances and a total equal to their sum.",
+       "actual": "The overview lists the same 11 accounts as the loan form, from 12345 to 54321, with no new loan account. The balances add up to $1692.67, which is the total shown. The application state shows the same balances and no transactions since the start.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 5,
+       "description": "Click the \"Request Loan\" link",
+       "code": "page.get_by_role(\"link\", name=\"Request Loan\", exact=True).click()",
+       "expected": "The Request Loan page opens without a server error and shows empty loan amount and down payment fields and a list of accounts to pay from.",
+       "actual": "The Request Loan page opened at /parabank/requestloan.htm with the heading \"Apply for a Loan\", Loan Amount and Down Payment fields, and a From account list of all 11 accounts (12345 to 54321). No server error was shown and no application state changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/overview.htm"
+      },
+      {
+       "index": 6,
+       "description": "Enter \"1000\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"1000\")",
+       "expected": "The field accepts 1000 and nothing is submitted; once the form is sent with a down payment of -100, the request is refused with a clear message and no balance changes.",
+       "actual": "The loan amount field was filled with 1000 without any error. The page stayed on the loan request form, nothing was submitted, and no balance or transaction changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 7,
+       "description": "Enter \"-100\" in the field",
+       "code": "page.locator(\"#downPayment\").fill(\"-100\")",
+       "expected": "The field keeps the typed value, and on submission the bank refuses the negative down payment with a clear message, opens no loan account and changes no balance.",
+       "actual": "The Down Payment field was filled with -100. The page stayed on the loan request form with no message, no error, and no change to any balance, account or transaction.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 8,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The request is refused with a clear message about the negative down payment, no loan account is opened, account 12345 stays at -$2300.00 and nothing is added to its history.",
+       "actual": "The loan request for $1,000 with a -$100 down payment was approved and new loan account 13566 was reported. Account 12345 rose from -$2300.00 to -$2200.00, and a Debit of -$100.00 was recorded in its history. No error message was shown.",
+       "verdict": "unexpected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      }
+     ],
+     "screenshot": "sessions/bank-loan-request-limits/screenshots/fp-5bff4dfb.png",
+     "trace": "sessions/bank-loan-request-limits/trace.zip"
+    },
+    {
+     "fingerprint": "fp-5a7b2fb8",
+     "oracle": "ai-judge",
+     "rule": "Loan request with a blank down payment shows an internal error instead of a validation message",
+     "severity": "sev-medium",
+     "title": "Loan request with a blank down payment shows an internal error instead of a validation message",
+     "detail": "On Request Loan, enter a loan amount of 100, leave Down Payment blank and click Apply Now. Expected: a clear message that a down payment is required, with the typed loan amount kept. Actual: the form is replaced by \"Error! An internal error has occurred and has been logged.\" and POST /parabank/services_proxy/bank/requestLoan answers 400. The customer is not told what to correct and the form is no longer shown. No loan was created and no balance changed.\n\nHypothesis: A loan request with a blank down payment may cause a server error or be processed instead of being refused with a clear message.\nTest pack: LOAN-03 Explore different down-payment values. Expected result: Decisions are consistent. A larger down payment never makes approval harder.\nExpected: The request is refused with a clear message that a down payment is required, the typed loan amount is kept, no loan account is created, no balance changes and no server error appears.\nActual: The form was replaced by \"Error! An internal error has occurred and has been logged.\" The request POST /parabank/services_proxy/bank/requestLoan answered 400. No message mentioned the down payment, and the loan form with the typed amount was no longer shown. No loan account was created and no balance changed.\nJudged by Claude: confirm before filing.",
+     "url": "http://localhost:8080/parabank/requestloan.htm",
+     "charterId": "bank-loan-request-limits",
+     "occurrences": 1,
+     "deterministic": false,
+     "steps": [
+      {
+       "index": 1,
+       "description": "Enter \"-100\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"-100\")",
+       "expected": "The field takes the text, and on submission the application refuses the amount with a clear message, creates no loan account and changes no balance.",
+       "actual": "The Loan Amount field was filled with -100. The page stayed on the loan request form with no error, no reported problems and no change to any balance, account or transaction. The form has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 2,
+       "description": "Enter \"0\" in the field",
+       "code": "page.locator(\"#downPayment\").fill(\"0\")",
+       "expected": "The field accepts 0, and on submission the loan of -100 is refused with a clear message, with no loan account created and no balance changed.",
+       "actual": "The Down Payment field was filled with 0 and the page stayed on the Request Loan form. No message, error or state change appeared, and the loan request has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 3,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The request is refused with a clear message that the amount must be above zero, no loan account is created, no balance changes and there is no server error.",
+       "actual": "After clicking Apply Now, the page still shows the empty-looking loan form with the same visible text as before. There is no approval, no refusal and no error message. The application state reports no changes: no new loan account, no balance change and no new transaction. No server error or script error was reported.",
+       "verdict": "unclear",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 4,
+       "description": "Click the \"Accounts Overview\" link",
+       "code": "page.get_by_role(\"link\", name=\"Accounts Overview\", exact=True).click()",
+       "expected": "The overview lists the same 11 accounts as the loan form, with no new loan account, unchanged balances and a total equal to their sum.",
+       "actual": "The overview lists the same 11 accounts as the loan form, from 12345 to 54321, with no new loan account. The balances add up to $1692.67, which is the total shown. The application state shows the same balances and no transactions since the start.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 5,
+       "description": "Click the \"Request Loan\" link",
+       "code": "page.get_by_role(\"link\", name=\"Request Loan\", exact=True).click()",
+       "expected": "The Request Loan page opens without a server error and shows empty loan amount and down payment fields and a list of accounts to pay from.",
+       "actual": "The Request Loan page opened at /parabank/requestloan.htm with the heading \"Apply for a Loan\", Loan Amount and Down Payment fields, and a From account list of all 11 accounts (12345 to 54321). No server error was shown and no application state changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/overview.htm"
+      },
+      {
+       "index": 6,
+       "description": "Enter \"1000\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"1000\")",
+       "expected": "The field accepts 1000 and nothing is submitted; once the form is sent with a down payment of -100, the request is refused with a clear message and no balance changes.",
+       "actual": "The loan amount field was filled with 1000 without any error. The page stayed on the loan request form, nothing was submitted, and no balance or transaction changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 7,
+       "description": "Enter \"-100\" in the field",
+       "code": "page.locator(\"#downPayment\").fill(\"-100\")",
+       "expected": "The field keeps the typed value, and on submission the bank refuses the negative down payment with a clear message, opens no loan account and changes no balance.",
+       "actual": "The Down Payment field was filled with -100. The page stayed on the loan request form with no message, no error, and no change to any balance, account or transaction.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 8,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The request is refused with a clear message about the negative down payment, no loan account is opened, account 12345 stays at -$2300.00 and nothing is added to its history.",
+       "actual": "The loan request for $1,000 with a -$100 down payment was approved and new loan account 13566 was reported. Account 12345 rose from -$2300.00 to -$2200.00, and a Debit of -$100.00 was recorded in its history. No error message was shown.",
+       "verdict": "unexpected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 9,
+       "description": "Click the \"Request Loan\" link",
+       "code": "page.get_by_role(\"link\", name=\"Request Loan\", exact=True).click()",
+       "expected": "The loan request form opens with empty loan amount and down payment fields and a list of the customer's accounts, with no server error.",
+       "actual": "The Request Loan link opened the Apply for a Loan form, with Loan Amount and Down Payment fields showing no values and a From account list of 12 accounts, including the newly created loan account 13566. No server error appeared and the application state did not change.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 10,
+       "description": "Enter \"999999999\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"999999999\")",
+       "expected": "The field accepts the typed value, and once submitted the loan is refused with a clear message, with no new account and no balance change.",
+       "actual": "The Loan Amount field was filled with 999999999. The page stayed on the Request Loan form, with no message, no error, and no change to accounts or balances. The form has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 11,
+       "description": "Enter \"0\" in the field",
+       "code": "page.locator(\"#downPayment\").fill(\"0\")",
+       "expected": "The field accepts 0 and the loan amount stays 999999999; once submitted, the loan is refused with a clear message, no account is created and no balance changes.",
+       "actual": "The down payment field was filled with 0 without any error. The page stayed on the Request Loan form, the form was not submitted, and no balances or transactions changed. The visible text does not show field values, so the loan amount of 999999999 could not be read back from it.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 12,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The loan is refused with a clear message, no loan account is created, no balance changes, and there is no server error.",
+       "actual": "The page showed \"Loan Request Processed\" with Status: Denied and the message \"We cannot grant a loan in that amount with your available funds.\" No server error appeared, no new loan account was shown, and the application state reported no changes.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 13,
+       "description": "Click the \"Request Loan\" link",
+       "code": "page.get_by_role(\"link\", name=\"Request Loan\", exact=True).click()",
+       "expected": "The Request Loan form opens without errors, with an empty down payment field, and no balance changes.",
+       "actual": "The Request Loan link opened a fresh Apply for a Loan form with Loan Amount, Down Payment and From account # fields. The earlier Denied result is gone, no error is shown, and no balance changed.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 14,
+       "description": "Enter \"100\" in the field",
+       "code": "page.locator(\"#amount\").fill(\"100\")",
+       "expected": "The field accepts 100 and the down payment stays blank. When submitted, the form should ask for a down payment in a clear message, keep the 100, open no loan account and change no balance.",
+       "actual": "The Loan Amount field was filled with 100 without any error. The page stayed on the Request Loan form, the visible text did not change, and no balances or transactions changed. The form has not been submitted yet.",
+       "verdict": "as-expected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      },
+      {
+       "index": 15,
+       "description": "Click the \"Apply Now\" button",
+       "code": "page.get_by_role(\"button\", name=\"Apply Now\", exact=True).click()",
+       "expected": "The request is refused with a clear message that a down payment is required, the typed loan amount is kept, no loan account is created, no balance changes and no server error appears.",
+       "actual": "The form was replaced by \"Error! An internal error has occurred and has been logged.\" The request POST /parabank/services_proxy/bank/requestLoan answered 400. No message mentioned the down payment, and the loan form with the typed amount was no longer shown. No loan account was created and no balance changed.",
+       "verdict": "unexpected",
+       "judgedBy": "ai",
+       "ok": true,
+       "page": "/parabank/requestloan.htm"
+      }
+     ],
+     "screenshot": "sessions/bank-loan-request-limits/screenshots/fp-5a7b2fb8.png",
+     "trace": "sessions/bank-loan-request-limits/trace.zip"
+    }
+   ],
+   "regressionTests": [],
+   "dir": null
+  },
+  {
+   "kind": "explore",
    "id": "20261227-121340-160b",
    "target": "demo-shop",
    "mode": "medium",

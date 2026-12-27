@@ -5,16 +5,16 @@
 <text x="20" y="30" font-size="16" font-weight="600" fill="#efefef">Bugs found by severity</text>
 <text x="240" y="66" font-size="12" text-anchor="end" fill="#efefef">Critical</text>
 <line x1="250" x2="250" y1="52" y2="72" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,53.0 H306.6 Q310.6,53.0 310.6,57.0 V67.0 Q310.6,71.0 306.6,71.0 H250.0 Z" fill="#338ced"/>
-<text x="318.6" y="66" font-size="12" fill="#efefef">5</text>
+<path d="M250.0,53.0 H318.7 Q322.7,53.0 322.7,57.0 V67.0 Q322.7,71.0 318.7,71.0 H250.0 Z" fill="#338ced"/>
+<text x="330.7" y="66" font-size="12" fill="#efefef">6</text>
 <text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">High</text>
 <line x1="250" x2="250" y1="82" y2="102" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,83.0 H646.0 Q650.0,83.0 650.0,87.0 V97.0 Q650.0,101.0 646.0,101.0 H250.0 Z" fill="#338ced"/>
 <text x="658.0" y="96" font-size="12" fill="#efefef">33</text>
 <text x="240" y="126" font-size="12" text-anchor="end" fill="#efefef">Medium</text>
 <line x1="250" x2="250" y1="112" y2="132" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,113.0 H536.9 Q540.9,113.0 540.9,117.0 V127.0 Q540.9,131.0 536.9,131.0 H250.0 Z" fill="#338ced"/>
-<text x="548.9" y="126" font-size="12" fill="#efefef">24</text>
+<path d="M250.0,113.0 H549.0 Q553.0,113.0 553.0,117.0 V127.0 Q553.0,131.0 549.0,131.0 H250.0 Z" fill="#338ced"/>
+<text x="561.0" y="126" font-size="12" fill="#efefef">25</text>
 <text x="240" y="156" font-size="12" text-anchor="end" fill="#efefef">Low</text>
 <line x1="250" x2="250" y1="142" y2="162" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,143.0 H282.4 Q286.4,143.0 286.4,147.0 V157.0 Q286.4,161.0 282.4,161.0 H250.0 Z" fill="#338ced"/>

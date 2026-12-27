@@ -98,7 +98,7 @@ manual, hard to repeat, and its findings rarely become automated tests. Explorat
 
 **Known limitations**
 
-- **The AI has a short track record.** Claude has explored in four sessions, 86 steps in all: two on ParaBank ([example](#a-real-ai-session)) and two on the Demo Shop ([comparison](#claude-against-the-offline-rules)). When the API account had no credit left, the offline rules took over, so most ParaBank runs in the reports are theirs. The OpenAI mode has been tested only with a stand-in for the API.
+- **The AI has a short track record.** Claude has explored in six sessions, 116 steps in all: four on ParaBank ([example](#a-real-ai-session)) and two on the Demo Shop ([comparison](#claude-against-the-offline-rules)). When the API account had no credit left, the offline rules took over, so most ParaBank runs in the reports are theirs. The OpenAI mode has been tested only with a stand-in for the API.
 - **Planning and memory are new.** Claude has planned one real run, and in it the second session was told what the first had found. Learning from *earlier runs* is covered by automated tests, but has not been measured in a paid run yet.
 - **The AI can report one cause several times.** In the comparison, four of its findings came from one discount bug. A person has to group them.
 - **One desktop browser.** Sessions run in Chromium with one customer. Approaches that need a second customer, a phone-sized screen or a forced session expiry explore as far as one browser allows ([details](docs/test-strategy.md#exploratory-testing-approaches)).
@@ -198,23 +198,22 @@ hypothesis. Its findings are AI judgements: a person confirms them, and they nev
 <!-- The block between the markers can be replaced by CI with an example from a build. -->
 
 <!-- EXPLORATEST:AI-EXAMPLE:START -->
-Claude exploring ParaBank on 22 December 2026: the *Money transfer boundaries* approach, 15 steps, 30 requests to the model. It was given
-the goal, the business rules and the test pack, and chose every step itself.
+Claude exploring a local copy of ParaBank on 27 December 2026: 2 sessions, 30 steps, about $1.80. It chose both approaches and every step itself.
+It picked *Loan request limits* first, because "loans commit the bank's money".
 
 | Hypothesis Claude stated | What it did | What happened | Its verdict |
 |---|---|---|---|
-| A negative amount may be accepted as a transfer | Entered `-1` and sent it | "Transfer Complete! -$1.00 has been transferred" | Confirmed |
-| A zero amount may be accepted as a transfer | Entered `0` and sent it | "Transfer Complete! $0.00 has been transferred" | Confirmed |
-| An amount far above the balance may be accepted | Entered `999999999` and sent it | "Transfer Complete!", with no message about funds | Confirmed |
-| Letters may cause a server error, not a clear message | Entered `ten` and sent it | "An internal error has occurred" | Confirmed |
-| A thousands separator may be misread | Entered `1,000` and sent it | Nothing on the page; a 400 error behind it | Confirmed |
-| The balance may be wrong after the accepted transfers | Opened Accounts Overview to check | The balance was still $100.00 | Ruled out |
+| A loan of -$100 may be approved | Sent it. The page said nothing, so it opened Accounts Overview to check | No new account, and no money moved | Unclear, then ruled out |
+| **A negative down payment may add money to the account** | Asked for $1,000 with `-100` down | **Approved. The account went up by $100.00**, from -$2,300.00 to -$2,200.00 | **Confirmed: critical** |
+| A loan of $999,999,999 may be approved | Sent it with $0 down | Denied, with a clear message | Ruled out |
+| A blank down payment may cause an error | Left the field empty | "An internal error has occurred", and nothing about the down payment | Confirmed: medium |
 
-The last row is the agent at work: it used its own earlier results to decide what to check next.
+The first row is the agent at work: when the page gave no answer, it looked for the evidence somewhere else. In the second session it moved $25.50
+between two accounts and opened a new one, then compared the overview, account and transaction pages. Every cent agreed, and it reported no bug.
 
-**What a tester would add.** The customer had one account, so each transfer went from that account to itself. The missing validation is
-real, but the *critical* severity Claude gave the $999,999,999 transfer needs a second account to justify it. That is why AI findings are
-marked *needs review*. The agent has since been told to move money between two different accounts, and the money rules check every balance.
+**What a tester would add.** Repeat the negative down payment, to see whether a customer can keep adding money. Ask, too, why an account that is
+$2,300 overdrawn gets a loan at all. Both findings are marked *needs review* until a person confirms them. An earlier session, on 22 December, found
+that [transfers of zero, negative and very large amounts were accepted](docs/screenshots/parabank-run.png).
 <!-- EXPLORATEST:AI-EXAMPLE:END -->
 
 ### Claude against the offline rules

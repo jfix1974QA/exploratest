@@ -77,8 +77,12 @@ class RegressionResult(Model):
 def _pytest(pack: Path, args: list[str], root: Path, env: Mapping[str, str], log: Callable[[str], None] | None) -> tuple[int, dict]:
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp, "report.json")
+        # The arguments go in a file, one to a line: Windows refuses a command longer than 32,767 characters,
+        # which a pack of a few hundred tests reaches.
+        args_file = Path(tmp, "args.txt")
+        args_file.write_text("\n".join(args), encoding="utf-8")
         command = [
-            sys.executable, "-m", "pytest", *args,
+            sys.executable, "-m", "pytest", f"@{args_file}",
             "--rootdir", str(pack), "--import-mode=importlib", "-p", "no:cacheprovider", "-p", "exploratest.pytest_plugin",
             "--xt-report", str(report),
         ]  # fmt: skip

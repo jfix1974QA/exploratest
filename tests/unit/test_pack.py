@@ -221,3 +221,16 @@ def test_a_schedule_can_run_one_targets_pack() -> None:
     one = resolve(ScheduledRegression(kind="regression", target="shopify-store"), pack)
     every = resolve(ScheduledRegression(kind="regression"), pack)
     assert one and every and (one.model_dump()["tests"], every.model_dump()["tests"]) == (ids[1:], ids)
+
+
+def test_a_pack_too_long_for_a_windows_command_still_runs(tmp_path: Path) -> None:
+    """Windows refuses a command longer than 32,767 characters, so the test ids must not be on the command line."""
+    folder = tmp_path / "pack" / "found" / "demo-shop"
+    folder.mkdir(parents=True)
+    names = [f"test_fp_{'a' * 80}_{n}" for n in range(300)]
+    (folder / "test_long.py").write_text("\n".join(f"def {name}() -> None: ..." for name in names), encoding="utf-8")
+    ids = [f"found/demo-shop/test_long.py::{name}" for name in names]
+    assert sum(len(i) for i in ids) > 32_767
+    env = {"EXPLORATEST_REGRESSION_DIR": str(tmp_path / "pack"), "EXPLORATEST_DB": str(tmp_path / "h.db")}
+    result = run_regression(ids=ids, out_dir=tmp_path / "out", root=tmp_path, env=env, log=lambda _: None)
+    assert (result.summary.total, result.summary.passed) == (300, 300)

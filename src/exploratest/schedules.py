@@ -49,7 +49,7 @@ class ExploreRun(BaseModel):
 
 class RegressionRun(BaseModel):
     kind: Literal["regression"]
-    tests: list[TestId] = Field(min_length=1, max_length=500)
+    tests: list[TestId] = Field(min_length=1, max_length=5000)
 
 
 class ScheduledExplore(BaseModel):
@@ -64,7 +64,7 @@ class ScheduledExplore(BaseModel):
 
 class ScheduledRegression(BaseModel):
     kind: Literal["regression"]
-    tests: list[TestId] | None = Field(default=None, min_length=1, max_length=500)
+    tests: list[TestId] | None = Field(default=None, min_length=1, max_length=5000)
     """None: the whole pack as it is when the run starts (quarantined tests left out), so new tests are included."""
     target: str | None = Field(default=None, pattern=SLUG)
     """With no tests chosen: only this target's pack. None: every target's pack."""
