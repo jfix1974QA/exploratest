@@ -43,6 +43,9 @@ markers = [
 line-length = 140
 target-version = "py312"
 
+[tool.ruff.format]
+exclude = ["tests/regression/found/**"]  # written by Exploratest, which never changes a test once it is in the pack
+
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
 ignore = ["S101", "S603", "S607", "S311", "SIM105", "E501"]  # line length: ruff format

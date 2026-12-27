@@ -78,9 +78,10 @@ jobs:
       - run: uv run playwright install --with-deps chromium
 
       # One pytest test per bug found by exploration (tests/regression/found). Each fails if its bug comes back.
-      # An empty pack passes: no bugs have been found yet. Quarantined tests are left out.
+      # Only the Demo Shop's pack runs here, against its fixed version. The ParaBank and Shopify packs are kept in the repository
+      # but run on your computer: they need a bank that runs there or a store password, and fail while their bugs are present.
       - name: Run regression pack
-        run: uv run exploratest regression --out results
+        run: uv run exploratest regression --target demo-shop --out results
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
