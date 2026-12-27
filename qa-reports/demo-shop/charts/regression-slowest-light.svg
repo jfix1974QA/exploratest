@@ -13,12 +13,12 @@
 <text x="598.0" y="96" font-size="12" fill="#191919">5.1</text>
 <text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">Cart maths: Total is negative: -10.…</text>
 <line x1="250" x2="250" y1="112" y2="132" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,113.0 H579.3 Q583.3,113.0 583.3,117.0 V127.0 Q583.3,131.0 579.3,131.0 H250.0 Z" fill="#257de0"/>
-<text x="591.3" y="126" font-size="12" fill="#191919">5</text>
+<path d="M250.0,113.0 H586.0 Q590.0,113.0 590.0,117.0 V127.0 Q590.0,131.0 586.0,131.0 H250.0 Z" fill="#257de0"/>
+<text x="598.0" y="126" font-size="12" fill="#191919">5.1</text>
 <text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">Server error 500 on POST /cart/upda…</text>
 <line x1="250" x2="250" y1="142" y2="162" stroke="#c2c2c2" stroke-width="1"/>
-<path d="M250.0,143.0 H546.0 Q550.0,143.0 550.0,147.0 V157.0 Q550.0,161.0 546.0,161.0 H250.0 Z" fill="#257de0"/>
-<text x="558.0" y="156" font-size="12" fill="#191919">4.5</text>
+<path d="M250.0,143.0 H539.3 Q543.3,143.0 543.3,147.0 V157.0 Q543.3,161.0 539.3,161.0 H250.0 Z" fill="#257de0"/>
+<text x="551.3" y="156" font-size="12" fill="#191919">4.4</text>
 <text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="172" y2="192" stroke="#c2c2c2" stroke-width="1"/>
 <path d="M250.0,173.0 H499.3 Q503.3,173.0 503.3,177.0 V187.0 Q503.3,191.0 499.3,191.0 H250.0 Z" fill="#257de0"/>

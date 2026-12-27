@@ -14,9 +14,10 @@
 <line x1="56" x2="570" y1="66.0" y2="66.0" stroke="#e7e7e7" stroke-width="1"/>
 <text x="48" y="70.0" font-size="11" text-anchor="end" fill="#666666">100%</text>
 <text x="56.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 1</text>
-<text x="313.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 2</text>
-<text x="570.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 3</text>
-<polyline points="56.0,218.1 313.0,71.2 570.0,66.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="227.3" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 2</text>
+<text x="398.7" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 3</text>
+<text x="570.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Run 4</text>
+<polyline points="56.0,218.1 227.3,71.2 398.7,66.0 570.0,66.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="570.0" cy="66.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <text x="580.0" y="70.0" font-size="12" fill="#191919">Pass rate: 100%</text>
 </svg>
