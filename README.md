@@ -359,6 +359,44 @@ cp .env.example .env     # optional: add an API key for AI mode, and sign-ins
 | `uv run exploratest report` | Builds the QA reports |
 | `uv run pytest` | Runs Exploratest's own tests |
 
+### Test a local copy of ParaBank
+
+ParaBank can also run on your own computer, so nobody else's changes affect the results. The app comes from Parasoft's
+[official repository](https://github.com/parasoft/parabank) and needs Java 21, Maven and Apache Tomcat 11.
+
+1. Build it (this also runs its unit tests):
+
+   ```bash
+   git clone https://github.com/parasoft/parabank.git
+   cd parabank
+   mvn clean package
+   ```
+
+2. Copy `target/parabank-<version>.war` to Tomcat's `webapps` folder **as `parabank.war`**, as the file name sets the address.
+3. Start Tomcat, wait about 45 seconds, and open http://localhost:8080/parabank/. The sample customer is `john`, password `demo`.
+4. In the Exploratest folder, point the ParaBank target at it. In PowerShell:
+
+   ```powershell
+   $env:PARABANK_BASE_URL = "http://localhost:8080"
+   $env:PARABANK_USERNAME = "john"
+   $env:PARABANK_PASSWORD = "demo"
+   uv run exploratest explore --target parabank --decider heuristic
+   ```
+
+These settings override `.env` until the window is closed. To use the local copy every time, put them in `.env` instead.
+`--decider heuristic` uses the free offline rules; without it, Claude is used, and charged for, when `ANTHROPIC_API_KEY` is set.
+
+**Keep it private.** ParaBank's database (port 9001, no password) and message broker (port 61616) accept connections from your
+network by default. To limit them to your computer, stop Tomcat, make these changes in `webapps/parabank/WEB-INF/classes`, and start it again.
+Deploying a new build undoes them.
+
+| File | Change |
+|---|---|
+| `applicationContext-hsqldb.xml` | Add `<prop key="server.address">127.0.0.1</prop>` next to the other `server.` settings |
+| `applicationContext-jms.xml` | Change `tcp://0.0.0.0:61616` to `tcp://127.0.0.1:61616` |
+
+For the web pages, add `address="127.0.0.1"` to the port 8080 `<Connector>` in Tomcat's `conf/server.xml`.
+
 The web app, schedules, settings and troubleshooting are in the [user guide](docs/user-guide.md).
 
 ---
