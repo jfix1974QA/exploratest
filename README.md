@@ -349,7 +349,9 @@ Full document: **[docs/test-strategy.md](docs/test-strategy.md)**.
 - **The verdicts are about the sites under test, not about Exploratest.** *Not ready to release* means that the checks found open high-severity defects there.
 - **One fault can be counted more than once**, when it shows up on several pages or in several checks. A person has to group them.
 - **Where the runs come from.** CI explores the Demo Shop after every build. The ParaBank and Shopify runs were made on a local computer and added by hand,
-  most of them against a local copy of ParaBank. Its regression pack has no completed run to report yet.
+  most of them against a local copy of ParaBank.
+- **A failed regression test usually means the bug is still there.** Each test is made from a bug that was found, or checks around it. In ParaBank's latest run
+  (27 December 2026, 314 tests), 42 passed, 244 failed, 22 did not apply, and 6 could not finish because a form field's id changes on every page load. The report counts those 6 as failed.
 
 ---
 

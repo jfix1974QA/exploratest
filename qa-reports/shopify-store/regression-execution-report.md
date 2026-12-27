@@ -164,7 +164,7 @@ Each target has its own regression pack. A new version of a pack is created when
 
 | Target | Version | Created | Change | Defects added | Defects retired | Defects | Tests | Archive |
 |---|---|---|---|---|---|---|---|---|
-| Shopify QA store · shopify-store | 1.0.0 | 27 Dec 2026 14:09 | The pack when versioning began | — | — | 9 | 34 | Current version |
+| Shopify QA store · shopify-store | 1.0.0 | 22 Dec 2026 04:42 | The pack when versioning began | — | — | 9 | 34 | Current version |
 
 ## Slowest tests
 

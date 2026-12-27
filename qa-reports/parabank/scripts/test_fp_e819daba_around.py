@@ -1,0 +1,238 @@
+"""
+Tests around a bug found by Exploratest: what the bug, or its fix, may affect.
+Bug: FI06: Bill payment of "0" was carried out: 1 line(s) were added to the history
+Each test changes one thing about the steps that revealed the bug, and fails if a problem shows up. A test whose
+steps the page no longer offers is skipped, not passed.
+"""
+
+import pytest
+
+from exploratest.regression_runtime import Bug, around_replay
+
+BUG = Bug(
+    fingerprint='fp-e819daba',
+    title='FI06: Bill payment of "0" was carried out: 1 line(s) were added to the history',
+    target='parabank',
+    oracle='ledger',
+    rule='zero-moves-nothing',
+    severity='sev-medium',
+    start='/parabank/billpay.htm',
+    charter='bank-bill-payment-inputs',
+    run='20261223-160001-e3e8',
+    found_at='2026-12-23T16:07:12+00:00',
+)
+
+
+@pytest.mark.bug(fingerprint="fp-e819daba", severity="sev-medium", oracle="ledger", target="parabank", around="Neighbouring value \"-1\" in \"the field\" instead of \"0\"")
+def test_fp_e819daba_around_value_1() -> None:
+    with around_replay(BUG, "Neighbouring value \"-1\" in \"the field\" instead of \"0\"", watch="bug") as page:
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#c5370ed6-99e4-42f0-a299-bed5bc00fc8f").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+        page.get_by_role("link", name="Accounts Overview", exact=True).click()
+        page.get_by_role("link", name="Open New Account", exact=True).click()
+        page.get_by_role("button", name="Open New Account", exact=True).click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("a >> nth=19").click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#b50a9441-13f4-4b79-8271-c34f2b000513").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("-1")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+
+
+@pytest.mark.bug(fingerprint="fp-e819daba", severity="sev-medium", oracle="ledger", target="parabank", around="Neighbouring value \"1\" in \"the field\" instead of \"0\"")
+def test_fp_e819daba_around_value_2() -> None:
+    with around_replay(BUG, "Neighbouring value \"1\" in \"the field\" instead of \"0\"", watch="bug") as page:
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#c5370ed6-99e4-42f0-a299-bed5bc00fc8f").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+        page.get_by_role("link", name="Accounts Overview", exact=True).click()
+        page.get_by_role("link", name="Open New Account", exact=True).click()
+        page.get_by_role("button", name="Open New Account", exact=True).click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("a >> nth=19").click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#b50a9441-13f4-4b79-8271-c34f2b000513").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("1")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+
+
+@pytest.mark.bug(fingerprint="fp-e819daba", severity="sev-medium", oracle="ledger", target="parabank", around="Neighbouring value \"100\" in \"the field\" instead of \"0\"")
+def test_fp_e819daba_around_value_3() -> None:
+    with around_replay(BUG, "Neighbouring value \"100\" in \"the field\" instead of \"0\"", watch="bug") as page:
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#c5370ed6-99e4-42f0-a299-bed5bc00fc8f").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+        page.get_by_role("link", name="Accounts Overview", exact=True).click()
+        page.get_by_role("link", name="Open New Account", exact=True).click()
+        page.get_by_role("button", name="Open New Account", exact=True).click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("a >> nth=19").click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#b50a9441-13f4-4b79-8271-c34f2b000513").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("100")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+
+
+@pytest.mark.bug(fingerprint="fp-e819daba", severity="sev-medium", oracle="ledger", target="parabank", around="The steps done twice in a row")
+def test_fp_e819daba_around_repeated() -> None:
+    with around_replay(BUG, "The steps done twice in a row", watch="bug") as page:
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#c5370ed6-99e4-42f0-a299-bed5bc00fc8f").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+        page.get_by_role("link", name="Accounts Overview", exact=True).click()
+        page.get_by_role("link", name="Open New Account", exact=True).click()
+        page.get_by_role("button", name="Open New Account", exact=True).click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("a >> nth=19").click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#b50a9441-13f4-4b79-8271-c34f2b000513").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("0")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+        page.goto(BUG.start)
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#c5370ed6-99e4-42f0-a299-bed5bc00fc8f").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+        page.get_by_role("link", name="Accounts Overview", exact=True).click()
+        page.get_by_role("link", name="Open New Account", exact=True).click()
+        page.get_by_role("button", name="Open New Account", exact=True).click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("a >> nth=19").click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#b50a9441-13f4-4b79-8271-c34f2b000513").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("0")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+
+
+@pytest.mark.bug(fingerprint="fp-e819daba", severity="sev-medium", oracle="ledger", target="parabank", around="Refresh, then go back, after the steps")
+def test_fp_e819daba_around_refresh_and_back() -> None:
+    with around_replay(BUG, "Refresh, then go back, after the steps", watch="bug") as page:
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#c5370ed6-99e4-42f0-a299-bed5bc00fc8f").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+        page.get_by_role("link", name="Accounts Overview", exact=True).click()
+        page.get_by_role("link", name="Open New Account", exact=True).click()
+        page.get_by_role("button", name="Open New Account", exact=True).click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("a >> nth=19").click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#b50a9441-13f4-4b79-8271-c34f2b000513").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("0")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+        page.reload()
+        page.go_back()
+
+
+@pytest.mark.bug(fingerprint="fp-e819daba", severity="sev-medium", oracle="ledger", target="parabank", around="The same steps with every check watching")
+def test_fp_e819daba_around_every_check() -> None:
+    with around_replay(BUG, "The same steps with every check watching", watch="all") as page:
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#c5370ed6-99e4-42f0-a299-bed5bc00fc8f").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("10")
+        page.get_by_role("button", name="Send Payment", exact=True).click()
+        page.get_by_role("link", name="Accounts Overview", exact=True).click()
+        page.get_by_role("link", name="Open New Account", exact=True).click()
+        page.get_by_role("button", name="Open New Account", exact=True).click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("a >> nth=19").click()
+        page.goto("/parabank/billpay.htm")
+        page.locator("form >> nth=0 >> input[name=\"payee.name\"]").fill("Test Buyer")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.street\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.city\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.state\"]").fill("10")
+        page.locator("form >> nth=0 >> input[name=\"payee.address.zipCode\"]").fill("10")
+        page.locator("#b50a9441-13f4-4b79-8271-c34f2b000513").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"payee.accountNumber\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"verifyAccount\"]").fill("12345")
+        page.locator("form >> nth=0 >> input[name=\"amount\"]").fill("0")
+        page.get_by_role("button", name="Send Payment", exact=True).click()

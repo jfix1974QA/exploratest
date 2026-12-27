@@ -1,7 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="96" viewBox="0 0 720 96" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="366" viewBox="0 0 720 366" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <title id="t">Slowest 10 tests (seconds, latest run)</title>
 <desc id="d">The ten longest tests of the latest regression run.</desc>
-<rect width="720" height="96" rx="8" fill="#ffffff"/>
+<rect width="720" height="366" rx="8" fill="#ffffff"/>
 <text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Slowest 10 tests (seconds, latest run)</text>
-<text x="360.0" y="66" font-size="13" text-anchor="middle" fill="#666666">No data yet</text>
+<text x="240" y="66" font-size="12" text-anchor="end" fill="#191919">Accessibility (critical): Form elem…</text>
+<line x1="250" x2="250" y1="52" y2="72" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#257de0"/>
+<text x="658.0" y="66" font-size="12" fill="#191919">77.6</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#191919">FI05: Bill payment of $10.00 was su…</text>
+<line x1="250" x2="250" y1="82" y2="102" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,83.0 H572.8 Q576.8,83.0 576.8,87.0 V97.0 Q576.8,101.0 572.8,101.0 H250.0 Z" fill="#257de0"/>
+<text x="584.8" y="96" font-size="12" fill="#191919">63.4</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#191919">Accessibility (critical): Select el…</text>
+<line x1="250" x2="250" y1="112" y2="132" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,113.0 H533.1 Q537.1,113.0 537.1,117.0 V127.0 Q537.1,131.0 533.1,131.0 H250.0 Z" fill="#257de0"/>
+<text x="545.1" y="126" font-size="12" fill="#191919">55.7</text>
+<text x="240" y="156" font-size="12" text-anchor="end" fill="#191919">Accessibility (critical): Form elem…</text>
+<line x1="250" x2="250" y1="142" y2="162" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,143.0 H507.3 Q511.3,143.0 511.3,147.0 V157.0 Q511.3,161.0 507.3,161.0 H250.0 Z" fill="#257de0"/>
+<text x="519.3" y="156" font-size="12" fill="#191919">50.7</text>
+<text x="240" y="186" font-size="12" text-anchor="end" fill="#191919">Accessibility (critical): Form elem…</text>
+<line x1="250" x2="250" y1="172" y2="192" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,173.0 H505.3 Q509.3,173.0 509.3,177.0 V187.0 Q509.3,191.0 505.3,191.0 H250.0 Z" fill="#257de0"/>
+<text x="517.3" y="186" font-size="12" fill="#191919">50.3</text>
+<text x="240" y="216" font-size="12" text-anchor="end" fill="#191919">Accessibility (critical): Form elem…</text>
+<line x1="250" x2="250" y1="202" y2="222" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,203.0 H470.7 Q474.7,203.0 474.7,207.0 V217.0 Q474.7,221.0 470.7,221.0 H250.0 Z" fill="#257de0"/>
+<text x="482.7" y="216" font-size="12" fill="#191919">43.6</text>
+<text x="240" y="246" font-size="12" text-anchor="end" fill="#191919">FI06: Transfer of &quot;0&quot; was carried o…</text>
+<line x1="250" x2="250" y1="232" y2="252" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,233.0 H467.6 Q471.6,233.0 471.6,237.0 V247.0 Q471.6,251.0 467.6,251.0 H250.0 Z" fill="#257de0"/>
+<text x="479.6" y="246" font-size="12" fill="#191919">43</text>
+<text x="240" y="276" font-size="12" text-anchor="end" fill="#191919">Accessibility (critical): Form elem…</text>
+<line x1="250" x2="250" y1="262" y2="282" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,263.0 H461.5 Q465.5,263.0 465.5,267.0 V277.0 Q465.5,281.0 461.5,281.0 H250.0 Z" fill="#257de0"/>
+<text x="473.5" y="276" font-size="12" fill="#191919">41.8</text>
+<text x="240" y="306" font-size="12" text-anchor="end" fill="#191919">Overdrawn: Bill payment of $20.00 w…</text>
+<line x1="250" x2="250" y1="292" y2="312" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,293.0 H457.9 Q461.9,293.0 461.9,297.0 V307.0 Q461.9,311.0 457.9,311.0 H250.0 Z" fill="#257de0"/>
+<text x="469.9" y="306" font-size="12" fill="#191919">41.1</text>
+<text x="240" y="336" font-size="12" text-anchor="end" fill="#191919">Console error: Server returned 400:…</text>
+<line x1="250" x2="250" y1="322" y2="342" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M250.0,323.0 H449.1 Q453.1,323.0 453.1,327.0 V337.0 Q453.1,341.0 449.1,341.0 H250.0 Z" fill="#257de0"/>
+<text x="461.1" y="336" font-size="12" fill="#191919">39.4</text>
 </svg>

@@ -23,7 +23,8 @@
 <text x="48" y="121.5" font-size="11" text-anchor="end" fill="#666666">60</text>
 <line x1="56" x2="700" y1="70.0" y2="70.0" stroke="#e7e7e7" stroke-width="1"/>
 <text x="48" y="74.0" font-size="11" text-anchor="end" fill="#666666">80</text>
-<path d="M97.7,260.0 V126.2 Q97.7,122.2 101.7,122.2 H117.7 Q121.7,122.2 121.7,126.2 V260.0 Z" fill="#9c9c9c"/>
+<path d="M97.7,233.9 h24.0 v24.1 h-24.0 Z" fill="#0aac23"/>
+<path d="M97.7,233.9 V126.2 Q97.7,122.2 101.7,122.2 H117.7 Q121.7,122.2 121.7,126.2 V233.9 Z" fill="#dc3c3d"/>
 <text x="109.7" y="116.2" font-size="11" text-anchor="middle" fill="#191919">58</text>
 <text x="109.7" y="278" font-size="11" text-anchor="middle" fill="#666666">Regression</text>
 <path d="M205.0,252.9 h24.0 v5.1 h-24.0 Z" fill="#0aac23"/>
