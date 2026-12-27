@@ -7,14 +7,14 @@
 <line x1="250" x2="250" y1="52" y2="72" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,53.0 H646.0 Q650.0,53.0 650.0,57.0 V67.0 Q650.0,71.0 646.0,71.0 H250.0 Z" fill="#338ced"/>
 <text x="658.0" y="66" font-size="12" fill="#efefef">6.3</text>
-<text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Total is negative: -10.…</text>
+<text x="240" y="96" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
 <line x1="250" x2="250" y1="82" y2="102" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,83.0 H582.5 Q586.5,83.0 586.5,87.0 V97.0 Q586.5,101.0 582.5,101.0 H250.0 Z" fill="#338ced"/>
-<text x="594.5" y="96" font-size="12" fill="#efefef">5.3</text>
-<text x="240" y="126" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
+<path d="M250.0,83.0 H588.9 Q592.9,83.0 592.9,87.0 V97.0 Q592.9,101.0 588.9,101.0 H250.0 Z" fill="#338ced"/>
+<text x="600.9" y="96" font-size="12" fill="#efefef">5.4</text>
+<text x="240" y="126" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Total is negative: -10.…</text>
 <line x1="250" x2="250" y1="112" y2="132" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,113.0 H582.5 Q586.5,113.0 586.5,117.0 V127.0 Q586.5,131.0 582.5,131.0 H250.0 Z" fill="#338ced"/>
-<text x="594.5" y="126" font-size="12" fill="#efefef">5.3</text>
+<path d="M250.0,113.0 H588.9 Q592.9,113.0 592.9,117.0 V127.0 Q592.9,131.0 588.9,131.0 H250.0 Z" fill="#338ced"/>
+<text x="600.9" y="126" font-size="12" fill="#efefef">5.4</text>
 <text x="240" y="156" font-size="12" text-anchor="end" fill="#efefef">Server error 500 on POST /cart/upda…</text>
 <line x1="250" x2="250" y1="142" y2="162" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,143.0 H550.8 Q554.8,143.0 554.8,147.0 V157.0 Q554.8,161.0 550.8,161.0 H250.0 Z" fill="#338ced"/>
@@ -29,17 +29,17 @@
 <text x="486.6" y="216" font-size="12" fill="#efefef">3.6</text>
 <text x="240" y="246" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="232" y2="252" stroke="#474747" stroke-width="1"/>
-<path d="M250.0,233.0 H474.6 Q478.6,233.0 478.6,237.0 V247.0 Q478.6,251.0 474.6,251.0 H250.0 Z" fill="#338ced"/>
-<text x="486.6" y="246" font-size="12" fill="#efefef">3.6</text>
+<path d="M250.0,233.0 H468.2 Q472.2,233.0 472.2,237.0 V247.0 Q472.2,251.0 468.2,251.0 H250.0 Z" fill="#338ced"/>
+<text x="480.2" y="246" font-size="12" fill="#efefef">3.5</text>
 <text x="240" y="276" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
 <line x1="250" x2="250" y1="262" y2="282" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,263.0 H468.2 Q472.2,263.0 472.2,267.0 V277.0 Q472.2,281.0 468.2,281.0 H250.0 Z" fill="#338ced"/>
 <text x="480.2" y="276" font-size="12" fill="#efefef">3.5</text>
-<text x="240" y="306" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
+<text x="240" y="306" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Total is negative: -10.…</text>
 <line x1="250" x2="250" y1="292" y2="312" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,293.0 H468.2 Q472.2,293.0 472.2,297.0 V307.0 Q472.2,311.0 468.2,311.0 H250.0 Z" fill="#338ced"/>
 <text x="480.2" y="306" font-size="12" fill="#efefef">3.5</text>
-<text x="240" y="336" font-size="12" text-anchor="end" fill="#efefef">Uncaught TypeError: Cannot read pro…</text>
+<text x="240" y="336" font-size="12" text-anchor="end" fill="#efefef">Cart maths: Cart is empty but total…</text>
 <line x1="250" x2="250" y1="322" y2="342" stroke="#474747" stroke-width="1"/>
 <path d="M250.0,323.0 H468.2 Q472.2,323.0 472.2,327.0 V337.0 Q472.2,341.0 468.2,341.0 H250.0 Z" fill="#338ced"/>
 <text x="480.2" y="336" font-size="12" fill="#efefef">3.5</text>
