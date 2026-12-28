@@ -30,8 +30,7 @@
 <path d="M205.0,236.2 V216.5 Q205.0,212.5 209.0,212.5 H225.0 Q229.0,212.5 229.0,216.5 V236.2 Z" fill="#dc3c3d"/>
 <text x="217.0" y="206.5" font-size="11" text-anchor="middle" fill="#191919">2</text>
 <text x="217.0" y="278" font-size="11" text-anchor="middle" fill="#666666">Boundary</text>
-<path d="M312.3,212.5 h24.0 v45.5 h-24.0 Z" fill="#0aac23"/>
-<path d="M312.3,212.5 V192.8 Q312.3,188.8 316.3,188.8 H332.3 Q336.3,188.8 336.3,192.8 V212.5 Z" fill="#dc3c3d"/>
+<path d="M312.3,260.0 V192.8 Q312.3,188.8 316.3,188.8 H332.3 Q336.3,188.8 336.3,192.8 V260.0 Z" fill="#0aac23"/>
 <text x="324.3" y="182.8" font-size="11" text-anchor="middle" fill="#191919">3</text>
 <text x="324.3" y="278" font-size="11" text-anchor="middle" fill="#666666">Functional</text>
 <path d="M419.7,236.2 h24.0 v21.8 h-24.0 Z" fill="#0aac23"/>
