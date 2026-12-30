@@ -189535,6 +189535,394 @@
      "error": null
     }
    ]
+  },
+  {
+   "kind": "regression",
+   "id": "20261230-203443-9bc3",
+   "startedAt": "2026-12-30T20:34:43+00:00",
+   "finishedAt": "2026-12-30T20:36:24+00:00",
+   "summary": {
+    "total": 37,
+    "passed": 37,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0
+   },
+   "packVersions": {
+    "demo-shop": "2.2.0"
+   },
+   "tests": [
+    {
+     "id": "found/demo-shop/test_fp_09d9869d.py::test_fp_09d9869d",
+     "title": "[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render')",
+     "file": "found/demo-shop/test_fp_09d9869d.py",
+     "fingerprint": "fp-09d9869d",
+     "aroundOf": null,
+     "outcome": "passed",
+     "durationMs": 3210,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_value_1",
+     "title": "[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render') — around: Neighbouring value \"1.49\" in \"Quantity for Canvas Tote\" instead of \"1.5\"",
+     "file": "found/demo-shop/test_fp_09d9869d_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-09d9869d",
+     "outcome": "passed",
+     "durationMs": 3086,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_value_2",
+     "title": "[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render') — around: Neighbouring value \"1.51\" in \"Quantity for Canvas Tote\" instead of \"1.5\"",
+     "file": "found/demo-shop/test_fp_09d9869d_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-09d9869d",
+     "outcome": "passed",
+     "durationMs": 3143,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_value_3",
+     "title": "[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render') — around: Neighbouring value \"0\" in \"Quantity for Canvas Tote\" instead of \"1.5\"",
+     "file": "found/demo-shop/test_fp_09d9869d_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-09d9869d",
+     "outcome": "passed",
+     "durationMs": 3199,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_value_4",
+     "title": "[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render') — around: Neighbouring value \"-0.01\" in \"Quantity for Canvas Tote\" instead of \"1.5\"",
+     "file": "found/demo-shop/test_fp_09d9869d_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-09d9869d",
+     "outcome": "passed",
+     "durationMs": 3151,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_repeated",
+     "title": "[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render') — around: The steps done twice in a row",
+     "file": "found/demo-shop/test_fp_09d9869d_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-09d9869d",
+     "outcome": "passed",
+     "durationMs": 5800,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_refresh_and_back",
+     "title": "[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render') — around: Refresh, then go back, after the steps",
+     "file": "found/demo-shop/test_fp_09d9869d_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-09d9869d",
+     "outcome": "passed",
+     "durationMs": 3295,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_09d9869d_around.py::test_fp_09d9869d_around_every_check",
+     "title": "[fp-09d9869d] Uncaught TypeError: Cannot read properties of undefined (reading 'render') — around: The same steps with every check watching",
+     "file": "found/demo-shop/test_fp_09d9869d_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-09d9869d",
+     "outcome": "passed",
+     "durationMs": 3616,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_59cf6203.py::test_fp_59cf6203",
+     "title": "[fp-59cf6203] Accessibility (critical): Form elements must have labels",
+     "file": "found/demo-shop/test_fp_59cf6203.py",
+     "fingerprint": "fp-59cf6203",
+     "aroundOf": null,
+     "outcome": "passed",
+     "durationMs": 609,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_59cf6203_around.py::test_fp_59cf6203_around_refresh_and_back",
+     "title": "[fp-59cf6203] Accessibility (critical): Form elements must have labels — around: Refresh, then go back, after the steps",
+     "file": "found/demo-shop/test_fp_59cf6203_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-59cf6203",
+     "outcome": "passed",
+     "durationMs": 718,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_59cf6203_around.py::test_fp_59cf6203_around_every_check",
+     "title": "[fp-59cf6203] Accessibility (critical): Form elements must have labels — around: The same steps with every check watching",
+     "file": "found/demo-shop/test_fp_59cf6203_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-59cf6203",
+     "outcome": "passed",
+     "durationMs": 611,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_6d537183.py::test_fp_6d537183",
+     "title": "[fp-6d537183] Server error 500 on POST /cart/update",
+     "file": "found/demo-shop/test_fp_6d537183.py",
+     "fingerprint": "fp-6d537183",
+     "aroundOf": null,
+     "outcome": "passed",
+     "durationMs": 2407,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_value_1",
+     "title": "[fp-6d537183] Server error 500 on POST /cart/update — around: Neighbouring value \"98\" in \"Quantity for Canvas Tote\" instead of \"99\"",
+     "file": "found/demo-shop/test_fp_6d537183_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-6d537183",
+     "outcome": "passed",
+     "durationMs": 2424,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_value_2",
+     "title": "[fp-6d537183] Server error 500 on POST /cart/update — around: Neighbouring value \"100\" in \"Quantity for Canvas Tote\" instead of \"99\"",
+     "file": "found/demo-shop/test_fp_6d537183_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-6d537183",
+     "outcome": "passed",
+     "durationMs": 2417,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_value_3",
+     "title": "[fp-6d537183] Server error 500 on POST /cart/update — around: Neighbouring value \"0\" in \"Quantity for Canvas Tote\" instead of \"99\"",
+     "file": "found/demo-shop/test_fp_6d537183_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-6d537183",
+     "outcome": "passed",
+     "durationMs": 2468,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_value_4",
+     "title": "[fp-6d537183] Server error 500 on POST /cart/update — around: Neighbouring value \"-1\" in \"Quantity for Canvas Tote\" instead of \"99\"",
+     "file": "found/demo-shop/test_fp_6d537183_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-6d537183",
+     "outcome": "passed",
+     "durationMs": 2408,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_repeated",
+     "title": "[fp-6d537183] Server error 500 on POST /cart/update — around: The steps done twice in a row",
+     "file": "found/demo-shop/test_fp_6d537183_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-6d537183",
+     "outcome": "passed",
+     "durationMs": 4406,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_refresh_and_back",
+     "title": "[fp-6d537183] Server error 500 on POST /cart/update — around: Refresh, then go back, after the steps",
+     "file": "found/demo-shop/test_fp_6d537183_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-6d537183",
+     "outcome": "passed",
+     "durationMs": 2581,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_6d537183_around.py::test_fp_6d537183_around_every_check",
+     "title": "[fp-6d537183] Server error 500 on POST /cart/update — around: The same steps with every check watching",
+     "file": "found/demo-shop/test_fp_6d537183_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-6d537183",
+     "outcome": "passed",
+     "durationMs": 2799,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_701dbfcd.py::test_fp_701dbfcd",
+     "title": "[fp-701dbfcd] Cart maths: Total is negative: -10.00",
+     "file": "found/demo-shop/test_fp_701dbfcd.py",
+     "fingerprint": "fp-701dbfcd",
+     "aroundOf": null,
+     "outcome": "passed",
+     "durationMs": 2747,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_701dbfcd_around.py::test_fp_701dbfcd_around_value_1",
+     "title": "[fp-701dbfcd] Cart maths: Total is negative: -10.00 — around: Neighbouring value \"-1\" in \"Quantity for Linen Apron\" instead of \"0\"",
+     "file": "found/demo-shop/test_fp_701dbfcd_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-701dbfcd",
+     "outcome": "passed",
+     "durationMs": 2722,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_701dbfcd_around.py::test_fp_701dbfcd_around_value_2",
+     "title": "[fp-701dbfcd] Cart maths: Total is negative: -10.00 — around: Neighbouring value \"1\" in \"Quantity for Linen Apron\" instead of \"0\"",
+     "file": "found/demo-shop/test_fp_701dbfcd_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-701dbfcd",
+     "outcome": "passed",
+     "durationMs": 2740,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_701dbfcd_around.py::test_fp_701dbfcd_around_value_3",
+     "title": "[fp-701dbfcd] Cart maths: Total is negative: -10.00 — around: Neighbouring value \"100\" in \"Quantity for Linen Apron\" instead of \"0\"",
+     "file": "found/demo-shop/test_fp_701dbfcd_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-701dbfcd",
+     "outcome": "passed",
+     "durationMs": 2697,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_701dbfcd_around.py::test_fp_701dbfcd_around_repeated",
+     "title": "[fp-701dbfcd] Cart maths: Total is negative: -10.00 — around: The steps done twice in a row",
+     "file": "found/demo-shop/test_fp_701dbfcd_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-701dbfcd",
+     "outcome": "passed",
+     "durationMs": 4963,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_701dbfcd_around.py::test_fp_701dbfcd_around_refresh_and_back",
+     "title": "[fp-701dbfcd] Cart maths: Total is negative: -10.00 — around: Refresh, then go back, after the steps",
+     "file": "found/demo-shop/test_fp_701dbfcd_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-701dbfcd",
+     "outcome": "passed",
+     "durationMs": 2835,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_701dbfcd_around.py::test_fp_701dbfcd_around_every_check",
+     "title": "[fp-701dbfcd] Cart maths: Total is negative: -10.00 — around: The same steps with every check watching",
+     "file": "found/demo-shop/test_fp_701dbfcd_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-701dbfcd",
+     "outcome": "passed",
+     "durationMs": 2965,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_7eaae27b.py::test_fp_7eaae27b",
+     "title": "[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00",
+     "file": "found/demo-shop/test_fp_7eaae27b.py",
+     "fingerprint": "fp-7eaae27b",
+     "aroundOf": null,
+     "outcome": "passed",
+     "durationMs": 2714,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_7eaae27b_around.py::test_fp_7eaae27b_around_value_1",
+     "title": "[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00 — around: Neighbouring value \"-1\" in \"Quantity for Linen Apron\" instead of \"0\"",
+     "file": "found/demo-shop/test_fp_7eaae27b_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-7eaae27b",
+     "outcome": "passed",
+     "durationMs": 2657,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_7eaae27b_around.py::test_fp_7eaae27b_around_value_2",
+     "title": "[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00 — around: Neighbouring value \"1\" in \"Quantity for Linen Apron\" instead of \"0\"",
+     "file": "found/demo-shop/test_fp_7eaae27b_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-7eaae27b",
+     "outcome": "passed",
+     "durationMs": 2724,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_7eaae27b_around.py::test_fp_7eaae27b_around_value_3",
+     "title": "[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00 — around: Neighbouring value \"100\" in \"Quantity for Linen Apron\" instead of \"0\"",
+     "file": "found/demo-shop/test_fp_7eaae27b_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-7eaae27b",
+     "outcome": "passed",
+     "durationMs": 2645,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_7eaae27b_around.py::test_fp_7eaae27b_around_repeated",
+     "title": "[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00 — around: The steps done twice in a row",
+     "file": "found/demo-shop/test_fp_7eaae27b_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-7eaae27b",
+     "outcome": "passed",
+     "durationMs": 4987,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_7eaae27b_around.py::test_fp_7eaae27b_around_refresh_and_back",
+     "title": "[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00 — around: Refresh, then go back, after the steps",
+     "file": "found/demo-shop/test_fp_7eaae27b_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-7eaae27b",
+     "outcome": "passed",
+     "durationMs": 2881,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_7eaae27b_around.py::test_fp_7eaae27b_around_every_check",
+     "title": "[fp-7eaae27b] Cart maths: Cart is empty but total is -10.00 — around: The same steps with every check watching",
+     "file": "found/demo-shop/test_fp_7eaae27b_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-7eaae27b",
+     "outcome": "passed",
+     "durationMs": 3010,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_b69492be.py::test_fp_b69492be",
+     "title": "[fp-b69492be] Broken link: /shipping returns 404",
+     "file": "found/demo-shop/test_fp_b69492be.py",
+     "fingerprint": "fp-b69492be",
+     "aroundOf": null,
+     "outcome": "passed",
+     "durationMs": 796,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_b69492be_around.py::test_fp_b69492be_around_repeated",
+     "title": "[fp-b69492be] Broken link: /shipping returns 404 — around: The steps done twice in a row",
+     "file": "found/demo-shop/test_fp_b69492be_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-b69492be",
+     "outcome": "passed",
+     "durationMs": 1229,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_b69492be_around.py::test_fp_b69492be_around_refresh_and_back",
+     "title": "[fp-b69492be] Broken link: /shipping returns 404 — around: Refresh, then go back, after the steps",
+     "file": "found/demo-shop/test_fp_b69492be_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-b69492be",
+     "outcome": "passed",
+     "durationMs": 938,
+     "error": null
+    },
+    {
+     "id": "found/demo-shop/test_fp_b69492be_around.py::test_fp_b69492be_around_every_check",
+     "title": "[fp-b69492be] Broken link: /shipping returns 404 — around: The same steps with every check watching",
+     "file": "found/demo-shop/test_fp_b69492be_around.py",
+     "fingerprint": null,
+     "aroundOf": "fp-b69492be",
+     "outcome": "passed",
+     "durationMs": 1129,
+     "error": null
+    }
+   ]
   }
  ]
 }
