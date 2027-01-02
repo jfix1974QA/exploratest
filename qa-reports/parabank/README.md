@@ -1,6 +1,6 @@
 # Exploratest QA reports
 
-*Generated on 02 Jan 2027 08:50 UTC. Regenerate with `uv run exploratest report`; CI regenerates them on every build of `main`. The web app shows the same reports on its Reports page.*
+*Generated on 02 Jan 2027 19:25 UTC. Regenerate with `uv run exploratest report`; CI regenerates them on every build of `main`. The web app shows the same reports on its Reports page.*
 
 > **QA verdict:** Not ready to release: 34 open critical or high defect(s).
 
