@@ -291,6 +291,7 @@ Updated automatically by CI after every build of `main`. *Explored by* says whet
 <!-- EXPLORATEST:BUILDS:START -->
 | Build | Date (UTC) | Commit | Result | Own tests | Regression pack | Explored by | Findings | Tests generated | Allure report |
 |---|---|---|---|---|---|---|---|---|---|
+| [#87](https://github.com/jfix1974QA/exploratest/actions/runs/53273280209) | 2027-01-02 08:50 | `b17c6cf` | ✅ Passed | 239/239 | 37/37 | Offline rules | 4 | 0 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/53273280209#artifacts) |
 | [#86](https://github.com/jfix1974QA/exploratest/actions/runs/53200134651) | 2027-01-01 21:22 | `2fdbcfe` | ✅ Passed | 239/239 | 37/37 | n/a | n/a | n/a | [View](https://github.com/jfix1974QA/exploratest/actions/runs/53200134651#artifacts) |
 | [#85](https://github.com/jfix1974QA/exploratest/actions/runs/53116250229) | 2027-01-01 09:12 | `37a1af7` | ✅ Passed | 239/239 | 37/37 | Offline rules | 4 | 0 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/53116250229#artifacts) |
 | [#84](https://github.com/jfix1974QA/exploratest/actions/runs/53035893196) | 2026-12-31 21:00 | `b771175` | ✅ Passed | 239/239 | 37/37 | n/a | n/a | n/a | [View](https://github.com/jfix1974QA/exploratest/actions/runs/53035893196#artifacts) |
@@ -300,9 +301,8 @@ Updated automatically by CI after every build of `main`. *Explored by* says whet
 | [#80](https://github.com/jfix1974QA/exploratest/actions/runs/52613456097) | 2026-12-29 21:18 | `a30aad4` | ✅ Passed | 239/239 | 37/37 | n/a | n/a | n/a | [View](https://github.com/jfix1974QA/exploratest/actions/runs/52613456097#artifacts) |
 | [#79](https://github.com/jfix1974QA/exploratest/actions/runs/52485823847) | 2026-12-29 09:08 | `bee4914` | ✅ Passed | 239/239 | 37/37 | Offline rules | 4 | 0 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/52485823847#artifacts) |
 | [#78](https://github.com/jfix1974QA/exploratest/actions/runs/52410200102) | 2026-12-28 23:52 | `c4cb7ba` | ✅ Passed | 239/239 | 37/37 | n/a | n/a | n/a | [View](https://github.com/jfix1974QA/exploratest/actions/runs/52410200102#artifacts) |
-| [#77](https://github.com/jfix1974QA/exploratest/actions/runs/52261267197) | 2026-12-28 09:10 | `c52032e` | ✅ Passed | 239/239 | 37/37 | Offline rules | 4 | 0 | [View](https://github.com/jfix1974QA/exploratest/actions/runs/52261267197#artifacts) |
 
-<sub>Showing the last 10 of 37 recorded builds. Full history: [`qa/build-history.json`](qa/build-history.json).</sub>
+<sub>Showing the last 10 of 38 recorded builds. Full history: [`qa/build-history.json`](qa/build-history.json).</sub>
 <!-- EXPLORATEST:BUILDS:END -->
 
 ---
@@ -332,7 +332,7 @@ Full document: **[docs/test-strategy.md](docs/test-strategy.md)**.
 <!-- EXPLORATEST:STATS:START -->
 | Latest build | Result | Exploratest's own tests | Regression pack | Explored by | Sessions | Findings | Regression tests generated |
 |---|---|---|---|---|---|---|---|
-| [#86](https://github.com/jfix1974QA/exploratest/actions/runs/53200134651) | ✅ Passed | 239/239 | 37/37 | n/a | n/a | n/a | n/a |
+| [#87](https://github.com/jfix1974QA/exploratest/actions/runs/53273280209) | ✅ Passed | 239/239 | 37/37 | Offline rules | 16 | 4 | 0 |
 <!-- EXPLORATEST:STATS:END -->
 
 **Reports** (for each target; start at the [index](qa-reports/README.md))
@@ -471,5 +471,5 @@ tests/
 <p align="center">Built by <a href="https://github.com/jfix1974QA">James</a> · Python · Playwright · LangGraph · OpenAI · Claude · GitHub Actions</p>
 
 <!-- EXPLORATEST:UPDATED:START -->
-<sub>Live sections last updated automatically by CI on 2027-01-01T21:22:55Z (build #86, commit `2fdbcfe`).</sub>
+<sub>Live sections last updated automatically by CI on 2027-01-02T08:50:19Z (build #87, commit `b17c6cf`).</sub>
 <!-- EXPLORATEST:UPDATED:END -->
